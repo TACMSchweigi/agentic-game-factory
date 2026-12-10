@@ -1,13 +1,15 @@
 import type Phaser from "phaser";
 import { bakeEffects } from "./art/effects";
+import { bakeFloor } from "./art/floor";
 import { bakeIcons } from "./art/icons";
 import { canvas, frames, Pixels } from "./art/pixels";
 import { drawText } from "./font";
 import { COLOR } from "./tokens";
 
 // The skills size their hit areas and scale their sprites by the textures' own measures.
-export { ARC_RADIUS, BLAST_FRAMES, BLAST_RADIUS } from "./art/effects";
-export { SWEEP_FRAMES } from "./art/icons";
+export { ARC_RADIUS, BLAST_FRAMES, BLAST_RADIUS, VIGNETTE } from "./art/effects";
+export { TILE } from "./art/floor";
+export { DIGIT_W, SWEEP_FRAMES } from "./art/icons";
 
 const HAKUI = [
   "................",
@@ -29,30 +31,6 @@ const HAKUI = [
 ];
 
 const TOKEN = ["..b..", ".bcb.", "bcbbb", ".bbb.", "..b.."];
-
-export const TILE = { width: 256, height: 168 };
-const CODE = [
-  "public class OrderServiceImpl implements OrderService {",
-  "  private static final Logger LOG = Logger.get();",
-  "  private OrderDao dao;",
-  "",
-  "  public Order process(Long id) throws Exception {",
-  "    Order order = dao.find(id);",
-  "    if (order != null) {",
-  "      order.validate();",
-  "    }",
-  "    return order.getItems().get(0).getOrder();",
-  "  }",
-  "",
-  "  public void retry() {",
-  "    try {",
-  "      process(null);",
-  "    } catch (Exception e) {",
-  "      // TODO: handle",
-  "    }",
-  "  }",
-  "}",
-];
 
 /**
  * Bakes every texture the game shows, sprites as grids of characters, one art pixel each (PALETTE in art/pixels.ts).
@@ -96,16 +74,5 @@ function bakeNpe(scene: Phaser.Scene) {
     for (const leg of legs) ctx.fillRect(x + leg, 14, 2, 2);
     texture.add(frame, 0, x, 0, 16, 16);
   }
-  texture.refresh();
-}
-
-function bakeFloor(scene: Phaser.Scene) {
-  const texture = canvas(scene, "floor", TILE.width, TILE.height);
-  if (!texture) return;
-  const ctx = texture.getContext();
-  ctx.fillStyle = COLOR.ide;
-  ctx.fillRect(0, 0, TILE.width, TILE.height);
-  ctx.fillStyle = COLOR.glyph;
-  CODE.forEach((line, i) => drawText(ctx, line, 4, 4 + i * 8));
   texture.refresh();
 }

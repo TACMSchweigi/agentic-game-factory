@@ -15,8 +15,8 @@ export class Hud {
     this.skills = new SkillBar(scene, layer);
   }
 
-  update(run: Run, cooldownLeft: Record<SkillId, number>, now: number) {
+  update(run: Run, cooldownLeft: Record<SkillId, number>) {
     this.top.update(run);
-    this.skills.update(run, cooldownLeft, now);
+    this.skills.update(run, cooldownLeft);
   }
 }

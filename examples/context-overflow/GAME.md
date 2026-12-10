@@ -33,7 +33,12 @@ Input: keyboard. Works with a coding agent: every day.
 - **Tokens = XP.** Dropped by enemies and pulled toward the player within a pickup radius. The XP
   needed per level grows with each level.
 - **Rate limit = cooldown.** Every skill has its own cooldown. The HUD shows each skill as an icon
-  with a radial cooldown sweep, and the icon flashes "429" while the skill is cooling down.
+  with a radial cooldown sweep.
+- **Hits read at a glance:** a hit enemy shows its damage as a number that floats up and fades, and
+  a hurt Hakui flashes red while its invulnerability lasts.
+- **Drops:** killed enemies now and then drop HOTFIX (heals), GIT PULL (pulls in every token on
+  the field) or KILL -9 (kills every enemy on screen). A RELEASE chest opens as PATCH, MINOR or
+  MAJOR and grants 1, 2 or 3 upgrades.
 - **Context window.** It holds 100k. Every skill rank costs context (see below), and the HUD shows
   a bar for it.
   - Above 80% full, **context rot** sets in: each shot has a 15% chance to fire in a random
@@ -100,45 +105,54 @@ Input: keyboard. Works with a coding agent: every day.
 
 ## Quests
 
-- [ ] 1. Hakui moves across an endless code-tiled floor with the camera following. Done when: a
+- [x] 1. Hakui moves across an endless code-tiled floor with the camera following. Done when: a
       test holding D for 1 s sees `window.game.player.x` increase, and a screenshot shows Hakui on
-      the tiled floor.
-- [ ] 2. NullPointerExceptions spawn off-screen and chase Hakui. Contact costs HP (HUD bar). At 0
+      the tiled floor. Habit: The agent checks its own work. A playtest screenshot caught the
+      mirrored NPE glyph before any test could.
+- [x] 2. NullPointerExceptions spawn off-screen and chase Hakui. Contact costs HP (HUD bar). At 0
       HP a "Session crashed" screen appears and R starts a new run. Done when: a test with the
       player idle sees `window.game.state === "crashed"` within 30 s, and R resets it to
-      `"running"`.
-- [ ] 3. Grep fires at the nearest enemy on its cooldown and kills it. Enemies and beams come from
+      `"running"`. Habit: CLAUDE.md as memory. Balance, controls and the pool decision went to the
+      game's CLAUDE.md for the next session.
+- [x] 3. Grep fires at the nearest enemy on its cooldown and kills it. Enemies and beams come from
       pools. Done when: a test sees `window.game.kills > 0` after 5 s, and the pool sizes stay
-      bounded.
-- [ ] 4. Killed enemies drop tokens that fly to Hakui inside the pickup radius and fill the XP bar.
+      bounded. Habit: Subagents. Five agents built art, skills, tokens, HUD and tests in parallel
+      against fixed interfaces; wiring them in found a spawn ring too far out for Grep.
+- [x] 4. Killed enemies drop tokens that fly to Hakui inside the pickup radius and fill the XP bar.
       A level-up pauses the game and offers 3 choices from the four upgrades. Done when: a test
       collects enough tokens, sees `window.game.state === "levelup"`, picks option 1 and sees the
-      matching stat change.
-- [ ] 5. Edit, Bash and Subagent join the level-up pool with ranks 1 to 5. The HUD shows each owned
+      matching stat change. Habit: Test first. Breaking each rule on purpose showed the first
+      version of this test passed with kills dropping no tokens.
+- [x] 5. Edit, Bash and Subagent join the level-up pool with ranks 1 to 5. The HUD shows each owned
       skill with its rate-limit sweep and a survival timer. The core loop is complete. Done when: a
       test picks each skill once and sees every one of them deal damage, and a screenshot shows all
-      four skill icons.
+      four skill icons. Habit: Subagents. Three reviewers found Bash wasting its cooldown on dead
+      enemies and tests that passed with their rule broken.
 - [ ] 6. Share it: the game runs from `dist/` on GitHub Pages. Done when: the Pages URL loads the
       game and the boot test passes in CI.
-- [ ] 7. Context window, part 1: every skill rank costs context, the HUD shows the context bar, and
+- [ ] 7. Drops: killed enemies now and then drop HOTFIX, GIT PULL or KILL -9, and a RELEASE chest
+      that opens as PATCH, MINOR or MAJOR for 1, 2 or 3 upgrades in a row. Done when: a test drops
+      each item on Hakui and sees HP rise, every token on the field collected, and every enemy on
+      screen gone; and a test opens a chest of each rarity and counts 1, 2 and 3 picks.
+- [ ] 8. Context window, part 1: every skill rank costs context, the HUD shows the context bar, and
       context rot above 80% makes 15% of shots go astray. Done when: a test fills context past 80%
       and measures a hallucination rate between 5% and 25% over 200 shots (seeded RNG).
-- [ ] 8. Context window, part 2: an overflowing choice turns into /compact. Pick a skill to halve,
+- [ ] 9. Context window, part 2: an overflowing choice turns into /compact. Pick a skill to halve,
       and gain the +5% summary buff. Done when: a test that pushes context over 100% sees
       `window.game.state === "compact"`, picks a skill and sees that skill's ranks halved, context
       reduced and `damageMultiplier` raised.
-- [ ] 9. CheckedException, AbstractFactoryFactory and OutOfMemoryError join the game, with a spawn
+- [ ] 10. CheckedException, AbstractFactoryFactory and OutOfMemoryError join the game, with a spawn
       director that ramps up over time. Collisions go through a spatial grid. Done when: the
       game's perf test holds 60 fps with 400 enemies on screen, and a test sees a factory spawn
       NullPointerExceptions.
-- [ ] 10. GC pause every ~90 s, plus game feel: hit flash, small screen shake, damage numbers and
-      synthesized sounds. Done when: a test fast-forwards to the first GC pause and sees every
-      enemy velocity at 0 for its duration, and a screenshot shows the "Stop-the-world" banner.
-- [ ] 11. Run summary and meta currency: a crash shows time survived, kills and "merged PRs"
+- [ ] 11. GC pause every ~90 s, plus a white flash on a hit enemy and synthesized sounds. Done
+      when: a test fast-forwards to the first GC pause and sees every enemy velocity at 0 for its
+      duration, and a screenshot shows the "Stop-the-world" banner.
+- [ ] 12. Run summary and meta currency: a crash shows time survived, kills and "merged PRs"
       earned. The total is saved in `localStorage`, parsed in try/catch with a fresh start as the
       fallback. Done when: a test crashes twice and sees the total add up after a reload, and a
       corrupted save starts fresh without errors.
-- [ ] 12. Rule files: between runs, a rules screen lists `.rules/*.md` files to buy with merged PRs
+- [ ] 13. Rule files: between runs, a rules screen lists `.rules/*.md` files to buy with merged PRs
       for permanent bonuses. Start with five: `performance.md` (+move speed), `context.md` (+20k
       context), `retry.md` (one revive per run), `caching.md` (+pickup radius), `review.md`
       (+5% damage). Done when: a test buys `context.md`, starts a run and sees the max context at

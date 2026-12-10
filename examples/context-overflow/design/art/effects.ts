@@ -25,6 +25,7 @@ const BLAST_LOOK: readonly (readonly [string, string, string, boolean])[] = [
 export function bakeEffects(scene: Phaser.Scene) {
   bakePixel(scene);
   bakeBeam(scene);
+  bakeVignette(scene);
   SKILLS.edit.power.forEach((degrees, i) => frames(scene, `arc-${i + 1}`, [arc(degrees)]));
   frames(
     scene,
@@ -48,6 +49,27 @@ function bakeBeam(scene: Phaser.Scene) {
   beam.set(0, 1, COLOR.white);
   beam.set(0, 2, COLOR.dim);
   frames(scene, "beam", [beam]);
+}
+
+export const VIGNETTE = { width: 240, height: 135 };
+
+// The hurt vignette, a quarter of the 960x540 grid: error red rising toward the edges in four hard steps.
+function bakeVignette(scene: Phaser.Scene) {
+  const { width, height } = VIGNETTE;
+  const texture = canvas(scene, "vignette", width, height);
+  if (!texture) return;
+  const ctx = texture.getContext();
+  ctx.fillStyle = COLOR.error;
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const d = Math.hypot((x + 0.5) / width - 0.5, (y + 0.5) / height - 0.5) * 2;
+      const step = Math.floor((d - 0.75) * 12);
+      if (step < 1) continue;
+      ctx.globalAlpha = Math.min(4, step) / 4;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  ctx.globalAlpha = 1;
+  texture.refresh();
 }
 
 /** Edit's swipe: a crescent facing +x, `degrees` wide, its leading outer edge white and its inside grey. */

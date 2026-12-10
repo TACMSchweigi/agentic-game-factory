@@ -1,5 +1,5 @@
 import type Phaser from "phaser";
-import { drawText, GLYPH_H, textWidth } from "../font";
+import { drawText, GLYPH_H, GLYPH_W } from "../font";
 import { COLOR } from "../tokens";
 import { canvas, frames, Pixels } from "./pixels";
 
@@ -19,7 +19,7 @@ const DRONE = [
   "........",
 ];
 
-/** Bakes the HUD's skill icons, the cooldown "sweep", the "429" label and the subagent "drone". */
+/** Bakes the HUD's skill icons, the cooldown "sweep", the damage "digits" and the subagent "drone". */
 export function bakeIcons(scene: Phaser.Scene) {
   frames(scene, "icon-grep", [grep()]);
   frames(scene, "icon-edit", [edit()]);
@@ -27,7 +27,7 @@ export function bakeIcons(scene: Phaser.Scene) {
   frames(scene, "icon-subagent", [subagent()]);
   frames(scene, "drone", [drone()]);
   bakeSweep(scene);
-  bake429(scene);
+  bakeDigits(scene);
 }
 
 function drone() {
@@ -112,14 +112,21 @@ function bakeSweep(scene: Phaser.Scene) {
   texture.refresh();
 }
 
-// "429": the rate-limit error over a cooling icon, error red in a 1 px dark outline.
-function bake429(scene: Phaser.Scene) {
-  const texture = canvas(scene, "429", textWidth("429") + 2, GLYPH_H + 2);
+export const DIGIT_W = GLYPH_W + 2;
+const DIGIT_H = GLYPH_H + 2;
+
+// "digits": 0 to 9 for the damage numbers, white so they tint, in a 1 px dark outline so they read over a swarm.
+function bakeDigits(scene: Phaser.Scene) {
+  const texture = canvas(scene, "digits", DIGIT_W * 10, DIGIT_H);
   if (!texture) return;
   const ctx = texture.getContext();
-  ctx.fillStyle = COLOR.outline;
-  for (let dy = 0; dy <= 2; dy++) for (let dx = 0; dx <= 2; dx++) drawText(ctx, "429", dx, dy);
-  ctx.fillStyle = COLOR.error;
-  drawText(ctx, "429", 1, 1);
+  for (let digit = 0; digit < 10; digit++) {
+    const x = digit * DIGIT_W;
+    ctx.fillStyle = COLOR.outline;
+    for (let dy = 0; dy <= 2; dy++) for (let dx = 0; dx <= 2; dx++) drawText(ctx, String(digit), x + dx, dy);
+    ctx.fillStyle = COLOR.white;
+    drawText(ctx, String(digit), x + 1, 1);
+    texture.add(digit, 0, x, 0, DIGIT_W, DIGIT_H);
+  }
   texture.refresh();
 }

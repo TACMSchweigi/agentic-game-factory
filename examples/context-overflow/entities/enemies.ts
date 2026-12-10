@@ -21,9 +21,15 @@ export class Enemies {
   private readonly pace = new Float32Array(ENEMY_CAPACITY);
   private next = 0;
   private readonly onKill: (x: number, y: number, tokens: number) => void;
+  private readonly onHit: (x: number, y: number, amount: number) => void;
 
-  constructor(scene: Phaser.Scene, onKill: (x: number, y: number, tokens: number) => void) {
+  constructor(
+    scene: Phaser.Scene,
+    onKill: (x: number, y: number, tokens: number) => void,
+    onHit: (x: number, y: number, amount: number) => void,
+  ) {
     this.onKill = onKill;
+    this.onHit = onHit;
     for (let i = 0; i < ENEMY_CAPACITY; i++) {
       this.sprites.push(scene.add.sprite(0, 0, "npe", 0).setDepth(5).setActive(false).setVisible(false));
       this.kinds.push("npe");
@@ -94,13 +100,15 @@ export class Enemies {
     return best;
   }
 
-  /** Deals `amount` to enemy `i`; true when it died, which frees its slot and reports the kill. */
+  /** Deals `amount` to enemy `i` and reports the hit; true when it died, which frees its slot and reports the kill. */
   damage(i: number, amount: number) {
     if (!this.alive[i]) return false;
+    const sprite = this.sprites[i];
     this.hp[i] -= amount;
+    this.onHit(sprite.x, sprite.y, amount);
     if (this.hp[i] > 0) return false;
     this.alive[i] = 0;
-    const sprite = this.sprites[i].setActive(false).setVisible(false);
+    sprite.setActive(false).setVisible(false);
     this.onKill(sprite.x, sprite.y, ENEMIES[this.kinds[i]].tokens);
     return true;
   }

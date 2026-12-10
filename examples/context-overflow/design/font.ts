@@ -57,7 +57,7 @@ const GLYPHS: Record<string, string> = {
 
 export const GLYPH_W = 3;
 export const GLYPH_H = 5;
-export const ADVANCE = GLYPH_W + 1;
+const ADVANCE = GLYPH_W + 1;
 
 /** Draws `text` in the 3x5 font onto a canvas, one cell per art pixel times `scale`, top left at x, y. */
 export function drawText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, scale = 1) {
@@ -74,5 +74,3 @@ export function drawText(ctx: CanvasRenderingContext2D, text: string, x: number,
         );
   });
 }
-
-export const textWidth = (text: string, scale = 1) => (text.length * ADVANCE - 1) * scale;

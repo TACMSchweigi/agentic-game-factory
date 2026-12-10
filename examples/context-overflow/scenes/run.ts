@@ -2,15 +2,17 @@ import Phaser from "phaser";
 import { bake } from "../design/art";
 import { HEIGHT, TEXT, WIDTH, ZOOM } from "../design/tokens";
 import { Director } from "../domain/director";
-import { Run } from "../domain/run";
+import { INVULNERABLE_MS, Run } from "../domain/run";
 import { Enemies } from "../entities/enemies";
 import { Floor } from "../entities/floor";
 import { Hakui } from "../entities/hakui";
+import { DamageNumbers } from "../entities/numbers";
 import { Skills } from "../entities/skills";
 import { Tokens } from "../entities/tokens";
 import { onKey } from "../systems/keys";
 import { CrashPanel } from "../ui/crash";
 import { Hud } from "../ui/hud";
+import { HurtFlash } from "../ui/hurt";
 import { UiLayer } from "../ui/layer";
 import { LevelUp } from "../ui/levelup";
 
@@ -36,6 +38,8 @@ export class RunScene extends Phaser.Scene {
   enemies!: Enemies;
   tokens!: Tokens;
   private skills!: Skills;
+  private numbers!: DamageNumbers;
+  private hurtFlash!: HurtFlash;
   private hud!: Hud;
   private levelUp!: LevelUp;
   private crashPanel!: CrashPanel;
@@ -61,12 +65,18 @@ export class RunScene extends Phaser.Scene {
     const layer = new UiLayer(this);
     this.floor = new Floor(this);
     this.tokens = new Tokens(this);
-    this.enemies = new Enemies(this, (x, y, tokens) => {
-      this.run.kill();
-      this.tokens.drop(x, y, tokens);
-    });
+    this.numbers = new DamageNumbers(this);
+    this.enemies = new Enemies(
+      this,
+      (x, y, tokens) => {
+        this.run.kill();
+        this.tokens.drop(x, y, tokens);
+      },
+      (x, y, amount) => this.numbers.show(x, y, amount),
+    );
     this.hakui = new Hakui(this);
     this.skills = new Skills(this, this.enemies, this.run);
+    this.hurtFlash = new HurtFlash(this, layer);
     this.hud = new Hud(this, layer);
     this.levelUp = new LevelUp(this, layer, (index) => this.choose(index));
     this.crashPanel = new CrashPanel(this, layer);
@@ -88,8 +98,14 @@ export class RunScene extends Phaser.Scene {
 
   update(time: number, delta: number) {
     // First, so the HUD also shows the crash's 0 HP and a pick made while the world stands still.
-    this.hud.update(this.run, this.skills.cooldownLeft, time);
-    if (this.state !== "running") return;
+    this.hud.update(this.run, this.skills.cooldownLeft);
+    this.hakui.health(this.run.hp / this.run.maxHp);
+    this.hurtFlash.update(Math.min(delta, MAX_FRAME_MS));
+    if (this.state !== "running") {
+      // A crash keeps the fatal hit's red; a panel or the pause shows Hakui steady, not frozen mid-blink.
+      if (this.state !== "crashed") this.hakui.showHurt(Infinity);
+      return;
+    }
     const ms = Math.min(delta, MAX_FRAME_MS);
     const { run, hakui, enemies } = this;
     run.tick(ms);
@@ -98,8 +114,14 @@ export class RunScene extends Phaser.Scene {
     enemies.update(ms, hakui.x, hakui.y, time);
     this.skills.update(ms, hakui.x, hakui.y, this.faceX, this.faceY);
     const collected = this.tokens.update(ms, hakui.x, hakui.y, run.pickup);
+    this.numbers.update(ms);
     const damage = enemies.touching(hakui.x, hakui.y, HAKUI_RADIUS);
-    if (damage && run.hurt(damage) && run.crashed) this.crash();
+    if (damage && run.hurt(damage)) {
+      hakui.hurt(run.ms, INVULNERABLE_MS);
+      this.hurtFlash.show();
+    }
+    hakui.showHurt(run.ms);
+    if (run.crashed) this.crash();
     else if (collected && run.collect(collected)) this.offer();
     enemies.cull(hakui.x, hakui.y, CULL_DISTANCE);
     this.floor.follow(hakui.x, hakui.y);
