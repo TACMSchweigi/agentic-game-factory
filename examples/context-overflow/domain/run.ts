@@ -9,6 +9,7 @@ import {
   type UpgradeId,
 } from "./skills";
 import { seeded } from "./random";
+import { SUMMARY_IDS, summaryBonus, type SummaryId } from "./summaries";
 
 // Hakui is fast and fragile: a swarm of NullPointerExceptions (6 damage each) crashes an idle Hakui within 30 s.
 export const START = { hp: 60, speed: 110, pickup: 40 } as const;
@@ -24,10 +25,11 @@ export const pickupAt = (n: number) => START.pickup * 1.4 ** n;
 export const cooldownFactorAt = (n: number) => 0.9 ** n;
 export const UPTIME = { maxHp: 20, heal: 30 } as const;
 
-// The context window in k tokens; above ROT_AT of it, each shot goes astray with ROT_CHANCE.
+// The context window in k tokens; above ROT_AT of it, each shot goes astray, from ROT_CHANCE.from just past it up to
+// ROT_CHANCE.full at a full window.
 export const MAX_CONTEXT = 100;
 export const ROT_AT = 0.8;
-export const ROT_CHANCE = 0.15;
+export const ROT_CHANCE = { from: 0.15, full: 0.4 } as const;
 
 /** One run of Hakui: health, tokens and levels, skill ranks, upgrades, the run clock and the level-up offer. */
 export class Run {
@@ -46,7 +48,13 @@ export class Run {
   readonly dealt: Record<SkillId, number> = { grep: 0, edit: 0, bash: 0, subagent: 0 };
   /** The current offer, filled by offer(). */
   readonly choices: ChoiceId[] = [];
-  /** Rolls for context rot; seed() makes them repeatable for a test. */
+  /** Summaries taken on /compact, by kind. */
+  readonly summaries: Record<SummaryId, number> = { damage: 0, rate: 0, area: 0, tokens: 0 };
+  /** The skills /compact offers to halve, filled by offerCompaction(). */
+  readonly compactable: SkillId[] = [];
+  /** The summaries /compact offers, filled by offerSummaries(). */
+  readonly summaryChoices: SummaryId[] = [];
+  /** Rolls for context rot and the summary offer; seed() makes them repeatable for a test. */
   random = seeded(Date.now());
   private invulnerableUntil = 0;
 
@@ -63,7 +71,14 @@ export class Run {
     return pickupAt(this.upgrades.retrieval);
   }
   get cooldownFactor() {
-    return cooldownFactorAt(this.upgrades.tier);
+    return cooldownFactorAt(this.upgrades.tier) * (1 - summaryBonus("rate", this.summaries.rate));
+  }
+  get damageMultiplier() {
+    return 1 + summaryBonus("damage", this.summaries.damage);
+  }
+  /** Scales Bash's radius, Edit's blade, the drones' orbit and Grep's beam width. */
+  get area() {
+    return 1 + summaryBonus("area", this.summaries.area);
   }
 
   /** Context the skill ranks take, in k tokens. */
@@ -82,9 +97,16 @@ export class Run {
     return this.context > MAX_CONTEXT * ROT_AT;
   }
 
-  /** True when this shot hallucinates: ROT_CHANCE of the time while rotting. */
+  /** The chance a shot goes astray now: 0 out of rot, then rising in a line from ROT_CHANCE.from to .full. */
+  get rotChance() {
+    if (!this.rotting) return 0;
+    const depth = (this.context - MAX_CONTEXT * ROT_AT) / (MAX_CONTEXT * (1 - ROT_AT));
+    return ROT_CHANCE.from + (ROT_CHANCE.full - ROT_CHANCE.from) * Math.min(1, depth);
+  }
+
+  /** True when this shot hallucinates, rotChance of the time. */
   astray() {
-    return this.rotting && this.random() < ROT_CHANCE;
+    return this.rotting && this.random() < this.rotChance;
   }
 
   /** Sets `out` to a random unit vector: where a hallucinated shot goes. */
@@ -100,10 +122,18 @@ export class Run {
     return SKILLS[skill].cooldown * this.cooldownFactor;
   }
   damage(skill: SkillId) {
-    return SKILLS[skill].damage[this.ranks[skill] - 1];
+    return this.damageAt(skill, this.ranks[skill]);
   }
   power(skill: SkillId) {
-    return SKILLS[skill].power[this.ranks[skill] - 1];
+    return this.powerAt(skill, this.ranks[skill]);
+  }
+  /** A skill's damage at `rank`, after the DAMAGE summary: what it deals, and what its card shows. */
+  damageAt(skill: SkillId, rank: number) {
+    return SKILLS[skill].damage[rank - 1] * this.damageMultiplier;
+  }
+  /** A skill's power at `rank`; Bash's is a radius, so AREA widens it. */
+  powerAt(skill: SkillId, rank: number) {
+    return SKILLS[skill].power[rank - 1] * (skill === "bash" ? this.area : 1);
   }
 
   tick(ms: number) {
@@ -125,7 +155,7 @@ export class Run {
 
   /** Adds tokens; every full XP bar is one pending level-up. True when one is pending. */
   collect(tokens: number) {
-    this.xp += tokens;
+    this.xp += tokens * (1 + summaryBonus("tokens", this.summaries.tokens));
     while (this.xp >= this.xpToNext) {
       this.xp -= this.xpToNext;
       this.level++;
@@ -134,15 +164,43 @@ export class Run {
     return this.pending > 0;
   }
 
-  /** Fills `choices` with up to three distinct options: skills below their top rank and every upgrade. */
-  offer(random: () => number) {
-    const pool: ChoiceId[] = [...SKILL_IDS.filter((id) => this.ranks[id] < MAX_RANK), ...UPGRADE_IDS];
+  /**
+   * Fills `choices` with up to three distinct options: skills below their top rank and every upgrade; with `fitting`,
+   * only skills whose next rank still fits the context window, as a RELEASE chest rolls.
+   */
+  offer(random: () => number, fitting = false) {
+    const skills = SKILL_IDS.filter((id) => this.ranks[id] < MAX_RANK && !(fitting && this.overflows(id)));
     this.choices.length = 0;
-    while (this.choices.length < CHOICES && pool.length) {
-      const index = Math.floor(random() * pool.length);
-      this.choices.push(pool.splice(index, 1)[0]);
-    }
+    draw([...skills, ...UPGRADE_IDS], this.choices, random);
     return this.choices;
+  }
+
+  /** True when taking `id` would push context past the window: the pick needs /compact first. */
+  overflows(id: ChoiceId) {
+    return isSkill(id) && this.context + SKILLS[id].context > MAX_CONTEXT;
+  }
+
+  /** Fills `compactable` with the three owned skills taking the most context, most first. */
+  offerCompaction() {
+    const owned = SKILL_IDS.filter((id) => this.ranks[id] > 0);
+    owned.sort((a, b) => this.ranks[b] * SKILLS[b].context - this.ranks[a] * SKILLS[a].context);
+    this.compactable.length = 0;
+    this.compactable.push(...owned.slice(0, CHOICES));
+    return this.compactable;
+  }
+
+  /** Fills `summaryChoices` with three distinct summaries; an offer stands until compact() takes it, so no re-roll. */
+  offerSummaries() {
+    if (!this.summaryChoices.length) draw([...SUMMARY_IDS], this.summaryChoices, this.random);
+    return this.summaryChoices;
+  }
+
+  /** /compact: halves `skill`'s ranks, rounded down, and takes `summary`. */
+  compact(skill: SkillId, summary: SummaryId) {
+    this.ranks[skill] = Math.floor(this.ranks[skill] / 2);
+    this.summaries[summary]++;
+    this.compactable.length = 0;
+    this.summaryChoices.length = 0;
   }
 
   /** Takes the offer's option at `index` and spends one pending level-up. */
@@ -171,4 +229,9 @@ export class Run {
       this.hp = Math.min(this.maxHp, this.hp + UPTIME.heal);
     }
   }
+}
+
+/** Moves up to CHOICES distinct entries of `pool` into `out`, each drawn at random; empties `pool` as it goes. */
+function draw<T>(pool: T[], out: T[], random: () => number) {
+  while (out.length < CHOICES && pool.length) out.push(pool.splice(Math.floor(random() * pool.length), 1)[0]);
 }

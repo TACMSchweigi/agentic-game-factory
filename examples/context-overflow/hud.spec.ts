@@ -77,3 +77,21 @@ test("on the pause screen, hovering a skill or an upgrade shows its tooltip", as
     `!${SCENE}.children.list.some((o) => o.visible && o.text === "HIGHER TIER  X1")`,
   );
 });
+
+test("on the pause screen, hovering the context bar explains context and lists the summaries", async ({
+  page,
+}) => {
+  await open(page);
+  await page.evaluate(`${RUN}.summaries.damage = 2`);
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(`window.game.state === "paused"`);
+  // The context row sits under the HP row in the top-left corner.
+  await hover(page, 60, 27);
+  await page.waitForFunction(
+    `${SCENE}.children.list.some((o) => o.visible && o.text === "CONTEXT  8K/100K")`,
+  );
+  // Two DAMAGE summaries: 8% and 90% of it.
+  await page.waitForFunction(
+    `${SCENE}.children.list.some((o) => o.visible && o.text?.includes("DAMAGE      +15%"))`,
+  );
+});

@@ -56,6 +56,16 @@ export class TopBar {
     this.kills = label(scene, layer, WIDTH - PAD - 2, TEXT_Y, DEPTH + 3).setOrigin(1, 0);
   }
 
+  /** True when x, y on the UI grid is over the context row. */
+  overContext(x: number, y: number) {
+    return x < ROW_W && y >= CTX_Y && y < CTX_Y + ROW_H;
+  }
+
+  /** Where a tooltip below the context row starts. */
+  get belowContext() {
+    return CTX_Y + ROW_H + PAD;
+  }
+
   update(run: Run) {
     const { shown } = this;
     const xp = run.xp / run.xpToNext;

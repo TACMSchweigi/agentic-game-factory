@@ -1,0 +1,93 @@
+import type Phaser from "phaser";
+import { type CardContent, choiceCard, compactCard, summaryCard } from "../domain/cards";
+import type { Run } from "../domain/run";
+import type { SkillId } from "../domain/skills";
+import { Choices } from "../ui/choices";
+import type { UiLayer } from "../ui/layer";
+
+// The screen the picks show: a level-up's cards, /compact's skills, or the summaries after a skill is chosen.
+type PickStep = "levelup" | "compact" | "summary";
+
+/** What the run's state becomes: both /compact screens are "compact", and "running" once the picks close. */
+export type PickState = "levelup" | "compact" | "running";
+
+/**
+ * A level-up's picks. A card that would overflow the context window opens /compact: halve a skill, take a summary,
+ * then the card applies, or /compact comes back while it still overflows. Esc steps back a screen, and nothing changes
+ * until the summary is taken.
+ */
+export class Picks {
+  private readonly run: Run;
+  private readonly panel: Choices;
+  private readonly onState: (state: PickState) => void;
+  private step: PickStep | undefined;
+  // The level-up card waiting for /compact, and the skill chosen to halve.
+  private card = -1;
+  private skill: SkillId = "grep";
+
+  constructor(scene: Phaser.Scene, layer: UiLayer, run: Run, onState: (state: PickState) => void) {
+    this.run = run;
+    this.onState = onState;
+    this.panel = new Choices(
+      scene,
+      layer,
+      (index) => this.choose(index),
+      () => this.back(),
+    );
+  }
+
+  /** Offers a level-up's cards; `from` is the side they slide in from, 0 for none. */
+  offer(from = 0) {
+    this.run.offer(Math.random);
+    this.levelUp(from);
+  }
+
+  private choose(index: number) {
+    const { run } = this;
+    if (this.step === "levelup") {
+      if (run.overflows(run.choices[index])) {
+        this.card = index;
+        return this.compact(1);
+      }
+      run.choose(index);
+      return this.next();
+    }
+    if (this.step === "compact") {
+      this.skill = run.compactable[index];
+      const cards = run.offerSummaries().map((id) => summaryCard(run, id));
+      return this.show("summary", "SUMMARY", "PICK WHAT THE SUMMARY KEEPS   ESC BACK", cards, 1);
+    }
+    run.compact(this.skill, run.summaryChoices[index]);
+    if (run.overflows(run.choices[this.card])) return this.compact(1);
+    run.choose(this.card);
+    this.next();
+  }
+
+  private back() {
+    if (this.step === "summary") this.compact(-1);
+    else if (this.step === "compact") this.levelUp(-1);
+  }
+
+  private next() {
+    if (this.run.pending > 0) return this.offer(1);
+    this.panel.hide();
+    this.step = undefined;
+    this.onState("running");
+  }
+
+  private levelUp(from: number) {
+    const cards = this.run.choices.map((id) => choiceCard(this.run, id));
+    this.show("levelup", "LEVEL UP", "1 2 3, OR ARROWS AND ENTER", cards, from);
+  }
+
+  private compact(from: number) {
+    const cards = this.run.offerCompaction().map((id) => compactCard(this.run, id));
+    this.show("compact", "/COMPACT", "CONTEXT FULL: PICK A SKILL TO HALVE   ESC BACK", cards, from);
+  }
+
+  private show(step: PickStep, title: string, hint: string, cards: readonly CardContent[], from: number) {
+    this.step = step;
+    this.panel.show(title, hint, cards, from);
+    this.onState(step === "levelup" ? "levelup" : "compact");
+  }
+}

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { seeded } from "./random";
 import { INVULNERABLE_MS, MAX_CONTEXT, Run, START, xpToNext } from "./run";
 import { SKILLS } from "./skills";
+import { REPEAT, summaryBonus } from "./summaries";
 
 describe("Run", () => {
   it("hurts once per invulnerability window and crashes at 0 HP", () => {
@@ -63,7 +64,7 @@ describe("context", () => {
     expect(run.context).toBe(16 + 10 + 45 + 24);
   });
 
-  it("sends about 15% of shots astray above 80k context and none at 80k", () => {
+  it("sends no shot astray at 80k, about 25% at 88k and about 40% at 100k", () => {
     const run = new Run();
     run.seed(1);
     Object.assign(run.ranks, { grep: 0, bash: 4, edit: 2 });
@@ -71,8 +72,12 @@ describe("context", () => {
     expect(Array.from({ length: 1000 }, () => run.astray()).filter(Boolean)).toHaveLength(0);
     run.ranks.grep = 1;
     const astray = Array.from({ length: 1000 }, () => run.astray()).filter(Boolean).length;
-    expect(astray).toBeGreaterThan(120);
-    expect(astray).toBeLessThan(180);
+    expect(run.rotChance).toBeCloseTo(0.25);
+    expect(astray).toBeGreaterThan(210);
+    expect(astray).toBeLessThan(290);
+    Object.assign(run.ranks, { grep: 0, bash: 4, edit: 4 });
+    expect(run.context).toBe(MAX_CONTEXT);
+    expect(run.rotChance).toBeCloseTo(0.4);
   });
 
   it("sends a stray shot a unit length in a direction that changes from roll to roll", () => {
@@ -86,6 +91,70 @@ describe("context", () => {
       angles.add(Math.round(Math.atan2(out.y, out.x) * 100));
     }
     expect(angles.size).toBe(20);
+  });
+});
+
+describe("compact", () => {
+  it("marks a skill pick that would push context past 100k, never an upgrade", () => {
+    const run = new Run();
+    Object.assign(run.ranks, { grep: 5, edit: 5 });
+    expect(run.context).toBe(90);
+    expect([run.overflows("edit"), run.overflows("bash"), run.overflows("grep")]).toEqual([
+      false,
+      true,
+      false,
+    ]);
+    expect(run.overflows("uptime")).toBe(false);
+  });
+
+  it("offers the three owned skills taking the most context, most first", () => {
+    const run = new Run();
+    Object.assign(run.ranks, { grep: 1, edit: 2, bash: 3, subagent: 1 });
+    expect(run.offerCompaction()).toEqual(["bash", "edit", "subagent"]);
+  });
+
+  it("halves a skill rounded down and takes the summary", () => {
+    const run = new Run();
+    Object.assign(run.ranks, { grep: 5, edit: 1 });
+    run.compact("grep", "damage");
+    run.compact("edit", "damage");
+    expect([run.ranks.grep, run.ranks.edit]).toEqual([2, 0]);
+    expect(run.damageMultiplier).toBeCloseTo(1 + 0.08 + 0.08 * REPEAT);
+  });
+
+  it("applies each summary: damage, rate limit, area and tokens", () => {
+    const run = new Run();
+    Object.assign(run.summaries, { damage: 1, rate: 1, area: 1, tokens: 1 });
+    expect(run.damage("grep")).toBeCloseTo(SKILLS.grep.damage[0] * 1.08);
+    expect(run.cooldown("grep")).toBeCloseTo(SKILLS.grep.cooldown * 0.94);
+    expect(run.area).toBeCloseTo(1.1);
+    run.collect(1);
+    expect(run.xp).toBeCloseTo(1.1);
+  });
+
+  it("gives each repeat of a summary 90% of its last step", () => {
+    expect(summaryBonus("area", 0)).toBe(0);
+    expect(summaryBonus("area", 3)).toBeCloseTo(0.1 + 0.09 + 0.081);
+  });
+
+  it("offers three distinct summaries", () => {
+    const run = new Run();
+    run.seed(5);
+    for (let k = 0; k < 20; k++) {
+      const offer = [...run.offerSummaries()];
+      expect(new Set(offer).size).toBe(3);
+      expect(run.offerSummaries(), "an offer stands until taken").toEqual(offer);
+      run.compact("grep", offer[0]);
+    }
+  });
+
+  it("rolls only picks that fit for a RELEASE chest", () => {
+    const run = new Run();
+    Object.assign(run.ranks, { grep: 5, edit: 5 });
+    for (let seed = 0; seed < 50; seed++) {
+      const choices = run.offer(() => (seed * 0.137) % 1, true);
+      expect(choices.filter((id) => run.overflows(id))).toEqual([]);
+    }
   });
 });
 

@@ -48,12 +48,16 @@ Input: keyboard. Works with a coding agent: every day.
   on the skill rank or upgrade it grants, 1, 2 or 3.
 - **Context window.** It holds 100k. Every skill rank costs context (see below), and the HUD shows
   a bar for it.
-  - Above 80% full, **context rot** sets in: each shot has a 15% chance to fire in a random
-    direction ("hallucination"). A hallucinating Subagent drone misses, goes faint and hits
-    nothing for 3 s.
-  - If a level-up choice would push context past 100%, the choice screen turns into **/compact**:
-    pick one skill to drop to half its ranks (rounded down). In exchange you get a permanent
-    +5% damage "summary" buff for the rest of the run.
+  - Above 80% full, **context rot** sets in: each shot may fire in a random direction
+    ("hallucination"), at a chance rising linearly from 15% just past 80% to 40% at 100%. A
+    hallucinating Subagent drone misses, goes faint and hits nothing for 3 s.
+  - A level-up card that would push context past 100% is marked `OVERFLOW > /COMPACT`. Picking it
+    opens **/compact**: halve the ranks (rounded down) of one of the three skills taking the most
+    context, then pick 1 of 3 random **summaries**, kept for the run: DAMAGE +8%, RATE LIMIT -6%,
+    AREA +10% (Bash radius, Edit blade, drone orbit, Grep beam width) or TOKENS +10% XP. A summary
+    picked again adds 90% of its last step. Then the card applies, or /compact repeats while it
+    still overflows. Esc steps back a screen. RELEASE chests roll only picks that fit. On the
+    pause screen, the context bar's tooltip explains context and lists the summaries taken.
 - **HP.** Enemies deal damage on contact, followed by a short invulnerability window.
 - **Skills** (ranks 1 to 5, rate limit and context cost per rank):
   - **Grep:** fires a piercing beam at the nearest enemy. Each rank adds pierce and damage.
@@ -107,7 +111,7 @@ Input: keyboard. Works with a coding agent: every day.
 ## Not in v1
 
 - Other models: Upos (slow, charged "deep think" attack), Feeble, and a balanced all-rounder.
-- Plugins as talents, and skill evolutions (skill + plugin).
+- Plugins as talents.
 - Other worlds and their language-themed enemies (JS, C, Rust, Python).
 - Bosses, a run timer or win condition (for example "CI green" at minute 10).
 - Touch controls, settings, online leaderboard.
@@ -151,10 +155,14 @@ Input: keyboard. Works with a coding agent: every day.
       and measures a hallucination rate between 5% and 25% over 200 shots (seeded RNG). Habit:
       Small diffs. Four reviewers found the same stray-direction code in three skills, now one
       `run.stray`.
-- [ ] 9. Context window, part 2: an overflowing choice turns into /compact. Pick a skill to halve,
-      and gain the +5% summary buff. Done when: a test that pushes context over 100% sees
-      `window.game.state === "compact"`, picks a skill and sees that skill's ranks halved, context
-      reduced and `damageMultiplier` raised.
+- [x] 9. Context window, part 2: an overflowing card is marked, and picking it opens /compact:
+      halve a skill, pick 1 of 3 summaries, then the pick applies. Screens slide, Esc steps back,
+      and on the pause screen the context bar's tooltip explains context.
+      Done when: a test that pushes context over 100% sees `window.game.state === "compact"`, steps
+      back with Esc, then picks a skill and the DAMAGE summary and sees that skill's ranks halved,
+      context reduced, `damageMultiplier` raised and the card's pick applied. Habit: Context
+      hygiene. The fresh session knew the game only from GAME.md and CLAUDE.md, which was enough;
+      a code review then found Esc re-rolling the summaries, which no test had asked about.
 - [ ] 10. CheckedException, AbstractFactoryFactory and OutOfMemoryError join the game, with a spawn
       director that ramps up over time. Collisions go through a spatial grid. Done when: the
       game's perf test holds 60 fps with 400 enemies on screen, and a test sees a factory spawn
@@ -184,3 +192,12 @@ Input: keyboard. Works with a coding agent: every day.
       exceptions, larger and far tougher, and drops a RELEASE chest when it dies, the only source of
       chests. Done when: a test kills an elite and sees a RELEASE drop where it died, and
       a test of 1000 normal kills sees none.
+- [ ] 17. +1 PROJECTILE joins the summaries: rare, once per run. Grep fires a second beam at the
+      next enemy, Edit swipes a second time behind Hakui, Bash blasts the next-densest cluster and
+      Subagent gains a drone. Done when: a test per skill sees the extra projectile hit, and a test
+      of 1000 summary offers sees +1 PROJECTILE rarely and never after it was taken.
+- [ ] 18. Evolutions through /compact: two skills at rank 5 merge into a new skill at rank 1, with
+      a higher context cost per rank than either, yet less context at rank 5 than the two together
+      (for example Grep 5 + Edit 5 = 90k into one skill at 20k plus 14k per rank, 76k at rank 5).
+      Done when: a test with two rank 5 skills sees the merge offered on /compact, takes it and
+      sees both skills gone, the new skill at rank 1 and context reduced.

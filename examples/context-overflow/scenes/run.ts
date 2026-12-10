@@ -16,10 +16,10 @@ import { CrashPanel } from "../ui/crash";
 import { Hud } from "../ui/hud";
 import { HurtFlash } from "../ui/hurt";
 import { UiLayer } from "../ui/layer";
-import { LevelUp } from "../ui/levelup";
 import { ReleasePanel } from "../ui/release";
+import { Picks } from "./picks";
 
-export type RunState = "running" | "levelup" | "release" | "paused" | "crashed";
+export type RunState = "running" | "levelup" | "compact" | "release" | "paused" | "crashed";
 
 // A frame longer than this, after a stall or a hidden tab, plays as this long, so nothing jumps through a swarm.
 const MAX_FRAME_MS = 50;
@@ -46,7 +46,7 @@ export class RunScene extends Phaser.Scene {
   private numbers!: DamageNumbers;
   private hurtFlash!: HurtFlash;
   private hud!: Hud;
-  private levelUp!: LevelUp;
+  private picks!: Picks;
   private crashPanel!: CrashPanel;
   private director!: Director;
   private readonly due = { singles: 0, swarm: 0 };
@@ -85,7 +85,7 @@ export class RunScene extends Phaser.Scene {
     this.skills = new Skills(this, this.enemies, this.run);
     this.hurtFlash = new HurtFlash(this, layer);
     this.hud = new Hud(this, layer);
-    this.levelUp = new LevelUp(this, layer, (index) => this.choose(index));
+    this.picks = new Picks(this, layer, this.run, (state) => (this.state = state));
     this.crashPanel = new CrashPanel(this, layer);
     // After the level-up panel: an Enter that closes the chest and opens a level-up reaches the level-up's key
     // handler first, while it is still hidden, so it does not pick a card too.
@@ -93,7 +93,7 @@ export class RunScene extends Phaser.Scene {
       this,
       layer,
       () => {
-        const id = this.run.offer(Math.random)[0];
+        const id = this.run.offer(Math.random, true)[0];
         this.run.grant(id);
         return id;
       },
@@ -215,17 +215,7 @@ export class RunScene extends Phaser.Scene {
   }
 
   private offer() {
-    this.state = "levelup";
-    this.run.offer(Math.random);
-    this.levelUp.show(this.run);
-  }
-
-  private choose(index: number) {
-    if (this.state !== "levelup") return;
-    this.run.choose(index);
-    if (this.run.pending > 0) return this.offer();
-    this.levelUp.hide();
-    this.state = "running";
+    this.picks.offer();
   }
 
   private crash() {

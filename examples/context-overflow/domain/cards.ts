@@ -1,0 +1,66 @@
+import type { Run } from "./run";
+import { type ChoiceId, isSkill, MAX_RANK, SKILLS, type SkillId, UPGRADES } from "./skills";
+import { changes, compare, type Stat } from "./stats";
+import { SUMMARIES, type SummaryId, summaryPercent } from "./summaries";
+
+/**
+ * What one card of the pick panel shows; `warn` draws the tag and the context cost in the context rot's amber, and
+ * `loss` marks a pick that lowers its values, which then show the value before in green and after in red.
+ */
+export type CardContent = {
+  name: string;
+  tag: string;
+  text: string;
+  special: string;
+  stats: Stat[];
+  warn?: boolean;
+  loss?: boolean;
+};
+
+export const OVERFLOW = "OVERFLOW > /COMPACT";
+
+/** A level-up card: a skill's next rank or an upgrade, marked where it would overflow the context window. */
+export function choiceCard(run: Run, id: ChoiceId): CardContent {
+  if (!isSkill(id)) {
+    const n = run.upgrades[id];
+    const { name, text } = UPGRADES[id];
+    return { name, tag: `UPGRADE ${n} > ${n + 1}`, text, special: "", stats: changes(run, id) };
+  }
+  const rank = run.ranks[id];
+  const overflows = run.overflows(id);
+  return {
+    name: SKILLS[id].name,
+    tag: overflows ? OVERFLOW : rank === 0 ? "NEW" : `RANK ${rank} > ${rank + 1}`,
+    text: SKILLS[id].text,
+    special: rank + 1 === MAX_RANK ? `+ ${SKILLS[id].special}` : "",
+    stats: changes(run, id),
+    warn: overflows,
+  };
+}
+
+/** A /compact card: the skill's values now against half its ranks. */
+export function compactCard(run: Run, id: SkillId): CardContent {
+  const rank = run.ranks[id];
+  const half = Math.floor(rank / 2);
+  return {
+    name: SKILLS[id].name,
+    tag: `RANK ${rank} > ${half}`,
+    text: half ? "HALVE ITS RANKS" : "DROP IT",
+    special: rank === MAX_RANK ? `- ${SKILLS[id].special}` : "",
+    stats: compare(run, id, rank, half),
+    loss: true,
+  };
+}
+
+/** A summary card: the bonus so far against the bonus after one more pick. */
+export function summaryCard(run: Run, id: SummaryId): CardContent {
+  const n = run.summaries[id];
+  const { name, text } = SUMMARIES[id];
+  return {
+    name,
+    tag: n ? `SUMMARY ${n} > ${n + 1}` : "NEW SUMMARY",
+    text,
+    special: "",
+    stats: [{ label: name, now: summaryPercent(id, n), next: summaryPercent(id, n + 1) }],
+  };
+}

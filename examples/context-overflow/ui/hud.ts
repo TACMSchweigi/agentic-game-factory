@@ -9,7 +9,7 @@ import type { UiLayer } from "./layer";
 
 /**
  * The run's HUD: XP, level, HP, timer and kills along the top, the owned skills along the bottom, the owned upgrades
- * in the bottom-left corner, and on the pause screen a tooltip for the hovered skill or upgrade.
+ * in the bottom-left corner, and on the pause screen a tooltip for the hovered skill, upgrade or context bar.
  */
 export class Hud {
   private readonly top: TopBar;
@@ -34,6 +34,7 @@ export class Hud {
   hover(run: Run, x: number, y: number, over?: ChoiceId) {
     const id = over ?? this.skills.at(x, y) ?? this.upgrades.at(x, y);
     if (id) this.tooltip.show(run, id, x);
+    else if (this.top.overContext(x, y)) this.tooltip.context(run, this.top.belowContext);
     else this.tooltip.hide();
   }
 

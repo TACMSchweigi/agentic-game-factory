@@ -1,8 +1,7 @@
 import type Phaser from "phaser";
 import { COLOR, TEXT } from "../../design/tokens";
-import type { Run } from "../../domain/run";
-import { MAX_RANK, SKILLS, UPGRADES, type ChoiceId, isSkill } from "../../domain/skills";
-import { changes } from "../../domain/stats";
+import type { CardContent } from "../../domain/cards";
+import type { Stat } from "../../domain/stats";
 
 export const CARD_W = 240;
 export const CARD_H = 196;
@@ -15,8 +14,8 @@ const SPECIAL_Y = STATS_Y + LINES * LINE_H + 6;
 type Line = { label: Phaser.GameObjects.Text; now: Phaser.GameObjects.Text; next: Phaser.GameObjects.Text };
 
 /**
- * The texts of one level-up card: name, tag, description, then one line per value the pick changes, the value
- * before in red and after in green, or both in the text colour where the pick leaves it as it is.
+ * The texts of one card: name, tag, description, then one line per value the pick changes, the value before in red
+ * and after in green, or both in the text colour where the pick leaves it as it is.
  */
 export class Card {
   private readonly name: Phaser.GameObjects.Text;
@@ -36,7 +35,7 @@ export class Card {
       add(scene.add.text(x + dx, top + dy, "", style));
     this.right = x + CARD_W - PAD;
     this.name = text(PAD + 28, PAD + 4);
-    this.tag = text(PAD, 42, { ...TEXT, color: COLOR.hakuiLight });
+    this.tag = text(PAD, 42);
     this.text = text(PAD, 62, { ...TEXT, wordWrap: { width: CARD_W - 2 * PAD }, lineSpacing: 6 });
     for (let k = 0; k < LINES; k++) {
       const y = STATS_Y + k * LINE_H;
@@ -44,37 +43,36 @@ export class Card {
     }
     this.special = text(PAD, SPECIAL_Y, {
       ...TEXT,
-      color: COLOR.up,
       wordWrap: { width: CARD_W - 2 * PAD },
       lineSpacing: 6,
     });
   }
 
-  show(run: Run, id: ChoiceId) {
-    if (isSkill(id)) {
-      const rank = run.ranks[id];
-      this.name.setText(SKILLS[id].name);
-      this.tag.setText(rank === 0 ? "NEW" : `RANK ${rank} > ${rank + 1}`);
-      this.text.setText(SKILLS[id].text);
-      this.special.setText(rank + 1 === MAX_RANK ? `+ ${SKILLS[id].special}` : "");
-    } else {
-      this.name.setText(UPGRADES[id].name);
-      this.tag.setText(`UPGRADE ${run.upgrades[id]} > ${run.upgrades[id] + 1}`);
-      this.text.setText(UPGRADES[id].text);
-      this.special.setText("");
-    }
-    const stats = changes(run, id);
+  show(card: CardContent) {
+    this.name.setText(card.name);
+    this.tag.setText(card.tag).setColor(card.warn ? COLOR.spark : COLOR.hakuiLight);
+    this.text.setText(card.text);
+    this.special.setText(card.special).setColor(card.loss ? COLOR.error : COLOR.up);
     this.lines.forEach((line, k) => {
-      const stat = stats[k];
+      const stat = card.stats[k];
       line.label.setText(stat ? stat.label : "");
       line.now.setText(stat ? `${stat.now} >` : "");
       line.next.setText(stat ? stat.next : "");
-      const same = !stat || stat.now === stat.next;
-      line.now.setColor(same || stat.now === "-" ? COLOR.text : stat.cost ? COLOR.token : COLOR.error);
-      line.next.setColor(same ? COLOR.text : stat.cost ? COLOR.token : COLOR.up);
+      if (stat) paint(line, stat, card);
+      else line.now.setColor(COLOR.text);
       // Right-aligned by hand: the next value against the card's edge, the value before it to its left.
       line.next.setX(this.right - line.next.width);
       line.now.setX(line.next.x - 8 - line.now.width);
     });
   }
+}
+
+/** Colours a stat line: an unchanged value plainly, a cost in the context bar's blue, else before and after. */
+function paint(line: Line, stat: Stat, card: CardContent) {
+  const same = stat.now === stat.next;
+  const [before, after] = card.loss ? [COLOR.up, COLOR.error] : [COLOR.error, COLOR.up];
+  line.now.setColor(same || stat.now === "-" ? COLOR.text : stat.cost ? COLOR.token : before);
+  // An overflowing context cost shows in the context rot's amber.
+  const cost = card.warn ? COLOR.spark : COLOR.token;
+  line.next.setColor(same || stat.next === "-" ? COLOR.text : stat.cost ? cost : after);
 }

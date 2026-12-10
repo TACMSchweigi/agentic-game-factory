@@ -50,7 +50,7 @@ export class Edit {
     if (run.astray()) run.stray(this.facing);
     const allWays = run.ranks.edit === MAX_RANK && ++this.swipes % ALL_WAYS_EVERY === 0;
     const arc = allWays ? 360 : run.power("edit");
-    const blade = allWays ? ARC_RADIUS * WIDE : ARC_RADIUS;
+    const blade = ARC_RADIUS * (allWays ? WIDE : 1) * run.area;
     for (let k = 0; k < enemies.count; k++) {
       const i = enemies.slot[k];
       const point = enemies.points[k];
@@ -83,7 +83,7 @@ export class Edit {
         .setTexture(texture)
         .setPosition(x, y)
         .setRotation(rotation + (w * Math.PI * 2) / WAYS)
-        .setScale(allWays ? WIDE : 1)
+        .setScale((allWays ? WIDE : 1) * this.run.area)
         .setAlpha(1)
         .setVisible(w < this.shown);
   }

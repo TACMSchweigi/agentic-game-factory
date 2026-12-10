@@ -14,15 +14,18 @@ const POWER: Record<SkillId, { label: string; unit: string }> = {
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)}S`;
 const percent = (factor: number) => (factor === 1 ? "0%" : `-${Math.round((1 - factor) * 100)}%`);
 
-/** A skill's values at `rank` (1 to MAX_RANK) with its rate limit scaled by `factor`: damage, power, rate limit. */
-export function skillValues(id: SkillId, rank: number, factor: number) {
+/** A skill's values at `rank` (1 to MAX_RANK) after this run's upgrades and summaries: damage, power, rate limit. */
+export function skillValues(id: SkillId, rank: number, run: Run) {
   const skill = SKILLS[id];
   const { label, unit } = POWER[id];
   return [
-    { label: "DAMAGE", value: String(skill.damage[rank - 1]) },
-    { label, value: `${skill.power[rank - 1]}${unit}` },
+    { label: "DAMAGE", value: px(run.damageAt(id, rank)) },
+    { label, value: `${px(run.powerAt(id, rank))}${unit}` },
     // Subagent's drones hit on their own; its rate limit is the wait from one burst's end to the next burst.
-    { label: id === "subagent" ? "BURST WAIT" : "RATE LIMIT", value: seconds(skill.cooldown * factor) },
+    {
+      label: id === "subagent" ? "BURST WAIT" : "RATE LIMIT",
+      value: seconds(skill.cooldown * run.cooldownFactor),
+    },
     // A cost, neither better nor worse: the card shows it in its own colour.
     { label: "CONTEXT", value: `${skill.context * rank}K`, cost: true },
   ];
@@ -32,12 +35,17 @@ export function skillValues(id: SkillId, rank: number, factor: number) {
 export function changes(run: Run, id: ChoiceId): Stat[] {
   if (!isSkill(id)) return upgradeChanges(run, id);
   const rank = run.ranks[id];
-  const next = skillValues(id, Math.min(rank + 1, MAX_RANK), run.cooldownFactor);
-  const now = rank ? skillValues(id, rank, run.cooldownFactor) : undefined;
-  return next.map((stat, k) => ({
+  return compare(run, id, rank, Math.min(rank + 1, MAX_RANK));
+}
+
+/** A skill's values at rank `from` against rank `to`; a rank of 0 shows "-". */
+export function compare(run: Run, id: SkillId, from: number, to: number): Stat[] {
+  const now = from ? skillValues(id, from, run) : undefined;
+  const next = to ? skillValues(id, to, run) : undefined;
+  return (next ?? now)!.map((stat, k) => ({
     label: stat.label,
     now: now ? now[k].value : "-",
-    next: stat.value,
+    next: next ? next[k].value : "-",
     ...(stat.cost && { cost: true }),
   }));
 }

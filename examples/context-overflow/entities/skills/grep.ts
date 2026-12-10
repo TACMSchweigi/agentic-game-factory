@@ -90,10 +90,11 @@ export class Grep {
   /** Fills `hits` and `along` with the live enemies the beam touches; their number. */
   private collect() {
     const { enemies } = this;
+    const width = (ENEMY_RADIUS + 1) * this.run.area;
     let found = 0;
     for (let k = 0; k < enemies.count; k++) {
       if (!enemies.alive[enemies.slot[k]]) continue;
-      const t = alongBeam(enemies.points[k], this.from, this.dir, RANGE, ENEMY_RADIUS + 1);
+      const t = alongBeam(enemies.points[k], this.from, this.dir, RANGE, width);
       if (t < 0) continue;
       this.hits[found] = k;
       this.along[found++] = t;
@@ -119,6 +120,7 @@ export class Grep {
     this.sprites[b]
       .setPosition(x, y)
       .setRotation(Math.atan2(this.dir.y, this.dir.x))
+      .setScale(RANGE, this.run.area)
       .setAlpha(1)
       .setVisible(true);
   }

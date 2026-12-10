@@ -65,10 +65,9 @@ export class Subagent {
     const drones = run.ranks.subagent ? run.power("subagent") : 0;
     const factor = drones ? this.spin(ms) : 1;
     const boost = (factor - 1) / (this.peak - 1);
+    const orbit = ORBIT_RADIUS * run.area;
     const radius =
-      this.peak === SPIRAL_PEAK
-        ? ORBIT_RADIUS * (1 + (SPIRAL_REACH - 1) * boost)
-        : ORBIT_RADIUS + ORBIT_WIDEN * boost;
+      this.peak === SPIRAL_PEAK ? orbit * (1 + (SPIRAL_REACH - 1) * boost) : orbit + ORBIT_WIDEN * boost;
     this.hakui.x = x;
     this.hakui.y = y;
     this.angle = (this.angle + (ORBIT_SPEED * factor * ms) / 1000) % (Math.PI * 2);

@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
-// Context rot: above 80k of the 100k context window, each shot goes astray 15% of the time (seeded RNG).
+// Context rot: above 80k of the 100k context window, shots go astray, 15% just past 80k rising to 40% at 100k (seeded
+// RNG).
 
 test.describe.configure({ mode: "parallel" });
 
@@ -28,7 +29,9 @@ async function swipe(page: Page, count: number) {
   return page.evaluate<number>(`window.astray.slice(0, ${count}).filter(Boolean).length`);
 }
 
-test("above 80k context, 5 to 25% of 200 Edit swipes go astray; at 80k, none", async ({ page }) => {
+test("at 85k context, 10 to 30% of 200 Edit swipes go astray (21% expected); at 80k, none", async ({
+  page,
+}) => {
   await open(page);
   // Bash 75k is held, so only Edit fires.
   await page.evaluate(
@@ -36,8 +39,8 @@ test("above 80k context, 5 to 25% of 200 Edit swipes go astray; at 80k, none", a
   );
   expect(await page.evaluate(`${RUN}.context`)).toBe(85);
   const astray = await swipe(page, 200);
-  expect(astray).toBeGreaterThanOrEqual(10);
-  expect(astray).toBeLessThanOrEqual(50);
+  expect(astray).toBeGreaterThanOrEqual(20);
+  expect(astray).toBeLessThanOrEqual(60);
   await page.evaluate(`Object.assign(${RUN}.ranks, { bash: 4, edit: 2 })`);
   expect(await page.evaluate(`${RUN}.context`)).toBe(80);
   expect(await swipe(page, 100)).toBe(0);
