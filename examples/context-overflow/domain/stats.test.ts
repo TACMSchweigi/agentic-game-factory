@@ -8,6 +8,7 @@ describe("changes", () => {
       { label: "DAMAGE", now: "-", next: "14" },
       { label: "ARC", now: "-", next: "100DEG" },
       { label: "RATE LIMIT", now: "-", next: "1.3S" },
+      { label: "CONTEXT", now: "-", next: "10K", cost: true },
     ]);
   });
 
@@ -16,6 +17,7 @@ describe("changes", () => {
       { label: "DAMAGE", now: "10", next: "13" },
       { label: "PIERCE", now: "1", next: "2" },
       { label: "RATE LIMIT", now: "0.9S", next: "0.9S" },
+      { label: "CONTEXT", now: "8K", next: "16K", cost: true },
     ]);
   });
 

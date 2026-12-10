@@ -22,6 +22,9 @@ const SHOVE = 14;
 const SPIRAL_EVERY = 2;
 const SPIRAL_PEAK = 4;
 const SPIRAL_REACH = 2;
+// Context rot: a drone whose hit hallucinates misses, then hits and shoves nothing for OFF_MS, dimmed to OFF_ALPHA.
+const OFF_MS = 3000;
+const OFF_ALPHA = 0.35;
 
 /**
  * Subagent: `power` drones orbiting Hakui; each hits an enemy it touches, then waits HIT_MS. When the rate limit runs
@@ -30,6 +33,8 @@ const SPIRAL_REACH = 2;
 export class Subagent {
   private readonly sprites: Phaser.GameObjects.Image[] = [];
   private readonly timers = new Float32Array(DRONES);
+  // Ms each drone stays off after a hallucinated hit.
+  private readonly off = new Float32Array(DRONES);
   private angle = 0;
   private readonly hakui = { x: 0, y: 0 };
   // Rate limit still to wait before the next burst, ms; while a burst runs, `burst` counts its ms, else it is -1.
@@ -75,14 +80,30 @@ export class Subagent {
       }
       const a = this.angle + (d * Math.PI * 2) / drones;
       sprite.setPosition(x + Math.cos(a) * radius, y + Math.sin(a) * radius).setVisible(true);
-      if (boost > 0) this.enemies.shove(sprite.x, sprite.y, SHOVE, this.hakui, KNOCK * boost);
-      this.timers[d] = Math.max(0, this.timers[d] - ms);
-      if (this.timers[d] > 0) continue;
-      const target = this.enemies.nearest(sprite.x, sprite.y, DRONE_RADIUS + ENEMY_RADIUS);
-      if (target < 0) continue;
-      this.hit(target, 1 + boost);
-      this.timers[d] = (HIT_MS * run.cooldownFactor) / factor;
+      this.strike(d, ms, factor, boost);
     }
+  }
+
+  /** Drone `d`'s turn: off after a hallucinated hit; else it shoves, and hits what it touches once its timer is up. */
+  private strike(d: number, ms: number, factor: number, boost: number) {
+    const sprite = this.sprites[d];
+    if (this.off[d] > 0) {
+      this.off[d] -= ms;
+      if (this.off[d] <= 0) sprite.setAlpha(1);
+      return;
+    }
+    if (boost > 0) this.enemies.shove(sprite.x, sprite.y, SHOVE, this.hakui, KNOCK * boost);
+    this.timers[d] = Math.max(0, this.timers[d] - ms);
+    if (this.timers[d] > 0) return;
+    const target = this.enemies.nearest(sprite.x, sprite.y, DRONE_RADIUS + ENEMY_RADIUS);
+    if (target < 0) return;
+    if (this.run.astray()) {
+      this.off[d] = OFF_MS;
+      sprite.setAlpha(OFF_ALPHA);
+      return;
+    }
+    this.hit(target, 1 + boost);
+    this.timers[d] = (HIT_MS * this.run.cooldownFactor) / factor;
   }
 
   /** Advances the burst cycle by `ms`; the drones' spin factor now. */

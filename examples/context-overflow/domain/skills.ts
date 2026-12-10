@@ -18,6 +18,8 @@ export type Skill = {
   power: readonly number[];
   /** What rank 5 adds on top, on its level-up card and in the pause tooltip. */
   special: string;
+  /** Context each rank takes, in k tokens. */
+  context: number;
 };
 
 export const SKILLS: Record<SkillId, Skill> = {
@@ -28,6 +30,7 @@ export const SKILLS: Record<SkillId, Skill> = {
     cooldown: 900,
     damage: [10, 13, 16, 20, 25],
     power: [1, 2, 3, 4, 6],
+    context: 8,
   },
   edit: {
     name: "EDIT",
@@ -36,6 +39,7 @@ export const SKILLS: Record<SkillId, Skill> = {
     cooldown: 1300,
     damage: [14, 18, 22, 27, 33],
     power: [100, 130, 160, 200, 250],
+    context: 10,
   },
   bash: {
     name: "BASH",
@@ -44,6 +48,7 @@ export const SKILLS: Record<SkillId, Skill> = {
     cooldown: 2600,
     damage: [22, 26, 30, 35, 40],
     power: [32, 40, 48, 56, 66],
+    context: 15,
   },
   subagent: {
     name: "SUBAGENT",
@@ -52,6 +57,7 @@ export const SKILLS: Record<SkillId, Skill> = {
     cooldown: 2500,
     damage: [5, 6, 7, 8, 9],
     power: [1, 2, 3, 4, 5],
+    context: 12,
   },
 };
 

@@ -47,6 +47,7 @@ export class Edit {
     this.centre.y = y;
     this.facing.x = length ? faceX / length : 1;
     this.facing.y = length ? faceY / length : 0;
+    if (run.astray()) run.stray(this.facing);
     const allWays = run.ranks.edit === MAX_RANK && ++this.swipes % ALL_WAYS_EVERY === 0;
     const arc = allWays ? 360 : run.power("edit");
     const blade = allWays ? ARC_RADIUS * WIDE : ARC_RADIUS;

@@ -24,6 +24,7 @@ export class Bash {
   private readonly age = new Float32Array(BLASTS);
   private readonly frame = new Int8Array(BLASTS);
   private readonly from = { x: 0, y: 0 };
+  private readonly target = { x: 0, y: 0 };
   private next = 0;
   private blasts = 0;
   private readonly fields: Phaser.GameObjects.Image[] = [];
@@ -61,7 +62,8 @@ export class Bash {
     this.from.y = y;
     const k = densest(enemies.points, enemies.count, this.from, RANGE, radius);
     if (k < 0) return false;
-    const centre = enemies.points[k];
+    const astray = this.run.astray();
+    const centre = astray ? this.stray(x, y) : enemies.points[k];
     const r2 = radius * radius;
     let hits = 0;
     for (let n = 0; n < enemies.count; n++) {
@@ -70,11 +72,22 @@ export class Bash {
       this.hit(i, 1);
       hits++;
     }
-    if (!hits) return false;
+    // A hallucinated blast spends the rate limit even where it hit nothing.
+    if (!hits && !astray) return false;
     this.show(centre.x, centre.y, radius);
     if (this.run.ranks.bash === MAX_RANK && ++this.blasts % FIELD_EVERY === 0)
       this.ignite(centre.x, centre.y, radius);
     return true;
+  }
+
+  /** A random point within RANGE of x, y: where a hallucinated blast lands. */
+  private stray(x: number, y: number) {
+    const { target } = this;
+    this.run.stray(target);
+    const distance = this.run.random() * RANGE;
+    target.x = x + target.x * distance;
+    target.y = y + target.y * distance;
+    return target;
   }
 
   update(ms: number) {

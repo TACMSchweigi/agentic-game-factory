@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { INVULNERABLE_MS, Run, START, xpToNext } from "./run";
+import { seeded } from "./random";
+import { INVULNERABLE_MS, MAX_CONTEXT, Run, START, xpToNext } from "./run";
 import { SKILLS } from "./skills";
 
 describe("Run", () => {
@@ -51,5 +52,50 @@ describe("Run", () => {
     expect(run.pickup).toBeCloseTo(START.pickup * 1.4);
     expect(run.cooldown("grep")).toBeCloseTo(SKILLS.grep.cooldown * 0.81);
     expect(run.damage("grep")).toBe(SKILLS.grep.damage[1]);
+  });
+});
+
+describe("context", () => {
+  it("adds up each skill rank's context: Grep 8k, Edit 10k, Bash 15k, Subagent 12k", () => {
+    const run = new Run();
+    expect(run.context).toBe(8);
+    Object.assign(run.ranks, { grep: 2, edit: 1, bash: 3, subagent: 2 });
+    expect(run.context).toBe(16 + 10 + 45 + 24);
+  });
+
+  it("sends about 15% of shots astray above 80k context and none at 80k", () => {
+    const run = new Run();
+    run.seed(1);
+    Object.assign(run.ranks, { grep: 0, bash: 4, edit: 2 });
+    expect(run.context).toBe(MAX_CONTEXT * 0.8);
+    expect(Array.from({ length: 1000 }, () => run.astray()).filter(Boolean)).toHaveLength(0);
+    run.ranks.grep = 1;
+    const astray = Array.from({ length: 1000 }, () => run.astray()).filter(Boolean).length;
+    expect(astray).toBeGreaterThan(120);
+    expect(astray).toBeLessThan(180);
+  });
+
+  it("sends a stray shot a unit length in a direction that changes from roll to roll", () => {
+    const run = new Run();
+    run.seed(3);
+    const out = { x: 0, y: 0 };
+    const angles = new Set<number>();
+    for (let k = 0; k < 20; k++) {
+      run.stray(out);
+      expect(Math.hypot(out.x, out.y)).toBeCloseTo(1);
+      angles.add(Math.round(Math.atan2(out.y, out.x) * 100));
+    }
+    expect(angles.size).toBe(20);
+  });
+});
+
+describe("seeded", () => {
+  it("repeats its rolls for the same seed and stays in [0, 1)", () => {
+    const a = seeded(42);
+    const b = seeded(42);
+    const rolls = Array.from({ length: 1000 }, () => a());
+    expect(rolls).toEqual(Array.from({ length: 1000 }, () => b()));
+    expect(Math.min(...rolls)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...rolls)).toBeLessThan(1);
   });
 });

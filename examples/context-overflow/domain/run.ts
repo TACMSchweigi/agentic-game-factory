@@ -8,6 +8,7 @@ import {
   UPGRADE_IDS,
   type UpgradeId,
 } from "./skills";
+import { seeded } from "./random";
 
 // Hakui is fast and fragile: a swarm of NullPointerExceptions (6 damage each) crashes an idle Hakui within 30 s.
 export const START = { hp: 60, speed: 110, pickup: 40 } as const;
@@ -22,6 +23,11 @@ export const speedAt = (n: number) => START.speed * 1.12 ** n;
 export const pickupAt = (n: number) => START.pickup * 1.4 ** n;
 export const cooldownFactorAt = (n: number) => 0.9 ** n;
 export const UPTIME = { maxHp: 20, heal: 30 } as const;
+
+// The context window in k tokens; above ROT_AT of it, each shot goes astray with ROT_CHANCE.
+export const MAX_CONTEXT = 100;
+export const ROT_AT = 0.8;
+export const ROT_CHANCE = 0.15;
 
 /** One run of Hakui: health, tokens and levels, skill ranks, upgrades, the run clock and the level-up offer. */
 export class Run {
@@ -40,6 +46,8 @@ export class Run {
   readonly dealt: Record<SkillId, number> = { grep: 0, edit: 0, bash: 0, subagent: 0 };
   /** The current offer, filled by offer(). */
   readonly choices: ChoiceId[] = [];
+  /** Rolls for context rot; seed() makes them repeatable for a test. */
+  random = seeded(Date.now());
   private invulnerableUntil = 0;
 
   get seconds() {
@@ -56,6 +64,35 @@ export class Run {
   }
   get cooldownFactor() {
     return cooldownFactorAt(this.upgrades.tier);
+  }
+
+  /** Context the skill ranks take, in k tokens. */
+  get context() {
+    let k = 0;
+    for (const id of SKILL_IDS) k += this.ranks[id] * SKILLS[id].context;
+    return k;
+  }
+
+  seed(seed: number) {
+    this.random = seeded(seed);
+  }
+
+  /** Context rot: context is above ROT_AT of the window. */
+  get rotting() {
+    return this.context > MAX_CONTEXT * ROT_AT;
+  }
+
+  /** True when this shot hallucinates: ROT_CHANCE of the time while rotting. */
+  astray() {
+    return this.rotting && this.random() < ROT_CHANCE;
+  }
+
+  /** Sets `out` to a random unit vector: where a hallucinated shot goes. */
+  stray(out: { x: number; y: number }) {
+    const angle = this.random() * Math.PI * 2;
+    out.x = Math.cos(angle);
+    out.y = Math.sin(angle);
+    return out;
   }
 
   /** Rate limit of a skill in ms, after Higher tier. */

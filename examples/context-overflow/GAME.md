@@ -36,7 +36,8 @@ Input: keyboard. Works with a coding agent: every day.
   with a radial cooldown sweep, and each owned upgrade as an icon with its count in the bottom-left
   corner. On the pause screen, hovering one with the mouse shows what it does now.
 - **Level-up cards show the change:** every value a pick changes, the value before in red and after
-  in green; a value it leaves alone stays in the text colour.
+  in green; a value it leaves alone stays in the text colour. Context is neither gain nor loss:
+  both its values show in the context bar's blue.
 - **Rank 5 specials:** Grep's beam echoes, every 3rd Edit swipe cuts all four ways, every 3rd Bash
   blast leaves a burning field, and every 2nd Subagent burst spirals out wide and spins faster.
 - **Hits read at a glance:** a hit enemy shows its damage as a number that floats up and fades, and
@@ -48,7 +49,8 @@ Input: keyboard. Works with a coding agent: every day.
 - **Context window.** It holds 100k. Every skill rank costs context (see below), and the HUD shows
   a bar for it.
   - Above 80% full, **context rot** sets in: each shot has a 15% chance to fire in a random
-    direction ("hallucination").
+    direction ("hallucination"). A hallucinating Subagent drone misses, goes faint and hits
+    nothing for 3 s.
   - If a level-up choice would push context past 100%, the choice screen turns into **/compact**:
     pick one skill to drop to half its ranks (rounded down). In exchange you get a permanent
     +5% damage "summary" buff for the rest of the run.
@@ -61,7 +63,7 @@ Input: keyboard. Works with a coding agent: every day.
   - **Bash:** an explosion on the densest enemy cluster within range. Each rank adds radius.
     Context: 15k per rank.
   - **Subagent:** drones orbiting the player that damage enemies on contact. Each rank adds one
-    drone. Context: 20k per rank.
+    drone. Context: 12k per rank.
 - **Upgrades** (no context cost): Faster inference (+move speed), Larger retrieval (+pickup
   radius), Higher tier (-10% rate limit on all skills), Uptime (+max HP and a heal).
 - **Enemies, Java world:**
@@ -144,9 +146,11 @@ Input: keyboard. Works with a coding agent: every day.
       screen gone; and a test opens a chest of each rarity and counts 1, 2 and 3 picks. Habit: Plan
       mode. The plan's chest opened the level-up panel; building it showed that its reels must
       decide the upgrades, as in Vampire Survivors, and the change was named before it was made.
-- [ ] 8. Context window, part 1: every skill rank costs context, the HUD shows the context bar, and
+- [x] 8. Context window, part 1: every skill rank costs context, the HUD shows the context bar, and
       context rot above 80% makes 15% of shots go astray. Done when: a test fills context past 80%
-      and measures a hallucination rate between 5% and 25% over 200 shots (seeded RNG).
+      and measures a hallucination rate between 5% and 25% over 200 shots (seeded RNG). Habit:
+      Small diffs. Four reviewers found the same stray-direction code in three skills, now one
+      `run.stray`.
 - [ ] 9. Context window, part 2: an overflowing choice turns into /compact. Pick a skill to halve,
       and gain the +5% summary buff. Done when: a test that pushes context over 100% sees
       `window.game.state === "compact"`, picks a skill and sees that skill's ranks halved, context

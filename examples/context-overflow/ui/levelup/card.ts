@@ -7,7 +7,7 @@ import { changes } from "../../domain/stats";
 export const CARD_W = 240;
 export const CARD_H = 196;
 const PAD = 10;
-const LINES = 3;
+const LINES = 4;
 const LINE_H = 16;
 const STATS_Y = 98;
 const SPECIAL_Y = STATS_Y + LINES * LINE_H + 6;
@@ -70,8 +70,8 @@ export class Card {
       line.now.setText(stat ? `${stat.now} >` : "");
       line.next.setText(stat ? stat.next : "");
       const same = !stat || stat.now === stat.next;
-      line.now.setColor(same || stat.now === "-" ? COLOR.text : COLOR.error);
-      line.next.setColor(same ? COLOR.text : COLOR.up);
+      line.now.setColor(same || stat.now === "-" ? COLOR.text : stat.cost ? COLOR.token : COLOR.error);
+      line.next.setColor(same ? COLOR.text : stat.cost ? COLOR.token : COLOR.up);
       // Right-aligned by hand: the next value against the card's edge, the value before it to its left.
       line.next.setX(this.right - line.next.width);
       line.now.setX(line.next.x - 8 - line.now.width);

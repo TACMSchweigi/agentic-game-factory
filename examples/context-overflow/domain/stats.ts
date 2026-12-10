@@ -2,7 +2,7 @@ import { cooldownFactorAt, pickupAt, type Run, speedAt, UPTIME } from "./run";
 import { type ChoiceId, isSkill, MAX_RANK, SKILLS, type SkillId, type UpgradeId } from "./skills";
 
 /** One line of a card or tooltip: a value before and after a pick; `now` is "-" where there is none yet. */
-export type Stat = { label: string; now: string; next: string };
+export type Stat = { label: string; now: string; next: string; cost?: boolean };
 
 const POWER: Record<SkillId, { label: string; unit: string }> = {
   grep: { label: "PIERCE", unit: "" },
@@ -23,6 +23,8 @@ export function skillValues(id: SkillId, rank: number, factor: number) {
     { label, value: `${skill.power[rank - 1]}${unit}` },
     // Subagent's drones hit on their own; its rate limit is the wait from one burst's end to the next burst.
     { label: id === "subagent" ? "BURST WAIT" : "RATE LIMIT", value: seconds(skill.cooldown * factor) },
+    // A cost, neither better nor worse: the card shows it in its own colour.
+    { label: "CONTEXT", value: `${skill.context * rank}K`, cost: true },
   ];
 }
 
@@ -32,7 +34,12 @@ export function changes(run: Run, id: ChoiceId): Stat[] {
   const rank = run.ranks[id];
   const next = skillValues(id, Math.min(rank + 1, MAX_RANK), run.cooldownFactor);
   const now = rank ? skillValues(id, rank, run.cooldownFactor) : undefined;
-  return next.map((stat, k) => ({ label: stat.label, now: now ? now[k].value : "-", next: stat.value }));
+  return next.map((stat, k) => ({
+    label: stat.label,
+    now: now ? now[k].value : "-",
+    next: stat.value,
+    ...(stat.cost && { cost: true }),
+  }));
 }
 
 function upgradeChanges(run: Run, id: UpgradeId): Stat[] {

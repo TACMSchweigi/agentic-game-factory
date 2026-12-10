@@ -81,6 +81,7 @@ export class Grep {
     this.from.y = y;
     this.dir.x = length ? (sprite.x - x) / length : 1;
     this.dir.y = length ? (sprite.y - y) / length : 0;
+    if (this.run.astray()) this.run.stray(this.dir);
     this.strike(this.collect());
     this.show(x, y);
     return true;

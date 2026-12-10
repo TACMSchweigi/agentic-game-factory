@@ -36,9 +36,12 @@ test("a level-up card shows the value before in red, after in green, and an unch
   expect(await texts(page, "10 >")).toEqual(["#e05555"]);
   expect(await texts(page, "13")).toEqual(["#6aab73"]);
   expect(await texts(page, "0.9S >")).toEqual(["#bcbec4"]);
+  // Context is a cost, neither a gain nor a loss: before and after in the context bar's blue.
+  expect(await texts(page, "8K >")).toEqual(["#5382a1"]);
+  expect(await texts(page, "16K")).toEqual(["#5382a1"]);
   // A new skill has no value before: Edit's "-" stays plain, its rank 1 damage is green.
   expect(await texts(page, "14")).toEqual(["#6aab73"]);
-  expect(await texts(page, "- >")).toEqual(["#bcbec4", "#bcbec4", "#bcbec4"]);
+  expect(await texts(page, "- >")).toEqual(["#bcbec4", "#bcbec4", "#bcbec4", "#bcbec4"]);
 });
 
 test("owned upgrades show in the bottom-left corner with their count", async ({ page }) => {

@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { TINT, WIDTH } from "../../design/tokens";
-import type { Run } from "../../domain/run";
+import { MAX_CONTEXT, type Run } from "../../domain/run";
 import type { UiLayer } from "../layer";
 import { clock, label, rect } from "./parts";
 
@@ -15,9 +15,12 @@ const HP_TEXT_X = HP_BAR.x + HP_BAR.w + 6;
 // Wide enough for "HP 999/999".
 const ROW_W = HP_TEXT_X + 84;
 const PAD = 4;
+// The context row under it, the same bar and text columns; the bar turns amber where context rot sets in.
+const CTX_Y = ROW_Y + ROW_H;
+const CTX_BAR = { ...HP_BAR, y: CTX_Y + 4 };
 const PLATE_ALPHA = 0.8;
 
-/** The top of the HUD: XP bar and level, HP bar, survival timer and kills. */
+/** The top of the HUD: XP bar and level, HP and context bars, survival timer and kills. */
 export class TopBar {
   private readonly xpFill: Phaser.GameObjects.Image;
   private readonly hpFill: Phaser.GameObjects.Image;
@@ -26,15 +29,21 @@ export class TopBar {
   private readonly timer: Phaser.GameObjects.Text;
   private readonly timerPlate: Phaser.GameObjects.Image;
   private readonly kills: Phaser.GameObjects.Text;
+  private readonly ctxFill: Phaser.GameObjects.Image;
+  private readonly ctx: Phaser.GameObjects.Text;
   private readonly killsPlate: Phaser.GameObjects.Image;
   // The values on screen, so a text is redrawn only when its number changed.
-  private readonly shown = { xp: -1, level: -1, hp: -1, maxHp: -1, second: -1, kills: -1 };
+  private readonly shown = { xp: -1, level: -1, hp: -1, maxHp: -1, second: -1, kills: -1, context: -1 };
 
   constructor(scene: Phaser.Scene, layer: UiLayer) {
     rect(scene, layer, { x: 0, y: 0, w: WIDTH, h: XP_H, tint: TINT.outline, depth: DEPTH });
     this.xpFill = rect(scene, layer, { x: 0, y: 0, w: 0, h: XP_H, tint: TINT.token, depth: DEPTH + 1 });
     const plate = { tint: TINT.outline, depth: DEPTH, alpha: PLATE_ALPHA };
-    rect(scene, layer, { ...plate, x: 0, y: ROW_Y, w: ROW_W, h: ROW_H });
+    rect(scene, layer, { ...plate, x: 0, y: ROW_Y, w: ROW_W, h: 2 * ROW_H });
+    rect(scene, layer, { ...CTX_BAR, tint: TINT.glyph, depth: DEPTH + 1 });
+    this.ctxFill = rect(scene, layer, { ...CTX_BAR, tint: TINT.token, depth: DEPTH + 2 });
+    label(scene, layer, PAD + 2, CTX_Y + 3, DEPTH + 3).setText("CTX");
+    this.ctx = label(scene, layer, HP_TEXT_X, CTX_Y + 3, DEPTH + 3);
     rect(scene, layer, { ...HP_BAR, tint: TINT.glyph, depth: DEPTH + 1 });
     this.hpFill = rect(scene, layer, { ...HP_BAR, tint: TINT.error, depth: DEPTH + 2 });
     this.level = label(scene, layer, PAD + 2, TEXT_Y, DEPTH + 3);
@@ -58,6 +67,12 @@ export class TopBar {
       shown.maxHp = run.maxHp;
       this.hpFill.scaleX = (HP_BAR.w * hp) / run.maxHp;
       this.hp.setText(`HP ${hp}/${run.maxHp}`);
+    }
+    if (run.context !== shown.context) {
+      const context = (shown.context = run.context);
+      this.ctxFill.scaleX = (CTX_BAR.w * Math.min(context, MAX_CONTEXT)) / MAX_CONTEXT;
+      this.ctxFill.setTint(run.rotting ? TINT.spark : TINT.token);
+      this.ctx.setText(`${context}K/${MAX_CONTEXT}K`);
     }
     const second = Math.floor(run.seconds);
     if (second !== shown.second) {
