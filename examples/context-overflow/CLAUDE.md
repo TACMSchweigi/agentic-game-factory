@@ -3,7 +3,7 @@
 - Canvas: 1920x1080 `Scale.FIT`, world camera at zoom 2 on a 960x540 art grid, a second UI camera (`ui/layer.ts`) for HUD and panels; every distance and speed is in art px.
 - Layers mirror the example: `domain/` (pure TS, unit-tested) < `design/` < `systems/` < `ui/` | `entities/` < `scenes/`; `main.ts` is the entry.
 - `window.game` stays the Phaser.Game; `main.ts` adds getters `state`, `player` (Hakui's sprite), `kills` and `run` (the RunScene) for the tests.
-- States: `running`, `levelup`, `paused`, `crashed` (`compact` comes with quest 9); `update()` runs the world only while `running`.
+- States: `running`, `levelup`, `release` (a chest opening), `paused`, `crashed` (`compact` comes with quest 9); `update()` runs the world only while `running`.
 - Controls: WASD or arrows move; 1/2/3, or Left/Right (also A/D) and Enter (also Space) pick on the level-up panel; Esc pauses; R starts a new session after a crash; on the pause screen the mouse hovers a skill or upgrade slot for its tooltip (the scene polls the pointer against the slots, no Phaser input objects).
 - Rank 5 specials: Grep echoes each shot 150 ms later at the nearest enemy then; every 3rd Edit swipe cuts 360° at 1.3x reach; every 3rd Bash blast leaves a 3 s field (30% damage every 300 ms); every 2nd Subagent burst peaks at 4x spin and 2x orbit.
 - Card and tooltip values come from `domain/stats.ts`; the upgrade formulas live once in `domain/run.ts` (`speedAt`, `pickupAt`, `cooldownFactorAt`, `UPTIME`).
@@ -18,4 +18,5 @@
 - Knockback is a velocity away from Hakui that decays by e every 150 ms; an enemy stops walking while the push is faster than its walk, and a weaker push never replaces a stronger one.
 - Pushes reach past the hit, since an NPE dies from any hit: Edit shoves its whole arc out to 20 px past the blade at 220 px/s; a spun-up drone shoves everything within 14 px of it at up to 240 px/s.
 - Subagent's rate limit (2.5 s) times a burst (`domain/spin.ts`): the drones spin up to 3x, hold, spin down, hitting harder (2x damage at peak) and more often as they spin; Higher tier shortens both the wait and the drones' 400 ms between hits.
+- Drops (`domain/drops.ts`): every kill rolls once against per-kill chances (HOTFIX 1/150, GIT PULL 1/400, KILL -9 1/600, RELEASE 1/300), no schedule or pity timer; a chest is PATCH 70%, MINOR 25%, MAJOR 5%. Its reels decide the upgrades (`run.grant`, no pick, no level-up spent), as Vampire Survivors' chests do; level-ups earned while it opens wait until it closes. A cost quests 8 and 9 put on a pick goes into `run.grant` too, or chests get around it.
 - Randomness is `Math.random` until quest 8 brings a seeded RNG.

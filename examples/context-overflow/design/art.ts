@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { bakeDrops } from "./art/drops";
 import { bakeEffects } from "./art/effects";
 import { bakeFloor } from "./art/floor";
 import { bakeIcons } from "./art/icons";
@@ -46,6 +47,7 @@ export function bake(scene: Phaser.Scene) {
   bakeNpe(scene);
   bakeEffects(scene);
   bakeIcons(scene);
+  bakeDrops(scene);
 }
 
 function grid(rows: readonly string[]) {

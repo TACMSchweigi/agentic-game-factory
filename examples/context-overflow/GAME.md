@@ -43,7 +43,8 @@ Input: keyboard. Works with a coding agent: every day.
   a hurt Hakui flashes red while its invulnerability lasts.
 - **Drops:** killed enemies now and then drop HOTFIX (heals), GIT PULL (pulls in every token on
   the field) or KILL -9 (kills every enemy on screen). A RELEASE chest opens as PATCH, MINOR or
-  MAJOR and grants 1, 2 or 3 upgrades.
+  MAJOR: it shakes, bursts open in light and sparks, and one slot-machine reel per upgrade spins
+  and lands on the skill rank or upgrade it grants, 1, 2 or 3 of them.
 - **Context window.** It holds 100k. Every skill rank costs context (see below), and the HUD shows
   a bar for it.
   - Above 80% full, **context rot** sets in: each shot has a 15% chance to fire in a random
@@ -79,6 +80,7 @@ Input: keyboard. Works with a coding agent: every day.
 - WASD or the arrow keys: move.
 - Attacks fire automatically.
 - 1, 2, 3 (or arrow keys and Enter): pick a level-up or compaction option.
+- Enter or Space: skip a RELEASE chest's animation ahead, then close it.
 - Esc: pause.
 - R: new run after a crash.
 
@@ -136,10 +138,12 @@ Input: keyboard. Works with a coding agent: every day.
 - [x] 6. Share it: the game runs from `dist/` on GitHub Pages. Done when: the Pages URL loads the
       game and the boot test passes in CI. Habit: Ship it. GitHub refused the first push because
       older commits carried a private address, so set the noreply address before the first commit.
-- [ ] 7. Drops: killed enemies now and then drop HOTFIX, GIT PULL or KILL -9, and a RELEASE chest
+- [x] 7. Drops: killed enemies now and then drop HOTFIX, GIT PULL or KILL -9, and a RELEASE chest
       that opens as PATCH, MINOR or MAJOR for 1, 2 or 3 upgrades in a row. Done when: a test drops
       each item on Hakui and sees HP rise, every token on the field collected, and every enemy on
-      screen gone; and a test opens a chest of each rarity and counts 1, 2 and 3 picks.
+      screen gone; and a test opens a chest of each rarity and counts 1, 2 and 3 picks. Habit: Plan
+      mode. The plan's chest opened the level-up panel; building toward the Vampire Survivors chest
+      showed its reels must decide the upgrades, a change named before it was made.
 - [ ] 8. Context window, part 1: every skill rank costs context, the HUD shows the context bar, and
       context rot above 80% makes 15% of shots go astray. Done when: a test fills context past 80%
       and measures a hallucination rate between 5% and 25% over 200 shots (seeded RNG).
@@ -167,5 +171,9 @@ Input: keyboard. Works with a coding agent: every day.
       person's IntelliJ Darcula colours) stand on the floor, drawn raised above it with a shadow,
       and stop Hakui and enemies. Done when: a test walks Hakui into a block and sees it stop at
       the edge, and a screenshot shows blocks standing out from the floor.
-- [ ] 15. Artifacts: quests in a run unlock artifacts, each a strong bonus with a drawback. Done
-      when: a test unlocks one artifact and sees both its bonus and its drawback apply.
+- [ ] 15. Artifacts: a build quest in a fenced area of the floor holds loose code blocks that Hakui
+      shoves slowly by walking into them; slotted in the right order they compile and solve a
+      small problem, and the build unlocks an artifact named like a Claude artifact (a React
+      component, an HTML page, a diagram), each a strong bonus with a drawback. Done when: a test
+      shoves the blocks into the right slots, sees the build pass and the artifact's bonus and
+      drawback apply, and a wrong order does not compile.

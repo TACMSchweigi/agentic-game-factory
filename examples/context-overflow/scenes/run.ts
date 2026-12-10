@@ -2,7 +2,9 @@ import Phaser from "phaser";
 import { bake } from "../design/art";
 import { HEIGHT, TEXT, WIDTH, ZOOM } from "../design/tokens";
 import { Director } from "../domain/director";
+import { type DropKind, hotfixHeal, rollRelease } from "../domain/drops";
 import { INVULNERABLE_MS, Run } from "../domain/run";
+import { Drops } from "../entities/drops";
 import { Enemies } from "../entities/enemies";
 import { Floor } from "../entities/floor";
 import { Hakui } from "../entities/hakui";
@@ -15,8 +17,9 @@ import { Hud } from "../ui/hud";
 import { HurtFlash } from "../ui/hurt";
 import { UiLayer } from "../ui/layer";
 import { LevelUp } from "../ui/levelup";
+import { ReleasePanel } from "../ui/release";
 
-export type RunState = "running" | "levelup" | "paused" | "crashed";
+export type RunState = "running" | "levelup" | "release" | "paused" | "crashed";
 
 // A frame longer than this, after a stall or a hidden tab, plays as this long, so nothing jumps through a swarm.
 const MAX_FRAME_MS = 50;
@@ -37,6 +40,8 @@ export class RunScene extends Phaser.Scene {
   hakui!: Hakui;
   enemies!: Enemies;
   tokens!: Tokens;
+  drops!: Drops;
+  release!: ReleasePanel;
   private skills!: Skills;
   private numbers!: DamageNumbers;
   private hurtFlash!: HurtFlash;
@@ -65,12 +70,14 @@ export class RunScene extends Phaser.Scene {
     const layer = new UiLayer(this);
     this.floor = new Floor(this);
     this.tokens = new Tokens(this);
+    this.drops = new Drops(this);
     this.numbers = new DamageNumbers(this);
     this.enemies = new Enemies(
       this,
       (x, y, tokens) => {
         this.run.kill();
         this.tokens.drop(x, y, tokens);
+        this.drops.roll(x, y);
       },
       (x, y, amount) => this.numbers.show(x, y, amount),
     );
@@ -80,6 +87,18 @@ export class RunScene extends Phaser.Scene {
     this.hud = new Hud(this, layer);
     this.levelUp = new LevelUp(this, layer, (index) => this.choose(index));
     this.crashPanel = new CrashPanel(this, layer);
+    // After the level-up panel: an Enter that closes the chest and opens a level-up reaches the level-up's key
+    // handler first, while it is still hidden, so it does not pick a card too.
+    this.release = new ReleasePanel(
+      this,
+      layer,
+      () => {
+        const id = this.run.offer(Math.random)[0];
+        this.run.grant(id);
+        return id;
+      },
+      () => this.closeRelease(),
+    );
     this.paused = layer.ui(
       this.add
         // High up: the tooltips open above the bottom row and reach to the middle of the screen.
@@ -105,6 +124,7 @@ export class RunScene extends Phaser.Scene {
     this.hud.update(this.run, this.skills.cooldownLeft);
     this.hakui.health(this.run.hp / this.run.maxHp);
     this.hurtFlash.update(Math.min(delta, MAX_FRAME_MS));
+    this.release.update(Math.min(delta, MAX_FRAME_MS));
     if (this.state !== "running") {
       // A crash keeps the fatal hit's red; a panel or the pause shows Hakui steady, not frozen mid-blink.
       if (this.state !== "crashed") this.hakui.showHurt(Infinity);
@@ -120,6 +140,7 @@ export class RunScene extends Phaser.Scene {
     enemies.update(ms, hakui.x, hakui.y, time);
     this.skills.update(ms, hakui.x, hakui.y, this.faceX, this.faceY);
     const collected = this.tokens.update(ms, hakui.x, hakui.y, run.pickup);
+    const item = this.drops.update(ms, time, hakui.x, hakui.y, run.pickup);
     this.numbers.update(ms);
     const damage = enemies.touching(hakui.x, hakui.y, HAKUI_RADIUS);
     if (damage && run.hurt(damage)) {
@@ -127,9 +148,12 @@ export class RunScene extends Phaser.Scene {
       this.hurtFlash.show();
     }
     hakui.showHurt(run.ms);
-    if (run.crashed) this.crash();
-    else if (collected && run.collect(collected)) this.offer();
+    if (run.crashed) return this.crash();
+    if (item) this.pickUp(item);
+    // A chest opened this frame shows first; its level-ups wait for it to close.
+    if (collected && run.collect(collected) && this.state === "running") this.offer();
     enemies.cull(hakui.x, hakui.y, CULL_DISTANCE);
+    this.drops.cull(hakui.x, hakui.y, CULL_DISTANCE);
     this.floor.follow(hakui.x, hakui.y);
   }
 
@@ -165,6 +189,25 @@ export class RunScene extends Phaser.Scene {
     const x = this.hakui.x + cos * edge + (toSide <= toTop ? 0 : side);
     const y = this.hakui.y + sin * edge + (toSide <= toTop ? side : 0);
     this.enemies.spawn("npe", x, y);
+  }
+
+  private pickUp(item: DropKind) {
+    const { run, hakui } = this;
+    if (item === "hotfix") run.heal(hotfixHeal(run.maxHp, Math.random));
+    else if (item === "pull") this.tokens.pullAll();
+    else if (item === "kill") {
+      this.cameras.main.flash(200, 255, 255, 255);
+      this.enemies.killInView(hakui.x, hakui.y, WIDTH / 2, HEIGHT / 2);
+    } else {
+      this.state = "release";
+      this.release.show(rollRelease(Math.random));
+    }
+  }
+
+  private closeRelease() {
+    this.release.hide();
+    if (this.run.pending > 0) this.offer();
+    else this.state = "running";
   }
 
   private offer() {

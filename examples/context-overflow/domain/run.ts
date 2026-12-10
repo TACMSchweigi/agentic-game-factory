@@ -111,11 +111,20 @@ export class Run {
   /** Takes the offer's option at `index` and spends one pending level-up. */
   choose(index: number) {
     const id = this.choices[index];
-    if (isSkill(id)) this.ranks[id]++;
-    else this.upgrade(id);
+    this.grant(id);
     this.pending = Math.max(0, this.pending - 1);
     this.choices.length = 0;
     return id;
+  }
+
+  /** Raises skill `id` a rank or takes upgrade `id` once, without spending a level-up: a RELEASE chest's reward. */
+  grant(id: ChoiceId) {
+    if (isSkill(id)) this.ranks[id]++;
+    else this.upgrade(id);
+  }
+
+  heal(amount: number) {
+    this.hp = Math.min(this.maxHp, this.hp + amount);
   }
 
   private upgrade(id: UpgradeId) {

@@ -79,6 +79,15 @@ export class Tokens {
     return collected;
   }
 
+  /** GIT PULL: every token on the field starts flying to Hakui, however far away. */
+  pullAll() {
+    for (let i = 0; i < TOKEN_CAPACITY; i++)
+      if (this.alive[i] && !this.pulled[i]) {
+        this.pulled[i] = 1;
+        this.speed[i] = PULL_START;
+      }
+  }
+
   private collect(i: number) {
     this.alive[i] = 0;
     this.pulled[i] = 0;

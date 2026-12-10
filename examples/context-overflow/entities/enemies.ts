@@ -124,6 +124,17 @@ export class Enemies {
     return true;
   }
 
+  /** KILL -9: kills every live enemy within halfWidth, halfHeight of x, y through damage(), so each kill counts. */
+  killInView(x: number, y: number, halfWidth: number, halfHeight: number) {
+    for (let i = 0; i < ENEMY_CAPACITY; i++)
+      if (
+        this.alive[i] &&
+        Math.abs(this.sprites[i].x - x) <= halfWidth &&
+        Math.abs(this.sprites[i].y - y) <= halfHeight
+      )
+        this.damage(i, this.hp[i]);
+  }
+
   /**
    * Pushes live enemy `i` straight away from x, y at `speed` px/s, unless a faster push is already under way: a weak
    * hit never cancels a strong one.
