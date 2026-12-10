@@ -9,6 +9,8 @@ const PULL_START = 60;
 const PULL_ACCELERATION = 600;
 const PULL_MAX = 420;
 const COLLECT_RADIUS = 8;
+/** A token worth this many shows at twice the size: drops that found the pool full went into it. */
+export const BIG = 10;
 
 /**
  * Every token on the field: a pool of TOKEN_CAPACITY sprites made once, walked by index. A slot is live while
@@ -20,37 +22,42 @@ export class Tokens {
   readonly value = new Float32Array(TOKEN_CAPACITY);
   readonly pulled = new Uint8Array(TOKEN_CAPACITY);
   private readonly speed = new Float32Array(TOKEN_CAPACITY);
-  private readonly dropped = new Float64Array(TOKEN_CAPACITY);
-  private drops = 0;
 
   constructor(scene: Phaser.Scene) {
     for (let i = 0; i < TOKEN_CAPACITY; i++)
       this.sprites.push(scene.add.sprite(0, 0, "token").setDepth(4).setActive(false).setVisible(false));
   }
 
-  /** Puts one token worth `count` near x, y; with the pool full, the oldest token's value moves into it. */
+  /** Puts one token worth `count` near x, y; with the pool full, its value goes into the nearest token instead. */
   drop(x: number, y: number, count: number) {
     let slot = -1;
-    let oldest = -1;
-    for (let i = 0; i < TOKEN_CAPACITY && slot < 0; i++) {
-      if (!this.alive[i]) slot = i;
-      else if (oldest < 0 || this.dropped[i] < this.dropped[oldest]) oldest = i;
-    }
-    if (slot < 0) {
-      slot = oldest;
-      count += this.value[slot];
-    }
+    for (let i = 0; i < TOKEN_CAPACITY && slot < 0; i++) if (!this.alive[i]) slot = i;
+    if (slot < 0) return this.merge(x, y, count);
     this.alive[slot] = 1;
     this.value[slot] = count;
     this.pulled[slot] = 0;
     this.speed[slot] = 0;
-    this.dropped[slot] = this.drops++;
     const dx = (Math.random() - 0.5) * 2 * SCATTER;
     const dy = (Math.random() - 0.5) * 2 * SCATTER;
     this.sprites[slot]
       .setPosition(x + dx, y + dy)
+      .setScale(count >= BIG ? 2 : 1)
       .setActive(true)
       .setVisible(true);
+  }
+
+  /** Adds `count` to the live token nearest to x, y, which grows once it is worth BIG. */
+  private merge(x: number, y: number, count: number) {
+    let nearest = 0;
+    let best = Infinity;
+    for (let i = 0; i < TOKEN_CAPACITY; i++) {
+      const d2 = (this.sprites[i].x - x) ** 2 + (this.sprites[i].y - y) ** 2;
+      if (d2 >= best) continue;
+      nearest = i;
+      best = d2;
+    }
+    this.value[nearest] += count;
+    if (this.value[nearest] >= BIG) this.sprites[nearest].setScale(2);
   }
 
   /** Pulls tokens within `pickupRadius` toward x, y for `ms`; the XP of the tokens collected this frame. */
