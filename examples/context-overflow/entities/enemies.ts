@@ -36,6 +36,8 @@ export class Enemies {
   readonly dodge = new Uint8Array(ENEMY_CAPACITY);
   // Hakui's position at the last update(): a dodge teleports next to it.
   private targetX = 0;
+  // Ms the enemies have been awake: their walk animation stops while a GC pause passes them 0 ms.
+  private clock = 0;
   private targetY = 0;
   private next = 0;
   private readonly onKill: (x: number, y: number, tokens: number) => void;
@@ -81,7 +83,8 @@ export class Enemies {
   }
 
   /** Moves every live enemy toward tx, ty for `ms`, and refreshes `points`. */
-  update(ms: number, tx: number, ty: number, now: number) {
+  update(ms: number, tx: number, ty: number) {
+    this.clock += ms;
     this.crowded = this.count >= HATCH_LIMIT;
     this.count = 0;
     this.targetX = tx;
@@ -101,7 +104,7 @@ export class Enemies {
         sprite.x += dx * step;
         sprite.y += dy * step;
       }
-      sprite.setFrame(Math.floor(now / 200 + i) % 2);
+      sprite.setFrame(Math.floor(this.clock / 200 + i) % 2);
       if (this.timer[i] && (this.timer[i] -= ms) <= 0) this.act(i, distance);
       this.points[this.count].x = sprite.x;
       this.points[this.count].y = sprite.y;

@@ -108,3 +108,21 @@ test("quest 11: a ClassCastException on Hakui's centre still dodges out of its b
   })()`);
   expect(distance).toBeGreaterThan(12);
 });
+
+test("quest 12: a GC pause freezes every enemy while Hakui keeps moving", async ({ page }) => {
+  await quiet(page);
+  await page.evaluate(`(() => { const { x, y } = window.game.player, e = ${SCENE}.enemies;
+    e.spawn("npe", x + 150, y); e.spawn("runtime", x - 150, y); e.spawn("ioob", x, y + 150);
+    ${RUN}.ms = 89_700; })()`);
+  const positions = `${SCENE}.enemies.sprites.filter((s, i) => ${SCENE}.enemies.alive[i]).map((s) => [s.x, s.y])`;
+  await page.waitForFunction(`${RUN}.ms >= 90_050`);
+  const frozen = await page.evaluate<number[][]>(positions);
+  const hakui = await page.evaluate<number>("window.game.player.x");
+  await page.keyboard.down("D");
+  await page.waitForFunction(`${RUN}.ms >= 91_200`);
+  await page.keyboard.up("D");
+  expect(await page.evaluate<number[][]>(positions)).toEqual(frozen);
+  expect(await page.evaluate<number>("window.game.player.x")).toBeGreaterThan(hakui + 20);
+  await page.waitForFunction(`${RUN}.ms >= 91_800`);
+  expect(await page.evaluate<number[][]>(positions)).not.toEqual(frozen);
+});

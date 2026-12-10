@@ -3,6 +3,7 @@ import { bake } from "../design/art";
 import { HEIGHT, TEXT, WIDTH, ZOOM } from "../design/tokens";
 import { Director } from "../domain/director";
 import { type DropKind, hotfixHeal, rollRelease } from "../domain/drops";
+import { gcPaused } from "../domain/gc";
 import { ENEMIES, type EnemyKind, spawnKind } from "../domain/enemies";
 import { INVULNERABLE_MS, Run, STUN } from "../domain/run";
 import { Bullets } from "../entities/bullets";
@@ -15,6 +16,7 @@ import { Skills } from "../entities/skills";
 import { Tokens } from "../entities/tokens";
 import { onKey } from "../systems/keys";
 import { CrashPanel } from "../ui/crash";
+import { GcBanner } from "../ui/gc";
 import { Hud } from "../ui/hud";
 import { HurtFlash } from "../ui/hurt";
 import { UiLayer } from "../ui/layer";
@@ -51,6 +53,7 @@ export class RunScene extends Phaser.Scene {
   private hud!: Hud;
   private picks!: Picks;
   private crashPanel!: CrashPanel;
+  private gcBanner!: GcBanner;
   private director!: Director;
   private readonly due = { singles: 0, swarm: 0 };
   private floor!: Floor;
@@ -92,6 +95,7 @@ export class RunScene extends Phaser.Scene {
     this.hud = new Hud(this, layer);
     this.picks = new Picks(this, layer, this.run, (state) => (this.state = state));
     this.crashPanel = new CrashPanel(this, layer);
+    this.gcBanner = new GcBanner(this, layer);
     // After the level-up panel: an Enter that closes the chest and opens a level-up reaches the level-up's key
     // handler first, while it is still hidden, so it does not pick a card too.
     this.release = new ReleasePanel(
@@ -145,12 +149,16 @@ export class RunScene extends Phaser.Scene {
     run.tick(ms);
     this.walk(time, ms);
     this.spawnDue(ms);
-    enemies.update(ms, hakui.x, hakui.y, time);
+    // A GC pause stops the enemies' clock and their shots', never Hakui's.
+    const paused = gcPaused(run.ms);
+    const world = paused ? 0 : ms;
+    this.gcBanner.update(paused, run.ms);
+    enemies.update(world, hakui.x, hakui.y);
     this.skills.update(ms, hakui.x, hakui.y, this.faceX, this.faceY);
     const collected = this.tokens.update(ms, hakui.x, hakui.y, run.pickup);
     const item = this.drops.update(ms, time, hakui.x, hakui.y, run.pickup);
     this.numbers.update(ms);
-    this.contact(this.bullets.update(ms, this.hakui.x, this.hakui.y, HAKUI_RADIUS));
+    this.contact(this.bullets.update(world, hakui.x, hakui.y, HAKUI_RADIUS));
     hakui.showHurt(run.ms);
     if (run.crashed) return this.crash();
     if (item) this.pickUp(item);
