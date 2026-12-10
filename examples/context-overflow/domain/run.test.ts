@@ -172,6 +172,28 @@ describe("compact", () => {
   });
 });
 
+describe("held pick", () => {
+  it("counts a held pick on /compact: Grep 4 picked to 5 and halved ends at 2, the pick used up", () => {
+    const run = new Run();
+    Object.assign(run.ranks, { grep: 4, edit: 5, subagent: 1 });
+    run.pending = 1;
+    run.choices.push("grep");
+    expect(run.overflows("grep")).toBe(true);
+    run.held = "grep";
+    expect(run.rankOf("grep")).toBe(5);
+    expect(run.offerCompaction()).toEqual(["edit", "grep", "subagent"]);
+    run.compact("grep", "damage");
+    expect([run.ranks.grep, run.held, run.pending, run.choices.length]).toEqual([2, undefined, 0, 0]);
+  });
+
+  it("never offers a held NEW skill for halving: it is not owned yet", () => {
+    const run = new Run();
+    Object.assign(run.ranks, { grep: 5, edit: 5 });
+    run.held = "bash";
+    expect(run.offerCompaction()).toEqual(["edit", "grep"]);
+  });
+});
+
 describe("seeded", () => {
   it("repeats its rolls for the same seed and stays in [0, 1)", () => {
     const a = seeded(42);

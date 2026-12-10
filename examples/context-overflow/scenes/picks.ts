@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import { type CardContent, choiceCard, compactCard, summaryCard } from "../domain/cards";
 import type { Run } from "../domain/run";
-import type { SkillId } from "../domain/skills";
+import { isSkill, type SkillId } from "../domain/skills";
 import { Choices } from "../ui/choices";
 import type { UiLayer } from "../ui/layer";
 
@@ -45,8 +45,10 @@ export class Picks {
   private choose(index: number) {
     const { run } = this;
     if (this.step === "levelup") {
-      if (run.overflows(run.choices[index])) {
+      const id = run.choices[index];
+      if (isSkill(id) && run.overflows(id)) {
         this.card = index;
+        run.held = id;
         return this.compact(1);
       }
       run.choose(index);
@@ -58,14 +60,19 @@ export class Picks {
       return this.show("summary", "SUMMARY", "PICK WHAT THE SUMMARY KEEPS   ESC BACK", cards, 1);
     }
     run.compact(this.skill, run.summaryChoices[index]);
-    if (run.overflows(run.choices[this.card])) return this.compact(1);
+    if (!run.held) return this.next();
+    if (run.overflows(run.held)) return this.compact(1);
+    run.held = undefined;
     run.choose(this.card);
     this.next();
   }
 
   private back() {
     if (this.step === "summary") this.compact(-1);
-    else if (this.step === "compact") this.levelUp(-1);
+    else if (this.step === "compact") {
+      this.run.held = undefined;
+      this.levelUp(-1);
+    }
   }
 
   private next() {

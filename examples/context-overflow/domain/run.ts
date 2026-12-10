@@ -61,6 +61,8 @@ export class Run {
   random = seeded(Date.now());
   private invulnerableUntil = 0;
   private stunnedUntil = -Infinity;
+  /** The overflowing skill pick that waits for /compact, which counts it as taken already. */
+  held: SkillId | undefined;
 
   get stunned() {
     return this.ms < this.stunnedUntil;
@@ -194,10 +196,15 @@ export class Run {
     return isSkill(id) && this.context + SKILLS[id].context > MAX_CONTEXT;
   }
 
-  /** Fills `compactable` with the three owned skills taking the most context, most first. */
+  /** A skill's rank as /compact sees it: one more for the held pick. */
+  rankOf(id: SkillId) {
+    return this.ranks[id] + (id === this.held ? 1 : 0);
+  }
+
+  /** Fills `compactable` with the three owned skills taking the most context, most first, the held pick counted. */
   offerCompaction() {
     const owned = SKILL_IDS.filter((id) => this.ranks[id] > 0);
-    owned.sort((a, b) => this.ranks[b] * SKILLS[b].context - this.ranks[a] * SKILLS[a].context);
+    owned.sort((a, b) => this.rankOf(b) * SKILLS[b].context - this.rankOf(a) * SKILLS[a].context);
     this.compactable.length = 0;
     this.compactable.push(...owned.slice(0, CHOICES));
     return this.compactable;
@@ -209,9 +216,13 @@ export class Run {
     return this.summaryChoices;
   }
 
-  /** /compact: halves `skill`'s ranks, rounded down, and takes `summary`. */
+  /** /compact: halves `skill`'s ranks, rounded down, and takes `summary`. Halving the held pick uses the pick up. */
   compact(skill: SkillId, summary: SummaryId) {
-    this.ranks[skill] = Math.floor(this.ranks[skill] / 2);
+    this.ranks[skill] = Math.floor(this.rankOf(skill) / 2);
+    if (skill === this.held) {
+      this.held = undefined;
+      this.spend();
+    }
     this.summaries[summary]++;
     this.compactable.length = 0;
     this.summaryChoices.length = 0;
@@ -221,9 +232,13 @@ export class Run {
   choose(index: number) {
     const id = this.choices[index];
     this.grant(id);
+    this.spend();
+    return id;
+  }
+
+  private spend() {
     this.pending = Math.max(0, this.pending - 1);
     this.choices.length = 0;
-    return id;
   }
 
   /** Raises skill `id` a rank or takes upgrade `id` once, without spending a level-up: a RELEASE chest's reward. */

@@ -36,7 +36,8 @@ async function press(page: Page, key: string, state: string) {
 test("an overflowing pick compacts a skill, takes a summary, then applies the pick", async ({ page }) => {
   await open(page);
   await overflowingOffer(page);
-  expect(await shown(page, "OVERFLOW > /COMPACT"), "only Bash's card is marked").toBe(1);
+  expect(await shown(page, "OVERFLOW"), "only Bash's card is marked").toBe(1);
+  expect(await shown(page, "NEW"), "the mark leaves Bash's rank line").toBe(1);
 
   await press(page, "Digit1", "compact");
   await press(page, "Escape", "levelup");
@@ -45,7 +46,7 @@ test("an overflowing pick compacts a skill, takes a summary, then applies the pi
   await press(page, "Digit1", "compact");
   // Seeded only now that the world stands still: a shot fired in rot before this would have used up rolls.
   await page.evaluate(`${RUN}.seed(1)`);
-  // The skills taking most context first: Edit 50k, then Grep 40k.
+  // The owned skills taking most context first: Edit 50k, then Grep 40k; Bash, picked NEW, is not owned yet.
   expect(await page.evaluate(`${RUN}.compactable`)).toEqual(["edit", "grep"]);
   await screen(page, "Digit1", "SUMMARY");
   const offered = await page.evaluate<string[]>(`[...${RUN}.summaryChoices]`);
@@ -82,6 +83,22 @@ test("a pick that still overflows after one compaction compacts again", async ({
   await page.waitForFunction(`window.game.state === "running"`);
   expect(await page.evaluate(`${RUN}.ranks`)).toEqual({ grep: 0, edit: 5, bash: 3, subagent: 0 });
   expect(await page.evaluate(`Object.values(${RUN}.summaries).reduce((a, b) => a + b)`)).toBe(2);
+});
+
+test("/compact counts the pick: Grep picked from 4 to 5 shows RANK 5 > 2 and ends at 2", async ({ page }) => {
+  await open(page);
+  // 96k: Grep 4 (32k), Edit 4 (40k), Subagent 2 (24k); Grep 4 > 5 needs 8k more.
+  await page.evaluate(`(() => { const r = ${RUN}; Object.assign(r.ranks, { grep: 4, edit: 4, subagent: 2 });
+    r.offer = () => { r.choices.length = 0; r.choices.push("grep", "uptime", "tier"); return r.choices; };
+    r.pending = 1; ${SCENE}.offer(); })()`);
+  await page.waitForFunction(`window.game.state === "levelup"`);
+  await press(page, "Digit1", "compact");
+  expect(await shown(page, "RANK 5 > 2")).toBe(1);
+  // Grep counted at 5 (40k) ties Edit 4 and comes first.
+  await compact(page, 1);
+  await page.waitForFunction(`window.game.state === "running"`);
+  expect(await page.evaluate(`${RUN}.ranks`)).toEqual({ grep: 2, edit: 4, bash: 0, subagent: 2 });
+  expect(await page.evaluate(`${RUN}.pending`)).toBe(0);
 });
 
 /** Halves the skill on card `card` and takes the first summary offered. */

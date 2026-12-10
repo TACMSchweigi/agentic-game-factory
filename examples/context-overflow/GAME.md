@@ -51,9 +51,9 @@ Input: keyboard. Works with a coding agent: every day.
   - Above 80% full, **context rot** sets in: each shot may fire in a random direction
     ("hallucination"), at a chance rising linearly from 15% just past 80% to 40% at 100%. A
     hallucinating Subagent drone misses, goes faint and hits nothing for 3 s.
-  - A level-up card that would push context past 100% is marked `OVERFLOW > /COMPACT`. Picking it
-    opens **/compact**: halve the ranks (rounded down) of one of the three skills taking the most
-    context, then pick 1 of 3 random **summaries**, kept for the run: DAMAGE +8%, RATE LIMIT -6%,
+  - A level-up card that would push context past 100% is marked `OVERFLOW` beside its rank. Picking
+    it opens **/compact**, which counts the pick as taken (Grep 4 > 5 shows as rank 5): halve the
+    ranks (rounded down) of one of the three skills taking the most context, then pick 1 of 3 random **summaries**, kept for the run: DAMAGE +8%, RATE LIMIT -6%,
     AREA +10% (Bash radius, Edit blade, drone orbit, Grep beam width) or TOKENS +10% XP. A summary
     picked again adds 90% of its last step. Then the card applies, or /compact repeats while it
     still overflows. Esc steps back a screen. RELEASE chests roll only picks that fit. On the
@@ -215,3 +215,9 @@ Input: keyboard. Works with a coding agent: every day.
       (for example Grep 5 + Edit 5 = 90k into one skill at 20k plus 14k per rank, 76k at rank 5).
       Done when: a test with two rank 5 skills sees the merge offered on /compact, takes it and
       sees both skills gone, the new skill at rank 1 and context reduced.
+- [ ] 20. Late-game pressure: past minute 5 nothing scales today, so a run at 15:29 with Faster
+      inference x7 (243 px/s, four times an NPE) outran every enemy. Enemy HP, speed and spawn
+      density keep rising with time survived, Faster inference stops at a cap below the fastest
+      enemy, and after minute 10 a HYPER phase speeds up every enemy and the spawns. Done when: a
+      test sees enemy HP and speed at minute 15 above minute 5, a test sees move speed stop at its
+      cap, and an idle Hakui at minute 15 crashes within 10 s.

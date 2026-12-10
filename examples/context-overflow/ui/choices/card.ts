@@ -20,6 +20,8 @@ type Line = { label: Phaser.GameObjects.Text; now: Phaser.GameObjects.Text; next
 export class Card {
   private readonly name: Phaser.GameObjects.Text;
   private readonly tag: Phaser.GameObjects.Text;
+  // "OVERFLOW" at the right end of the tag's line, where a pick needs /compact first.
+  private readonly overflow: Phaser.GameObjects.Text;
   private readonly text: Phaser.GameObjects.Text;
   private readonly special: Phaser.GameObjects.Text;
   private readonly lines: Line[] = [];
@@ -35,7 +37,8 @@ export class Card {
       add(scene.add.text(x + dx, top + dy, "", style));
     this.right = x + CARD_W - PAD;
     this.name = text(PAD + 28, PAD + 4);
-    this.tag = text(PAD, 42);
+    this.tag = text(PAD, 42).setColor(COLOR.hakuiLight);
+    this.overflow = text(0, 42).setColor(COLOR.spark);
     this.text = text(PAD, 62, { ...TEXT, wordWrap: { width: CARD_W - 2 * PAD }, lineSpacing: 6 });
     for (let k = 0; k < LINES; k++) {
       const y = STATS_Y + k * LINE_H;
@@ -50,7 +53,9 @@ export class Card {
 
   show(card: CardContent) {
     this.name.setText(card.name);
-    this.tag.setText(card.tag).setColor(card.warn ? COLOR.spark : COLOR.hakuiLight);
+    this.tag.setText(card.tag);
+    this.overflow.setText(card.warn ? "OVERFLOW" : "");
+    this.overflow.setX(this.right - this.overflow.width);
     this.text.setText(card.text);
     this.special.setText(card.special).setColor(card.loss ? COLOR.error : COLOR.up);
     this.lines.forEach((line, k) => {

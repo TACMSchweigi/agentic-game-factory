@@ -4,8 +4,8 @@ import { changes, compare, type Stat } from "./stats";
 import { SUMMARIES, type SummaryId, summaryPercent } from "./summaries";
 
 /**
- * What one card of the pick panel shows; `warn` draws the tag and the context cost in the context rot's amber, and
- * `loss` marks a pick that lowers its values, which then show the value before in green and after in red.
+ * What one card of the pick panel shows; `warn` marks a pick that overflows the context window and draws its context
+ * cost in the context rot's amber, and `loss` marks a pick that lowers its values, which then show the value before in green and after in red.
  */
 export type CardContent = {
   name: string;
@@ -16,8 +16,6 @@ export type CardContent = {
   warn?: boolean;
   loss?: boolean;
 };
-
-export const OVERFLOW = "OVERFLOW > /COMPACT";
 
 /** A level-up card: a skill's next rank or an upgrade, marked where it would overflow the context window. */
 export function choiceCard(run: Run, id: ChoiceId): CardContent {
@@ -30,7 +28,7 @@ export function choiceCard(run: Run, id: ChoiceId): CardContent {
   const overflows = run.overflows(id);
   return {
     name: SKILLS[id].name,
-    tag: overflows ? OVERFLOW : rank === 0 ? "NEW" : `RANK ${rank} > ${rank + 1}`,
+    tag: rank === 0 ? "NEW" : `RANK ${rank} > ${rank + 1}`,
     text: SKILLS[id].text,
     special: rank + 1 === MAX_RANK ? `+ ${SKILLS[id].special}` : "",
     stats: changes(run, id),
@@ -40,7 +38,7 @@ export function choiceCard(run: Run, id: ChoiceId): CardContent {
 
 /** A /compact card: the skill's values now against half its ranks. */
 export function compactCard(run: Run, id: SkillId): CardContent {
-  const rank = run.ranks[id];
+  const rank = run.rankOf(id);
   const half = Math.floor(rank / 2);
   return {
     name: SKILLS[id].name,

@@ -2,9 +2,9 @@ export const DROP_KINDS = ["hotfix", "pull", "kill", "release"] as const;
 export type DropKind = (typeof DROP_KINDS)[number];
 
 export const DROP_CHANCE: Record<DropKind, number> = {
-  hotfix: 1 / 150,
-  pull: 1 / 400,
-  kill: 1 / 600,
+  hotfix: 1 / 200,
+  pull: 1 / 550,
+  kill: 1 / 800,
   // Elites drop the RELEASE chest (quest 16); until they exist, a normal kill never does.
   release: 0,
 };
