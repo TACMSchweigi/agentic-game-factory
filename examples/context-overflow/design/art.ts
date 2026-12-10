@@ -63,6 +63,8 @@ const ENEMY_LOOKS: Record<EnemyKind, { w: number; h: number; glyph: string; body
   runtime: { w: 12, h: 12, glyph: "RT", body: COLOR.error, ink: COLOR.ide },
   checked: { w: 20, h: 18, glyph: "!", body: COLOR.ember, ink: COLOR.text },
   factory: { w: 28, h: 22, glyph: "{F}", body: COLOR.error, ink: COLOR.ide },
+  ioob: { w: 20, h: 16, glyph: "IOB", body: COLOR.error, ink: COLOR.ide },
+  classcast: { w: 20, h: 16, glyph: "(T)", body: COLOR.error, ink: COLOR.ide },
 };
 
 function bakeEnemy(scene: Phaser.Scene, kind: EnemyKind) {

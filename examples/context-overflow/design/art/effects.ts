@@ -23,9 +23,15 @@ const BLAST_LOOK: readonly (readonly [string, string, string, boolean])[] = [
 // Bash's burning field is BLAST_RADIUS wide like the blast it follows; its frames swap so the embers flicker.
 export const FIELD_FRAMES = 2;
 
-/** Bakes the flat textures of the skills: "pixel", "beam", "arc-1".."arc-5", "blast" and "field". */
+/**
+ * Bakes the flat textures of the skills, "pixel", "beam", "arc-1".."arc-5", "blast" and "field", and an
+ * IndexOutOfBoundsException's "bullet".
+ */
 export function bakeEffects(scene: Phaser.Scene) {
   bakePixel(scene);
+  const bullet = new Pixels(6, 6);
+  bullet.rect(1, 1, 4, 4, COLOR.error);
+  frames(scene, "bullet", [bullet.outline(COLOR.outline)]);
   bakeBeam(scene);
   bakeVignette(scene);
   SKILLS.edit.power.forEach((degrees, i) => frames(scene, `arc-${i + 1}`, [arc(degrees)]));

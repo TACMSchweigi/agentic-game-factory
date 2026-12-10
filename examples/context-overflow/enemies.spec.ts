@@ -62,3 +62,49 @@ test("quest 10: a factory leaves the last 100 pool slots to the director", async
   await page.waitForFunction(`${RUN}.seconds > 5`);
   expect(await page.evaluate<number>("window.spawned")).toBe(0);
 });
+
+test("quest 11: an IndexOutOfBoundsException's shot flies straight on past where Hakui stood", async ({
+  page,
+}) => {
+  await quiet(page);
+  const { x, y } = await page.evaluate<{ x: number; y: number }>(
+    "({ x: window.game.player.x, y: window.game.player.y })",
+  );
+  await page.evaluate(`${SCENE}.enemies.spawn("ioob", ${x + 100}, ${y})`);
+  await page.waitForFunction(`${SCENE}.bullets.alive.includes(1)`);
+  // Hakui steps out of the line of fire; a homing shot would turn after it.
+  await page.keyboard.down("KeyW");
+  const shot = `(() => { const b = ${SCENE}.bullets, i = b.alive.indexOf(1); return i < 0 ? undefined : b.sprites[i]; })()`;
+  await page.waitForFunction(`(${shot})?.x < ${x - 40}`);
+  await page.keyboard.up("KeyW");
+  expect(await page.evaluate<number>(`(${shot}).y`)).toBeCloseTo(y, 0);
+});
+
+test("quest 11: a ClassCastException dodges its first hit by teleporting next to Hakui, outside its body", async ({
+  page,
+}) => {
+  await quiet(page);
+  const i = await page.evaluate<number>(
+    `${SCENE}.enemies.spawn("classcast", window.game.player.x + 80, window.game.player.y)`,
+  );
+  const hp = await page.evaluate<number>(`${SCENE}.enemies.hp[${i}]`);
+  const distance = `Math.hypot(${SCENE}.enemies.sprites[${i}].x - window.game.player.x, ${SCENE}.enemies.sprites[${i}].y - window.game.player.y)`;
+  await page.evaluate(`${SCENE}.enemies.damage(${i}, 5)`);
+  expect(await page.evaluate<number>(`${SCENE}.enemies.hp[${i}]`)).toBe(hp);
+  const next = await page.evaluate<number>(distance);
+  expect(next).toBeGreaterThan(12);
+  expect(next).toBeLessThan(30);
+  await page.evaluate(`${SCENE}.enemies.damage(${i}, 5)`);
+  expect(await page.evaluate<number>(`${SCENE}.enemies.hp[${i}]`)).toBe(hp - 5);
+});
+
+test("quest 11: a ClassCastException on Hakui's centre still dodges out of its body", async ({ page }) => {
+  await quiet(page);
+  const distance = await page.evaluate<number>(`(() => {
+    const { x, y } = window.game.player, e = ${SCENE}.enemies;
+    const i = e.spawn("classcast", x, y);
+    e.damage(i, 5);
+    return Math.hypot(e.sprites[i].x - x, e.sprites[i].y - y);
+  })()`);
+  expect(distance).toBeGreaterThan(12);
+});

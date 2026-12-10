@@ -43,7 +43,8 @@ const percentile = (values: number[], p: number) =>
 
 /**
  * Opens a busy run: a full pool of 400 tough exceptions around Hakui in the mix of minute 5 (1 in 20 a factory, 2 a
- * RuntimeException, 4 a CheckedException, the rest NPEs) and every skill at rank 5, its specials included.
+ * RuntimeException, 4 a CheckedException, 1 an IndexOutOfBoundsException, 1 a ClassCastException, the rest NPEs) and
+ * every skill at rank 5, its specials included.
  */
 async function busy(page: Page) {
   await page.goto("/examples/context-overflow/");
@@ -52,7 +53,7 @@ async function busy(page: Page) {
     for (const id of ["grep", "edit", "bash", "subagent"]) r.ranks[id] = 5;
     const e = ${SCENE}.enemies, { x, y } = window.game.player;
     for (let i = 0; i < 400; i++) { const a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 200, n = i % 20;
-      const kind = n === 0 ? "factory" : n < 3 ? "runtime" : n < 7 ? "checked" : "npe";
+      const kind = n === 0 ? "factory" : n < 3 ? "runtime" : n < 7 ? "checked" : n === 7 ? "ioob" : n === 8 ? "classcast" : "npe";
       const k = e.spawn(kind, x + Math.cos(a) * d, y + Math.sin(a) * d); e.hp[k] = 1e6; } })()`);
 }
 

@@ -1,12 +1,14 @@
 import type Phaser from "phaser";
 import type { Point } from "../domain/cluster";
-import { ENEMIES, type EnemyKind } from "../domain/enemies";
+import { ENEMIES, type EnemyKind, pickKind, type Shot } from "../domain/enemies";
 
 export const ENEMY_CAPACITY = 400;
 // A factory's NullPointerExceptions appear this far from its centre, art px.
 const SPAWN_RING = 14;
 // A factory hatches nothing while this many slots are live, so the director's spawns keep the rest.
 const HATCH_LIMIT = ENEMY_CAPACITY - 100;
+// A dodging enemy reappears this far from Hakui's centre, art px: next to it, outside its body.
+const DODGE_GAP = 24;
 // A push's speed falls off by e every this many ms: a push of v px/s carries an enemy walking at w px/s about
 // (v - w) * 0.15 px, since the enemy walks again once the push is slower than its walk.
 export const KNOCK_DECAY_MS = 150;
@@ -28,19 +30,27 @@ export class Enemies {
   private readonly pace = new Float32Array(ENEMY_CAPACITY);
   private readonly knockX = new Float32Array(ENEMY_CAPACITY);
   private readonly knockY = new Float32Array(ENEMY_CAPACITY);
-  /** A factory's ms until it spawns again. */
-  private readonly brood = new Float32Array(ENEMY_CAPACITY);
+  /** Ms until a factory hatches or a ranged kind shoots again; 0 for a kind that does neither. */
+  private readonly timer = new Float32Array(ENEMY_CAPACITY);
+  /** Whether the next hit is dodged. */
+  readonly dodge = new Uint8Array(ENEMY_CAPACITY);
+  // Hakui's position at the last update(): a dodge teleports next to it.
+  private targetX = 0;
+  private targetY = 0;
   private next = 0;
   private readonly onKill: (x: number, y: number, tokens: number) => void;
   private readonly onHit: (x: number, y: number, amount: number) => void;
+  private readonly onShoot: (x: number, y: number, shot: Shot) => void;
 
   constructor(
     scene: Phaser.Scene,
     onKill: (x: number, y: number, tokens: number) => void,
     onHit: (x: number, y: number, amount: number) => void,
+    onShoot: (x: number, y: number, shot: Shot) => void,
   ) {
     this.onKill = onKill;
     this.onHit = onHit;
+    this.onShoot = onShoot;
     for (let i = 0; i < ENEMY_CAPACITY; i++) {
       this.sprites.push(scene.add.sprite(0, 0, "npe", 0).setDepth(5).setActive(false).setVisible(false));
       this.kinds.push("npe");
@@ -60,7 +70,9 @@ export class Enemies {
       if (this.kinds[i] !== kind) this.sprites[i].setTexture(kind, 0);
       this.kinds[i] = kind;
       this.hp[i] = ENEMIES[kind].hp;
-      this.brood[i] = ENEMIES[kind].hatch?.every ?? 0;
+      const stats = ENEMIES[kind];
+      this.timer[i] = stats.hatch?.every ?? stats.ranged?.every ?? 0;
+      this.dodge[i] = stats.dodges ? 1 : 0;
       this.knockX[i] = this.knockY[i] = 0;
       this.sprites[i].setPosition(x, y).setActive(true).setVisible(true);
       return i;
@@ -72,21 +84,25 @@ export class Enemies {
   update(ms: number, tx: number, ty: number, now: number) {
     this.crowded = this.count >= HATCH_LIMIT;
     this.count = 0;
+    this.targetX = tx;
+    this.targetY = ty;
     for (let i = 0; i < ENEMY_CAPACITY; i++) {
       if (!this.alive[i]) continue;
       const sprite = this.sprites[i];
       const dx = tx - sprite.x;
       const dy = ty - sprite.y;
-      const speed = ENEMIES[this.kinds[i]].speed * this.pace[i];
+      const stats = ENEMIES[this.kinds[i]];
+      const speed = stats.speed * this.pace[i];
+      const distance = Math.hypot(dx, dy);
       // A push faster than the enemy's own walk stops the walk, or the walk would cancel most of the push.
       const pushed = this.knockX[i] || this.knockY[i] ? this.drift(i, ms) : 0;
-      if (pushed < speed) {
-        const step = (speed * ms) / 1000 / (Math.hypot(dx, dy) || 1);
+      if (pushed < speed && distance > (stats.ranged?.keep ?? 0)) {
+        const step = (speed * ms) / 1000 / (distance || 1);
         sprite.x += dx * step;
         sprite.y += dy * step;
       }
       sprite.setFrame(Math.floor(now / 200 + i) % 2);
-      if (this.brood[i] && (this.brood[i] -= ms) <= 0) this.hatch(i);
+      if (this.timer[i] && (this.timer[i] -= ms) <= 0) this.act(i, distance);
       this.points[this.count].x = sprite.x;
       this.points[this.count].y = sprite.y;
       this.slot[this.count++] = i;
@@ -123,14 +139,21 @@ export class Enemies {
     return -1;
   }
 
-  private hatch(i: number) {
-    const { every, npes } = ENEMIES[this.kinds[i]].hatch!;
-    this.brood[i] += every;
-    if (this.crowded) return;
+  private act(i: number, distance: number) {
+    const { hatch, ranged } = ENEMIES[this.kinds[i]];
     const { x, y } = this.sprites[i];
-    for (let n = 0; n < npes; n++) {
-      const angle = (n / npes) * Math.PI * 2;
-      if (this.spawn("npe", x + Math.cos(angle) * SPAWN_RING, y + Math.sin(angle) * SPAWN_RING) < 0) return;
+    if (ranged) {
+      this.timer[i] += ranged.every;
+      if (distance <= ranged.range) this.onShoot(x, y, ranged);
+      return;
+    }
+    const { every, count, mix } = hatch!;
+    this.timer[i] += every;
+    if (this.crowded) return;
+    for (let n = 0; n < count; n++) {
+      const angle = (n / count) * Math.PI * 2;
+      const kind = pickKind(mix, Math.random());
+      if (this.spawn(kind, x + Math.cos(angle) * SPAWN_RING, y + Math.sin(angle) * SPAWN_RING) < 0) return;
     }
   }
 
@@ -157,6 +180,17 @@ export class Enemies {
   damage(i: number, amount: number) {
     if (!this.alive[i]) return false;
     const sprite = this.sprites[i];
+    if (this.dodge[i]) {
+      this.dodge[i] = 0;
+      const dx = sprite.x - this.targetX;
+      const dy = sprite.y - this.targetY;
+      const length = Math.hypot(dx, dy);
+      // On Hakui's centre there is no side to keep: it steps out to the right.
+      const ux = length ? dx / length : 1;
+      const uy = length ? dy / length : 0;
+      sprite.setPosition(this.targetX + ux * DODGE_GAP, this.targetY + uy * DODGE_GAP);
+      return false;
+    }
     this.hp[i] -= amount;
     this.onHit(sprite.x, sprite.y, amount);
     if (this.hp[i] > 0) return false;
@@ -173,8 +207,11 @@ export class Enemies {
         this.alive[i] &&
         Math.abs(this.sprites[i].x - x) <= halfWidth &&
         Math.abs(this.sprites[i].y - y) <= halfHeight
-      )
+      ) {
+        // KILL -9 cannot be dodged.
+        this.dodge[i] = 0;
         this.damage(i, this.hp[i]);
+      }
   }
 
   /**

@@ -108,7 +108,7 @@ Input: keyboard. Works with a coding agent: every day.
   - Tokens in Java blue `#5382a1`.
   - HUD text `#bcbec4`.
 - **Sprites:** 16x16, with enemies up to 32x32. Everything is drawn in code as character grids
-  baked into textures at boot. Enemies show their glyphs (`NPE`, `RT`, `!`, `{F}`).
+  baked into textures at boot. Enemies show their glyphs (`NPE`, `RT`, `!`, `{F}`, `IOB`, `(T)`).
 - **Sound:** synthesized in code, as in the example: pickup blip, hit tick, level-up chime,
   compaction whoosh.
 - **Rules:** no names, logos or art from reference games or from real AI products. Model names are
@@ -177,10 +177,11 @@ Input: keyboard. Works with a coding agent: every day.
       CheckedException hit push Hakui back and stun it. Habit: Measure first. 300 and 400 enemies
       cost the same 4.5 ms p95, so the spatial grid the plan named could not have helped and was never
       built.
-- [ ] 11. IndexOutOfBoundsException and ClassCastException join the game, and a factory now and
+- [x] 11. IndexOutOfBoundsException and ClassCastException join the game, and a factory now and
       then spawns one of them. Done when: a test sees an IndexOutOfBoundsException projectile fly
       straight past where Hakui stood, and a test sees a ClassCastException dodge its first hit by
-      teleporting next to Hakui, outside its body.
+      teleporting next to Hakui, outside its body. Habit: A skill of your own. Writing the
+      `add-enemy` skill first turned quest 10's steps into quest 11's checklist.
 - [ ] 12. GC pause every ~90 s, plus a white flash on a hit enemy and synthesized sounds. Done
       when: a test fast-forwards to the first GC pause and sees every enemy velocity at 0 for its
       duration, and a screenshot shows the "Stop-the-world" banner.

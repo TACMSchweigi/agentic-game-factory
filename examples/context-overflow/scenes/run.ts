@@ -3,8 +3,9 @@ import { bake } from "../design/art";
 import { HEIGHT, TEXT, WIDTH, ZOOM } from "../design/tokens";
 import { Director } from "../domain/director";
 import { type DropKind, hotfixHeal, rollRelease } from "../domain/drops";
-import { ENEMIES, type EnemyKind, pickKind } from "../domain/enemies";
+import { ENEMIES, type EnemyKind, spawnKind } from "../domain/enemies";
 import { INVULNERABLE_MS, Run, STUN } from "../domain/run";
+import { Bullets } from "../entities/bullets";
 import { Drops } from "../entities/drops";
 import { Enemies } from "../entities/enemies";
 import { Floor } from "../entities/floor";
@@ -45,6 +46,7 @@ export class RunScene extends Phaser.Scene {
   release!: ReleasePanel;
   private skills!: Skills;
   private numbers!: DamageNumbers;
+  bullets!: Bullets;
   private hurtFlash!: HurtFlash;
   private hud!: Hud;
   private picks!: Picks;
@@ -73,6 +75,7 @@ export class RunScene extends Phaser.Scene {
     this.tokens = new Tokens(this);
     this.drops = new Drops(this);
     this.numbers = new DamageNumbers(this);
+    this.bullets = new Bullets(this);
     this.enemies = new Enemies(
       this,
       (x, y, tokens) => {
@@ -81,6 +84,7 @@ export class RunScene extends Phaser.Scene {
         this.drops.roll(x, y);
       },
       (x, y, amount) => this.numbers.show(x, y, amount),
+      (x, y, shot) => this.bullets.fire(x, y, this.hakui.x, this.hakui.y, shot),
     );
     this.hakui = new Hakui(this);
     this.skills = new Skills(this, this.enemies, this.run);
@@ -146,7 +150,7 @@ export class RunScene extends Phaser.Scene {
     const collected = this.tokens.update(ms, hakui.x, hakui.y, run.pickup);
     const item = this.drops.update(ms, time, hakui.x, hakui.y, run.pickup);
     this.numbers.update(ms);
-    this.contact();
+    this.contact(this.bullets.update(ms, this.hakui.x, this.hakui.y, HAKUI_RADIUS));
     hakui.showHurt(run.ms);
     if (run.crashed) return this.crash();
     if (item) this.pickUp(item);
@@ -157,15 +161,16 @@ export class RunScene extends Phaser.Scene {
     this.floor.follow(hakui.x, hakui.y);
   }
 
-  private contact() {
+  /** Hurts Hakui by the hardest of a shot's damage `shot` and the strongest touching enemy's. */
+  private contact(shot: number) {
     const { run, hakui, enemies } = this;
     const hit = enemies.strongest(hakui.x, hakui.y, HAKUI_RADIUS);
-    if (hit < 0) return;
-    const stats = ENEMIES[enemies.kinds[hit]];
-    if (!run.hurt(stats.damage)) return;
+    const stats = hit < 0 ? undefined : ENEMIES[enemies.kinds[hit]];
+    const damage = Math.max(shot, stats?.damage ?? 0);
+    if (!damage || !run.hurt(damage)) return;
     hakui.hurt(run.ms, INVULNERABLE_MS);
     this.hurtFlash.show();
-    if (!stats.stuns) return;
+    if (!stats?.stuns) return;
     hakui.knock(enemies.sprites[hit].x, enemies.sprites[hit].y, STUN.knock);
     run.stun();
   }
@@ -185,7 +190,7 @@ export class RunScene extends Phaser.Scene {
   private spawnDue(ms: number) {
     const { singles, swarm } = this.director.tick(ms, this.run.seconds, this.due);
     for (let i = 0; i < singles; i++) {
-      const kind = pickKind(this.run.seconds, Math.random());
+      const kind = spawnKind(this.run.seconds, Math.random());
       const at = Math.random() * Math.PI * 2;
       this.spawnAt(kind, at, 0);
       if (Math.random() < (ENEMIES[kind].pair ?? 0)) this.spawnAt(kind, at, SWARM_SPREAD);

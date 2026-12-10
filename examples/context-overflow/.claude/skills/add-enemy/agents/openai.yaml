@@ -1,0 +1,4 @@
+interface:
+  display_name: "Add enemy"
+  short_description: "Add an enemy kind to Context Overflow"
+  default_prompt: "Use $add-enemy to add a new enemy kind to Context Overflow."
