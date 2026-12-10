@@ -1,0 +1,105 @@
+// Sound as code: short chiptune blips scheduled on one AudioContext, no audio files.
+const audio = new AudioContext();
+const master = audio.createGain();
+master.connect(audio.destination);
+// Mute survives a reload; storage can be blocked (private mode, sandboxed iframe), so it starts unmuted then.
+const MUTE_KEY = "context-overflow-muted";
+let muted = (() => {
+  try {
+    return localStorage.getItem(MUTE_KEY) === "1";
+  } catch {
+    return false;
+  }
+})();
+master.gain.value = muted ? 0 : 1;
+
+// Phaser handles keys inside its game loop, which autoplay rules may not count as a gesture, so the context is
+// resumed in real input events until it runs.
+const GESTURES = ["pointerdown", "pointerup", "touchend", "click", "keydown"];
+const unlock = () => void audio.resume();
+const listen = () => {
+  for (const gesture of GESTURES)
+    if (audio.state === "running") removeEventListener(gesture, unlock);
+    else addEventListener(gesture, unlock);
+};
+audio.onstatechange = listen;
+listen();
+
+type Voice = { type: OscillatorType; volume: number };
+const SQUARE: Voice = { type: "square", volume: 0.03 };
+const TRIANGLE: Voice = { type: "triangle", volume: 0.05 };
+const SAW: Voice = { type: "sawtooth", volume: 0.03 };
+
+// Each sound is new Web Audio nodes, since a source node starts only once: the one allocation the frame allows,
+// kept rare by GAP.
+function tone(frequency: number, start: number, seconds: number, slide: number, voice: Voice) {
+  const at = audio.currentTime + start;
+  const osc = audio.createOscillator();
+  const gain = audio.createGain();
+  osc.type = voice.type;
+  osc.frequency.setValueAtTime(frequency, at);
+  osc.frequency.exponentialRampToValueAtTime(frequency * slide, at + seconds);
+  gain.gain.setValueAtTime(voice.volume, at);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + seconds);
+  osc.connect(gain).connect(master);
+  osc.start(at);
+  osc.stop(at + seconds);
+}
+
+const WHOOSH_S = 0.45;
+let noise: AudioBuffer | undefined;
+function whoosh() {
+  const at = audio.currentTime;
+  if (!noise) {
+    noise = audio.createBuffer(1, audio.sampleRate * WHOOSH_S, audio.sampleRate);
+    const data = noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  const source = audio.createBufferSource();
+  const filter = audio.createBiquadFilter();
+  const gain = audio.createGain();
+  source.buffer = noise;
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(3000, at);
+  filter.frequency.exponentialRampToValueAtTime(300, at + WHOOSH_S);
+  gain.gain.setValueAtTime(0.25, at);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + WHOOSH_S);
+  source.connect(filter).connect(gain).connect(master);
+  source.start(at);
+  source.stop(at + WHOOSH_S);
+}
+
+// Hundreds of hits and pickups can land in one second: each such sound plays at most once per GAP seconds.
+const GAP = 0.05;
+function throttled(play: () => void) {
+  let last = -GAP;
+  return () => {
+    if (audio.currentTime - last < GAP) return;
+    last = audio.currentTime;
+    play();
+  };
+}
+
+const ARPEGGIO = [523, 659, 784, 1047];
+
+export const sfx = {
+  hit: throttled(() => tone(1400, 0, 0.03, 0.6, SQUARE)),
+  pickup: throttled(() => tone(880, 0, 0.06, 1.5, TRIANGLE)),
+  levelUp: () => {
+    for (let i = 0; i < ARPEGGIO.length; i++) tone(ARPEGGIO[i], i * 0.07, 0.12, 1, TRIANGLE);
+  },
+  compact: whoosh,
+  hurt: () => tone(300, 0, 0.25, 0.4, SAW),
+  gc: () => tone(220, 0, 0.6, 0.25, SAW),
+};
+
+/** M mutes and unmutes every sound. */
+export function toggleMute() {
+  muted = !muted;
+  master.gain.value = muted ? 0 : 1;
+  try {
+    localStorage.setItem(MUTE_KEY, muted ? "1" : "0");
+  } catch {
+    // storage blocked: the mute lasts until the page reloads
+  }
+}

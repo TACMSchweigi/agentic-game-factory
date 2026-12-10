@@ -1,6 +1,7 @@
-import type Phaser from "phaser";
+import Phaser from "phaser";
 import type { Point } from "../domain/cluster";
 import { ENEMIES, type EnemyKind, pickKind, type Shot } from "../domain/enemies";
+import { sfx } from "../systems/sound";
 
 export const ENEMY_CAPACITY = 400;
 // A factory's NullPointerExceptions appear this far from its centre, art px.
@@ -9,6 +10,8 @@ const SPAWN_RING = 14;
 const HATCH_LIMIT = ENEMY_CAPACITY - 100;
 // A dodging enemy reappears this far from Hakui's centre, art px: next to it, outside its body.
 const DODGE_GAP = 24;
+// A hit paints the enemy white this long.
+const FLASH_MS = 80;
 // A push's speed falls off by e every this many ms: a push of v px/s carries an enemy walking at w px/s about
 // (v - w) * 0.15 px, since the enemy walks again once the push is slower than its walk.
 export const KNOCK_DECAY_MS = 150;
@@ -32,13 +35,15 @@ export class Enemies {
   private readonly knockY = new Float32Array(ENEMY_CAPACITY);
   /** Ms until a factory hatches or a ranged kind shoots again; 0 for a kind that does neither. */
   private readonly timer = new Float32Array(ENEMY_CAPACITY);
+  /** Ms the enemy still shows white from its last hit; it counts on the enemies' clock, so a GC pause holds it. */
+  private readonly flash = new Float32Array(ENEMY_CAPACITY);
   /** Whether the next hit is dodged. */
   readonly dodge = new Uint8Array(ENEMY_CAPACITY);
   // Hakui's position at the last update(): a dodge teleports next to it.
   private targetX = 0;
+  private targetY = 0;
   // Ms the enemies have been awake: their walk animation stops while a GC pause passes them 0 ms.
   private clock = 0;
-  private targetY = 0;
   private next = 0;
   private readonly onKill: (x: number, y: number, tokens: number) => void;
   private readonly onHit: (x: number, y: number, amount: number) => void;
@@ -71,8 +76,9 @@ export class Enemies {
       this.alive[i] = 1;
       if (this.kinds[i] !== kind) this.sprites[i].setTexture(kind, 0);
       this.kinds[i] = kind;
-      this.hp[i] = ENEMIES[kind].hp;
       const stats = ENEMIES[kind];
+      this.hp[i] = stats.hp;
+      if (this.flash[i]) this.unflash(i);
       this.timer[i] = stats.hatch?.every ?? stats.ranged?.every ?? 0;
       this.dodge[i] = stats.dodges ? 1 : 0;
       this.knockX[i] = this.knockY[i] = 0;
@@ -105,11 +111,22 @@ export class Enemies {
         sprite.y += dy * step;
       }
       sprite.setFrame(Math.floor(this.clock / 200 + i) % 2);
-      if (this.timer[i] && (this.timer[i] -= ms) <= 0) this.act(i, distance);
+      this.countDown(i, ms, distance);
       this.points[this.count].x = sprite.x;
       this.points[this.count].y = sprite.y;
       this.slot[this.count++] = i;
     }
+  }
+
+  /** Runs down enemy `i`'s hit flash and its action timer, `distance` from Hakui. */
+  private countDown(i: number, ms: number, distance: number) {
+    if (this.flash[i] && (this.flash[i] -= ms) <= 0) this.unflash(i);
+    if (this.timer[i] && (this.timer[i] -= ms) <= 0) this.act(i, distance);
+  }
+
+  private unflash(i: number) {
+    this.flash[i] = 0;
+    this.sprites[i].setTintMode(Phaser.TintModes.MULTIPLY);
   }
 
   /**
@@ -195,6 +212,9 @@ export class Enemies {
       return false;
     }
     this.hp[i] -= amount;
+    this.flash[i] = FLASH_MS;
+    sprite.setTintMode(Phaser.TintModes.FILL);
+    sfx.hit();
     this.onHit(sprite.x, sprite.y, amount);
     if (this.hp[i] > 0) return false;
     this.alive[i] = 0;

@@ -2,6 +2,7 @@ import type Phaser from "phaser";
 import { type CardContent, choiceCard, compactCard, summaryCard } from "../domain/cards";
 import type { Run } from "../domain/run";
 import { isSkill, type SkillId } from "../domain/skills";
+import { sfx } from "../systems/sound";
 import { Choices } from "../ui/choices";
 import type { UiLayer } from "../ui/layer";
 
@@ -38,6 +39,7 @@ export class Picks {
 
   /** Offers a level-up's cards; `from` is the side they slide in from, 0 for none. */
   offer(from = 0) {
+    sfx.levelUp();
     this.run.offer(Math.random);
     this.levelUp(from);
   }
@@ -60,6 +62,7 @@ export class Picks {
       return this.show("summary", "SUMMARY", "PICK WHAT THE SUMMARY KEEPS   ESC BACK", cards, 1);
     }
     run.compact(this.skill, run.summaryChoices[index]);
+    sfx.compact();
     if (!run.held) return this.next();
     if (run.overflows(run.held)) return this.compact(1);
     run.held = undefined;

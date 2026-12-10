@@ -2,7 +2,6 @@ import type Phaser from "phaser";
 import { COLOR, TEXT, WIDTH } from "../design/tokens";
 import type { UiLayer } from "./layer";
 
-// The banner blinks on and off every BLINK_MS.
 const BLINK_MS = 150;
 
 /** "STOP-THE-WORLD", blinking near the top of the screen while a GC pause lasts. */

@@ -182,9 +182,11 @@ Input: keyboard. Works with a coding agent: every day.
       straight past where Hakui stood, and a test sees a ClassCastException dodge its first hit by
       teleporting next to Hakui, outside its body. Habit: A skill of your own. Writing the
       `add-enemy` skill first turned quest 10's steps into quest 11's checklist.
-- [ ] 12. GC pause every ~90 s, plus a white flash on a hit enemy and synthesized sounds. Done
+- [x] 12. GC pause every ~90 s, plus a white flash on a hit enemy and synthesized sounds. Done
       when: a test fast-forwards to the first GC pause and sees every enemy velocity at 0 for its
-      duration, and a screenshot shows the "Stop-the-world" banner.
+      duration, and a screenshot shows the "Stop-the-world" banner. Habit: Git save points. The GC
+      pause got its own commit before the flash and sounds, a point to return to if a sound step
+      failed.
 - [ ] 13. Run summary and meta currency: a crash shows time survived, kills and "merged PRs"
       earned. The total is saved in `localStorage`, parsed in try/catch with a fresh start as the
       fallback. Done when: a test crashes twice and sees the total add up after a reload, and a

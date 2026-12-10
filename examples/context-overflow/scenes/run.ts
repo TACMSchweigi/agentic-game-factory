@@ -15,6 +15,7 @@ import { DamageNumbers } from "../entities/numbers";
 import { Skills } from "../entities/skills";
 import { Tokens } from "../entities/tokens";
 import { onKey } from "../systems/keys";
+import { sfx, toggleMute } from "../systems/sound";
 import { CrashPanel } from "../ui/crash";
 import { GcBanner } from "../ui/gc";
 import { Hud } from "../ui/hud";
@@ -123,6 +124,7 @@ export class RunScene extends Phaser.Scene {
     this.cameras.main.setZoom(ZOOM).startFollow(this.hakui.sprite, true);
     this.keys = this.input.keyboard!.addKeys("W,A,S,D,UP,DOWN,LEFT,RIGHT") as Keys;
     onKey(this, "keydown-ESC", () => this.togglePause());
+    onKey(this, "keydown-M", toggleMute);
     onKey(this, "keydown-R", () => {
       if (this.state === "crashed") this.scene.restart();
     });
@@ -137,6 +139,7 @@ export class RunScene extends Phaser.Scene {
     if (this.state !== "running") {
       // A crash keeps the fatal hit's red; a panel or the pause shows Hakui steady, not frozen mid-blink.
       if (this.state !== "crashed") this.hakui.showHurt(Infinity);
+      this.gcBanner.update(false, 0);
       const pointer = this.input.activePointer;
       const x = pointer.x / ZOOM;
       const y = pointer.y / ZOOM;
@@ -149,10 +152,7 @@ export class RunScene extends Phaser.Scene {
     run.tick(ms);
     this.walk(time, ms);
     this.spawnDue(ms);
-    // A GC pause stops the enemies' clock and their shots', never Hakui's.
-    const paused = gcPaused(run.ms);
-    const world = paused ? 0 : ms;
-    this.gcBanner.update(paused, run.ms);
+    const world = this.gc(ms);
     enemies.update(world, hakui.x, hakui.y);
     this.skills.update(ms, hakui.x, hakui.y, this.faceX, this.faceY);
     const collected = this.tokens.update(ms, hakui.x, hakui.y, run.pickup);
@@ -163,10 +163,19 @@ export class RunScene extends Phaser.Scene {
     if (run.crashed) return this.crash();
     if (item) this.pickUp(item);
     // A chest opened this frame shows first; its level-ups wait for it to close.
-    if (collected && run.collect(collected) && this.state === "running") this.offer();
+    if (collected) sfx.pickup();
+    if (collected && run.collect(collected) && this.state === "running") this.picks.offer();
     enemies.cull(hakui.x, hakui.y, CULL_DISTANCE);
     this.drops.cull(hakui.x, hakui.y, CULL_DISTANCE);
     this.floor.follow(hakui.x, hakui.y);
+  }
+
+  /** The ms the enemies and their shots move this frame: 0 in a GC pause, which never stops Hakui. */
+  private gc(ms: number) {
+    const paused = gcPaused(this.run.ms);
+    if (paused && !gcPaused(this.run.ms - ms)) sfx.gc();
+    this.gcBanner.update(paused, this.run.ms);
+    return paused ? 0 : ms;
   }
 
   /** Hurts Hakui by the hardest of a shot's damage `shot` and the strongest touching enemy's. */
@@ -176,6 +185,7 @@ export class RunScene extends Phaser.Scene {
     const stats = hit < 0 ? undefined : ENEMIES[enemies.kinds[hit]];
     const damage = Math.max(shot, stats?.damage ?? 0);
     if (!damage || !run.hurt(damage)) return;
+    sfx.hurt();
     hakui.hurt(run.ms, INVULNERABLE_MS);
     this.hurtFlash.show();
     if (!stats?.stuns) return;
@@ -239,12 +249,8 @@ export class RunScene extends Phaser.Scene {
   private closeRelease() {
     this.release.hide();
     this.hud.hideTooltip();
-    if (this.run.pending > 0) this.offer();
+    if (this.run.pending > 0) this.picks.offer();
     else this.state = "running";
-  }
-
-  private offer() {
-    this.picks.offer();
   }
 
   private crash() {

@@ -126,3 +126,26 @@ test("quest 12: a GC pause freezes every enemy while Hakui keeps moving", async 
   await page.waitForFunction(`${RUN}.ms >= 91_800`);
   expect(await page.evaluate<number[][]>(positions)).not.toEqual(frozen);
 });
+
+test("quest 12: a hit enemy flashes white, then shows its colours again", async ({ page }) => {
+  await quiet(page);
+  const i = await page.evaluate<number>(
+    `${SCENE}.enemies.spawn("checked", window.game.player.x + 120, window.game.player.y)`,
+  );
+  const sprite = `${SCENE}.enemies.sprites[${i}]`;
+  await page.evaluate(`${SCENE}.enemies.damage(${i}, 1)`);
+  // Phaser.TintModes: MULTIPLY 0 shows the texture's own colours, FILL 1 paints every pixel with the tint.
+  expect(await page.evaluate<number[]>(`[${sprite}.tintMode, ${sprite}.tint]`)).toEqual([1, 0xffffff]);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate<number>(`${sprite}.tintMode`)).toBe(0);
+});
+
+test("quest 12: the STOP-THE-WORLD banner leaves with the running game", async ({ page }) => {
+  await quiet(page);
+  await page.evaluate(`${RUN}.ms = 89_900`);
+  await page.waitForFunction(`${SCENE}.gcBanner.text.visible`);
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(`window.game.state === "paused"`);
+  await page.waitForTimeout(100);
+  expect(await page.evaluate<boolean>(`${SCENE}.gcBanner.text.visible`)).toBe(false);
+});

@@ -30,7 +30,7 @@ test("a level-up card shows the value before in red, after in green, and an unch
   await open(page);
   await page.evaluate(`(() => { const r = ${RUN};
     r.offer = () => { r.choices.length = 0; r.choices.push("grep", "uptime", "edit"); return r.choices; };
-    r.pending = 1; ${SCENE}.offer(); })()`);
+    r.pending = 1; ${SCENE}.picks.offer(); })()`);
   await page.waitForFunction(`window.game.state === "levelup"`);
   // Grep rank 1 > 2: damage 10 > 13 changes, its 0.9 s rate limit does not.
   expect(await texts(page, "10 >")).toEqual(["#e05555"]);

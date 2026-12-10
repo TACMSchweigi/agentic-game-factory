@@ -19,7 +19,7 @@ async function overflowingOffer(page: Page) {
   await page.evaluate(`(() => { const r = ${RUN};
     Object.assign(r.ranks, { grep: 5, edit: 5 });
     r.offer = () => { r.choices.length = 0; r.choices.push("bash", "uptime", "tier"); return r.choices; };
-    r.pending = 1; ${SCENE}.offer(); })()`);
+    r.pending = 1; ${SCENE}.picks.offer(); })()`);
   await page.waitForFunction(`window.game.state === "levelup"`);
 }
 
@@ -90,7 +90,7 @@ test("/compact counts the pick: Grep picked from 4 to 5 shows RANK 5 > 2 and end
   // 96k: Grep 4 (32k), Edit 4 (40k), Subagent 2 (24k); Grep 4 > 5 needs 8k more.
   await page.evaluate(`(() => { const r = ${RUN}; Object.assign(r.ranks, { grep: 4, edit: 4, subagent: 2 });
     r.offer = () => { r.choices.length = 0; r.choices.push("grep", "uptime", "tier"); return r.choices; };
-    r.pending = 1; ${SCENE}.offer(); })()`);
+    r.pending = 1; ${SCENE}.picks.offer(); })()`);
   await page.waitForFunction(`window.game.state === "levelup"`);
   await press(page, "Digit1", "compact");
   expect(await shown(page, "RANK 5 > 2")).toBe(1);
