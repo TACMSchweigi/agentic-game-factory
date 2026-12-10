@@ -1,0 +1,166 @@
+import Phaser from "phaser";
+import { bake } from "../design/art";
+import { HEIGHT, TEXT, WIDTH, ZOOM } from "../design/tokens";
+import { Director } from "../domain/director";
+import { Run } from "../domain/run";
+import { Enemies } from "../entities/enemies";
+import { Floor } from "../entities/floor";
+import { Hakui } from "../entities/hakui";
+import { Skills } from "../entities/skills";
+import { Tokens } from "../entities/tokens";
+import { onKey } from "../systems/keys";
+import { CrashPanel } from "../ui/crash";
+import { Hud } from "../ui/hud";
+import { UiLayer } from "../ui/layer";
+import { LevelUp } from "../ui/levelup";
+
+export type RunState = "running" | "levelup" | "paused" | "crashed";
+
+// A frame longer than this, after a stall or a hidden tab, plays as this long, so nothing jumps through a swarm.
+const MAX_FRAME_MS = 50;
+// Enemies arrive this far outside the view's edge, and leave the pool once this far from Hakui.
+const SPAWN_MARGIN = 16;
+const CULL_DISTANCE = Math.hypot(WIDTH, HEIGHT);
+// Hakui's body for contact, art px.
+const HAKUI_RADIUS = 5;
+// A swarm comes in from one direction, spread over this many art px.
+const SWARM_SPREAD = 60;
+
+type Keys = Record<"W" | "A" | "S" | "D" | "UP" | "DOWN" | "LEFT" | "RIGHT", Phaser.Input.Keyboard.Key>;
+
+/** One run: Hakui on the endless floor, the run's rules in `run`, the screen's state in `state`. */
+export class RunScene extends Phaser.Scene {
+  state: RunState = "running";
+  run!: Run;
+  hakui!: Hakui;
+  enemies!: Enemies;
+  tokens!: Tokens;
+  private skills!: Skills;
+  private hud!: Hud;
+  private levelUp!: LevelUp;
+  private crashPanel!: CrashPanel;
+  private director!: Director;
+  private readonly due = { singles: 0, swarm: 0 };
+  private floor!: Floor;
+  private keys!: Keys;
+  private paused!: Phaser.GameObjects.Text;
+  // Hakui's last move direction: Edit swipes this way.
+  private faceX = 1;
+  private faceY = 0;
+
+  constructor() {
+    super("run");
+  }
+
+  create() {
+    bake(this);
+    this.state = "running";
+    [this.faceX, this.faceY] = [1, 0];
+    this.run = new Run();
+    this.director = new Director();
+    const layer = new UiLayer(this);
+    this.floor = new Floor(this);
+    this.tokens = new Tokens(this);
+    this.enemies = new Enemies(this, (x, y, tokens) => {
+      this.run.kill();
+      this.tokens.drop(x, y, tokens);
+    });
+    this.hakui = new Hakui(this);
+    this.skills = new Skills(this, this.enemies, this.run);
+    this.hud = new Hud(this, layer);
+    this.levelUp = new LevelUp(this, layer, (index) => this.choose(index));
+    this.crashPanel = new CrashPanel(this, layer);
+    this.paused = layer.ui(
+      this.add
+        .text(WIDTH / 2, HEIGHT / 2, "PAUSED", TEXT)
+        .setOrigin(0.5)
+        .setScale(2)
+        .setDepth(100)
+        .setVisible(false),
+    );
+    this.cameras.main.setZoom(ZOOM).startFollow(this.hakui.sprite, true);
+    this.keys = this.input.keyboard!.addKeys("W,A,S,D,UP,DOWN,LEFT,RIGHT") as Keys;
+    onKey(this, "keydown-ESC", () => this.togglePause());
+    onKey(this, "keydown-R", () => {
+      if (this.state === "crashed") this.scene.restart();
+    });
+  }
+
+  update(time: number, delta: number) {
+    // First, so the HUD also shows the crash's 0 HP and a pick made while the world stands still.
+    this.hud.update(this.run, this.skills.cooldownLeft, time);
+    if (this.state !== "running") return;
+    const ms = Math.min(delta, MAX_FRAME_MS);
+    const { run, hakui, enemies } = this;
+    run.tick(ms);
+    this.walk(time, ms);
+    this.spawnDue(ms);
+    enemies.update(ms, hakui.x, hakui.y, time);
+    this.skills.update(ms, hakui.x, hakui.y, this.faceX, this.faceY);
+    const collected = this.tokens.update(ms, hakui.x, hakui.y, run.pickup);
+    const damage = enemies.touching(hakui.x, hakui.y, HAKUI_RADIUS);
+    if (damage && run.hurt(damage) && run.crashed) this.crash();
+    else if (collected && run.collect(collected)) this.offer();
+    enemies.cull(hakui.x, hakui.y, CULL_DISTANCE);
+    this.floor.follow(hakui.x, hakui.y);
+  }
+
+  private walk(time: number, ms: number) {
+    const { keys } = this;
+    const dx = Number(keys.D.isDown || keys.RIGHT.isDown) - Number(keys.A.isDown || keys.LEFT.isDown);
+    const dy = Number(keys.S.isDown || keys.DOWN.isDown) - Number(keys.W.isDown || keys.UP.isDown);
+    if (dx || dy) {
+      this.faceX = dx;
+      this.faceY = dy;
+    }
+    this.hakui.move(dx, dy, (this.run.speed * ms) / 1000, time, ms);
+  }
+
+  private spawnDue(ms: number) {
+    const { singles, swarm } = this.director.tick(ms, this.run.seconds, this.due);
+    for (let i = 0; i < singles; i++) this.spawnAt(Math.random() * Math.PI * 2, 0);
+    const angle = Math.random() * Math.PI * 2;
+    for (let i = 0; i < swarm; i++) this.spawnAt(angle, SWARM_SPREAD);
+  }
+
+  /**
+   * Spawns where a ray from Hakui at `angle` leaves the view, SPAWN_MARGIN outside it. A swarm's `spread` goes along
+   * that edge, so none of it lands on screen.
+   */
+  private spawnAt(angle: number, spread: number) {
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const toSide = (WIDTH / 2 + SPAWN_MARGIN) / Math.abs(cos);
+    const toTop = (HEIGHT / 2 + SPAWN_MARGIN) / Math.abs(sin);
+    const side = (Math.random() - 0.5) * spread;
+    const edge = Math.min(toSide, toTop);
+    const x = this.hakui.x + cos * edge + (toSide <= toTop ? 0 : side);
+    const y = this.hakui.y + sin * edge + (toSide <= toTop ? side : 0);
+    this.enemies.spawn("npe", x, y);
+  }
+
+  private offer() {
+    this.state = "levelup";
+    this.run.offer(Math.random);
+    this.levelUp.show(this.run);
+  }
+
+  private choose(index: number) {
+    if (this.state !== "levelup") return;
+    this.run.choose(index);
+    if (this.run.pending > 0) return this.offer();
+    this.levelUp.hide();
+    this.state = "running";
+  }
+
+  private crash() {
+    this.state = "crashed";
+    this.crashPanel.show(this.run);
+  }
+
+  private togglePause() {
+    if (this.state !== "running" && this.state !== "paused") return;
+    this.state = this.state === "running" ? "paused" : "running";
+    this.paused.setVisible(this.state === "paused");
+  }
+}

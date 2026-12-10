@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Context Overflow</title>
+    <meta
+      name="description"
+      content="Hakui, a small coding agent, survives endless exceptions in a legacy Java codebase."
+    />
+    <style>
+      html,
+      body,
+      main {
+        margin: 0;
+        height: 100%;
+        background: #1e1f22;
+      }
+      /* Inline, the canvas would leave a line gap below it that scrolls the page; and Phaser centres it with a
+         top margin, which escapes main unless main makes its own block context. */
+      canvas {
+        display: block;
+      }
+      /* Where the canvas shows at least one screen pixel per art pixel (960x540), hard edges keep the pixels sharp. */
+      @media (min-width: 960px) and (min-height: 540px) {
+        canvas {
+          image-rendering: pixelated;
+        }
+      }
+      main {
+        display: flow-root;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="screen"></main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

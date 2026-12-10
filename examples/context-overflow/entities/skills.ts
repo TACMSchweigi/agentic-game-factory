@@ -1,0 +1,66 @@
+import type Phaser from "phaser";
+import type { Run } from "../domain/run";
+import type { SkillId } from "../domain/skills";
+import type { Enemies } from "./enemies";
+import { Bash } from "./skills/bash";
+import { Edit } from "./skills/edit";
+import { Grep } from "./skills/grep";
+import { Subagent } from "./skills/subagent";
+
+/**
+ * Hakui's four skills. Each owned skill fires when its rate limit has run out and restarts it; Grep and Bash wait at 0
+ * while nothing is in range, so they fire the moment something is. Subagent's drones keep their own timers.
+ */
+export class Skills {
+  /** Fraction of each skill's rate limit still to wait, 0..1; 0 for a skill not owned. */
+  readonly cooldownLeft: Record<SkillId, number> = { grep: 0, edit: 0, bash: 0, subagent: 0 };
+  private readonly timers: Record<SkillId, number> = { grep: 0, edit: 0, bash: 0, subagent: 0 };
+  private readonly grep: Grep;
+  private readonly edit: Edit;
+  private readonly bash: Bash;
+  private readonly subagent: Subagent;
+
+  private readonly run: Run;
+
+  constructor(scene: Phaser.Scene, enemies: Enemies, run: Run) {
+    this.run = run;
+    const hit = (id: SkillId) => (i: number) => {
+      if (!enemies.alive[i]) return;
+      const amount = run.damage(id);
+      enemies.damage(i, amount);
+      run.dealt[id] += amount;
+    };
+    this.grep = new Grep(scene, enemies, run, hit("grep"));
+    this.edit = new Edit(scene, enemies, run, hit("edit"));
+    this.bash = new Bash(scene, enemies, run, hit("bash"));
+    this.subagent = new Subagent(scene, enemies, run, hit("subagent"));
+  }
+
+  /** Fires every skill that is ready; faceX, faceY is Hakui's last move direction. */
+  update(ms: number, x: number, y: number, faceX: number, faceY: number) {
+    const { run, timers } = this;
+    if (this.ready("grep", ms) && this.grep.fire(x, y)) timers.grep = run.cooldown("grep");
+    if (this.ready("edit", ms) && this.edit.fire(x, y, faceX, faceY)) timers.edit = run.cooldown("edit");
+    if (this.ready("bash", ms) && this.bash.fire(x, y)) timers.bash = run.cooldown("bash");
+    this.subagent.update(ms, x, y);
+    timers.subagent = run.ranks.subagent ? this.subagent.timer : 0;
+    this.grep.update(ms);
+    this.edit.update(ms, x, y);
+    this.bash.update(ms);
+    this.left("grep");
+    this.left("edit");
+    this.left("bash");
+    this.left("subagent");
+  }
+
+  /** Counts the skill's timer down; true when it is owned and its rate limit has run out. */
+  private ready(id: SkillId, ms: number) {
+    if (!this.run.ranks[id]) return false;
+    this.timers[id] = Math.max(0, this.timers[id] - ms);
+    return this.timers[id] === 0;
+  }
+
+  private left(id: SkillId) {
+    this.cooldownLeft[id] = this.run.ranks[id] ? Math.min(1, this.timers[id] / this.run.cooldown(id)) : 0;
+  }
+}

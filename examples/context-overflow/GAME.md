@@ -1,0 +1,145 @@
+# Context Overflow
+
+You play Hakui, a small coding agent dropped into a legacy Java codebase: survive endless waves of
+exceptions, collect tokens to level up, and keep your context window from overflowing.
+
+Built by Manuel (directing) and Claude Code (building) over the holidays, until 31 December 2026.
+Input: keyboard. Works with a coding agent: every day.
+
+## Reference games
+
+- [Vampire Survivors](https://store.steampowered.com/app/1794680/): steal the auto-attack loop,
+  XP gems and the "pick 1 of 3" level-up that snowballs into a screen-clearing build.
+- [20 Minutes Till Dawn](https://store.steampowered.com/app/1966900/): steal the tight run length
+  and short, readable upgrade choices.
+- [Brotato](https://en.wikipedia.org/wiki/Brotato) (link unchecked): steal the meta layer between
+  runs and stat-focused upgrades.
+
+## Core loop
+
+1. Move through the codebase. Your skills fire on their own whenever their rate limit has cooled
+   down.
+2. Exceptions swarm you. Killing them drops tokens.
+3. Tokens fill the XP bar. A level-up pauses the game: pick 1 of 3 skills or upgrades.
+4. Every skill rank takes up context. Near a full window, your skills start to hallucinate. When
+   it overflows, you have to compact.
+5. Survive as long as you can. When your HP hits 0, the session crashes and you start a new run.
+
+## Mechanics (v1)
+
+- **Hakui** (the only model in v1): fast and fragile. Starts with Grep. Original design, not based
+  on any existing logo or mascot: a small rounded terminal-cursor creature with two pixel eyes,
+  terracotta body, blinking `_` antenna.
+- **Tokens = XP.** Dropped by enemies and pulled toward the player within a pickup radius. The XP
+  needed per level grows with each level.
+- **Rate limit = cooldown.** Every skill has its own cooldown. The HUD shows each skill as an icon
+  with a radial cooldown sweep, and the icon flashes "429" while the skill is cooling down.
+- **Context window.** It holds 100k. Every skill rank costs context (see below), and the HUD shows
+  a bar for it.
+  - Above 80% full, **context rot** sets in: each shot has a 15% chance to fire in a random
+    direction ("hallucination").
+  - If a level-up choice would push context past 100%, the choice screen turns into **/compact**:
+    pick one skill to drop to half its ranks (rounded down). In exchange you get a permanent
+    +5% damage "summary" buff for the rest of the run.
+- **HP.** Enemies deal damage on contact, followed by a short invulnerability window.
+- **Skills** (ranks 1 to 5, rate limit and context cost per rank):
+  - **Grep:** fires a piercing beam at the nearest enemy. Each rank adds pierce and damage.
+    Context: 8k per rank.
+  - **Edit:** a short arc swipe in the direction you are moving. Each rank widens the arc and adds
+    damage. Context: 10k per rank.
+  - **Bash:** an explosion on the densest enemy cluster within range. Each rank adds radius.
+    Context: 15k per rank.
+  - **Subagent:** drones orbiting the player that damage enemies on contact. Each rank adds one
+    drone. Context: 20k per rank.
+- **Upgrades** (no context cost): Faster inference (+move speed), Larger retrieval (+pickup
+  radius), Higher tier (-10% rate limit on all skills), Uptime (+max HP and a heal).
+- **Enemies, Java world:**
+  - **NullPointerException:** small, fast and weak, comes in swarms.
+  - **CheckedException:** medium speed and tanky, worth more tokens.
+  - **AbstractFactoryFactory:** slow, and spawns NullPointerExceptions every few seconds. It should
+    be the priority target.
+  - **OutOfMemoryError:** large and slow, with a lot of HP. Shows up after a few minutes.
+- **Spawn director:** spawns enemies just off-screen around the player. Spawn rate and enemy mix
+  ramp up with time survived.
+- **GC pause:** about every 90 s, "Stop-the-world" flashes on screen and every enemy freezes for
+  1.5 s while the player keeps moving.
+
+## Controls
+
+- WASD or the arrow keys: move.
+- Attacks fire automatically.
+- 1, 2, 3 (or arrow keys and Enter): pick a level-up or compaction option.
+- Esc: pause.
+- R: new run after a crash.
+
+## Art direction
+
+- **Canvas:** the example's setup (1920x1080, `Scale.FIT`, a 960x540 art grid at zoom 2), so a
+  swarm has room on screen. The camera follows the player across an endless tiled floor.
+- **Palette:**
+  - Dark IDE background `#1e1f22`.
+  - Faint code glyphs on the floor tiles `#2b2d30`.
+  - Hakui terracotta `#d9774b`.
+  - Exceptions in error red `#e05555`.
+  - Tokens in Java blue `#5382a1`.
+  - HUD text `#bcbec4`.
+- **Sprites:** 16x16, with enemies up to 32x32. Everything is drawn in code as character grids
+  baked into textures at boot. Enemies show their glyphs (`NPE`, `!`, `{F}`, `OOM`).
+- **Sound:** synthesized in code, as in the example: pickup blip, hit tick, level-up chime,
+  compaction whoosh.
+- **Rules:** no names, logos or art from reference games or from real AI products. Model names are
+  original parodies.
+
+## Not in v1
+
+- Other models: Upos (slow, charged "deep think" attack), Feeble, and a balanced all-rounder.
+- Plugins as talents, and skill evolutions (skill + plugin).
+- Other worlds and their language-themed enemies (JS, C, Rust, Python).
+- Bosses, a run timer or win condition (for example "CI green" at minute 10).
+- Touch controls, settings, online leaderboard.
+
+## Quests
+
+- [ ] 1. Hakui moves across an endless code-tiled floor with the camera following. Done when: a
+      test holding D for 1 s sees `window.game.player.x` increase, and a screenshot shows Hakui on
+      the tiled floor.
+- [ ] 2. NullPointerExceptions spawn off-screen and chase Hakui. Contact costs HP (HUD bar). At 0
+      HP a "Session crashed" screen appears and R starts a new run. Done when: a test with the
+      player idle sees `window.game.state === "crashed"` within 30 s, and R resets it to
+      `"running"`.
+- [ ] 3. Grep fires at the nearest enemy on its cooldown and kills it. Enemies and beams come from
+      pools. Done when: a test sees `window.game.kills > 0` after 5 s, and the pool sizes stay
+      bounded.
+- [ ] 4. Killed enemies drop tokens that fly to Hakui inside the pickup radius and fill the XP bar.
+      A level-up pauses the game and offers 3 choices from the four upgrades. Done when: a test
+      collects enough tokens, sees `window.game.state === "levelup"`, picks option 1 and sees the
+      matching stat change.
+- [ ] 5. Edit, Bash and Subagent join the level-up pool with ranks 1 to 5. The HUD shows each owned
+      skill with its rate-limit sweep and a survival timer. The core loop is complete. Done when: a
+      test picks each skill once and sees every one of them deal damage, and a screenshot shows all
+      four skill icons.
+- [ ] 6. Share it: the game runs from `dist/` on GitHub Pages. Done when: the Pages URL loads the
+      game and the boot test passes in CI.
+- [ ] 7. Context window, part 1: every skill rank costs context, the HUD shows the context bar, and
+      context rot above 80% makes 15% of shots go astray. Done when: a test fills context past 80%
+      and measures a hallucination rate between 5% and 25% over 200 shots (seeded RNG).
+- [ ] 8. Context window, part 2: an overflowing choice turns into /compact. Pick a skill to halve,
+      and gain the +5% summary buff. Done when: a test that pushes context over 100% sees
+      `window.game.state === "compact"`, picks a skill and sees that skill's ranks halved, context
+      reduced and `damageMultiplier` raised.
+- [ ] 9. CheckedException, AbstractFactoryFactory and OutOfMemoryError join the game, with a spawn
+      director that ramps up over time. Collisions go through a spatial grid. Done when: the
+      game's perf test holds 60 fps with 400 enemies on screen, and a test sees a factory spawn
+      NullPointerExceptions.
+- [ ] 10. GC pause every ~90 s, plus game feel: hit flash, small screen shake, damage numbers and
+      synthesized sounds. Done when: a test fast-forwards to the first GC pause and sees every
+      enemy velocity at 0 for its duration, and a screenshot shows the "Stop-the-world" banner.
+- [ ] 11. Run summary and meta currency: a crash shows time survived, kills and "merged PRs"
+      earned. The total is saved in `localStorage`, parsed in try/catch with a fresh start as the
+      fallback. Done when: a test crashes twice and sees the total add up after a reload, and a
+      corrupted save starts fresh without errors.
+- [ ] 12. Rule files: between runs, a rules screen lists `.rules/*.md` files to buy with merged PRs
+      for permanent bonuses. Start with five: `performance.md` (+move speed), `context.md` (+20k
+      context), `retry.md` (one revive per run), `caching.md` (+pickup radius), `review.md`
+      (+5% damage). Done when: a test buys `context.md`, starts a run and sees the max context at
+      120k.

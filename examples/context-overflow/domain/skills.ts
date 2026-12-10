@@ -1,0 +1,59 @@
+// Each skill rank reads its column of the arrays.
+export type SkillId = "grep" | "edit" | "bash" | "subagent";
+export type UpgradeId = "inference" | "retrieval" | "tier" | "uptime";
+export type ChoiceId = SkillId | UpgradeId;
+
+export const MAX_RANK = 5;
+export const SKILL_IDS: readonly SkillId[] = ["grep", "edit", "bash", "subagent"];
+export const UPGRADE_IDS: readonly UpgradeId[] = ["inference", "retrieval", "tier", "uptime"];
+
+export type Skill = {
+  name: string;
+  /** What one rank does, on the level-up card. */
+  text: string;
+  /** Rate limit between two shots, ms. */
+  cooldown: number;
+  damage: readonly number[];
+  /** Grep: pierce. Edit: arc in degrees. Bash: blast radius in px. Subagent: drones. */
+  power: readonly number[];
+};
+
+export const SKILLS: Record<SkillId, Skill> = {
+  grep: {
+    name: "GREP",
+    text: "PIERCING BEAM AT THE NEAREST EXCEPTION",
+    cooldown: 900,
+    damage: [10, 13, 16, 20, 25],
+    power: [1, 2, 3, 4, 6],
+  },
+  edit: {
+    name: "EDIT",
+    text: "ARC SWIPE WHERE YOU MOVE",
+    cooldown: 1300,
+    damage: [14, 18, 22, 27, 33],
+    power: [100, 130, 160, 200, 250],
+  },
+  bash: {
+    name: "BASH",
+    text: "EXPLOSION ON THE DENSEST CLUSTER",
+    cooldown: 2600,
+    damage: [22, 26, 30, 35, 40],
+    power: [32, 40, 48, 56, 66],
+  },
+  subagent: {
+    name: "SUBAGENT",
+    text: "DRONES ORBIT YOU AND HIT ON CONTACT",
+    cooldown: 400,
+    damage: [5, 6, 7, 8, 9],
+    power: [1, 2, 3, 4, 5],
+  },
+};
+
+export const UPGRADES: Record<UpgradeId, { name: string; text: string }> = {
+  inference: { name: "FASTER INFERENCE", text: "+12% MOVE SPEED" },
+  retrieval: { name: "LARGER RETRIEVAL", text: "+40% PICKUP RADIUS" },
+  tier: { name: "HIGHER TIER", text: "-10% RATE LIMIT ON ALL SKILLS" },
+  uptime: { name: "UPTIME", text: "+20 MAX HP AND HEAL 30" },
+};
+
+export const isSkill = (id: ChoiceId): id is SkillId => id in SKILLS;

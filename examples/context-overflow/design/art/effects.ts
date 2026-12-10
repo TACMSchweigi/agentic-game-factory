@@ -1,0 +1,85 @@
+import type Phaser from "phaser";
+import { SKILLS } from "../../domain/skills";
+import { COLOR } from "../tokens";
+import { canvas, frames, Pixels } from "./pixels";
+
+const ARC_SIZE = 64;
+export const ARC_RADIUS = 28;
+// The crescent is this many px thick in its middle and thins to 1 px at its tips.
+const ARC_THICKNESS = 6;
+
+const BLAST_SIZE = 136;
+export const BLAST_RADIUS = 66;
+export const BLAST_FRAMES = 6;
+// Per frame: the ring's outer edge, its body, the fill inside, and whether the frame is dithered as it fades.
+const BLAST_LOOK: readonly (readonly [string, string, string, boolean])[] = [
+  [COLOR.white, COLOR.flash, COLOR.flash, false],
+  [COLOR.flash, COLOR.spark, COLOR.spark, true],
+  [COLOR.spark, COLOR.hakuiLight, "", false],
+  [COLOR.hakuiLight, COLOR.hakui, "", false],
+  [COLOR.hakui, COLOR.error, "", false],
+  [COLOR.error, COLOR.ember, "", true],
+];
+
+/** Bakes the flat textures of the skills: "pixel", "beam", "arc-1".."arc-5" and "blast". */
+export function bakeEffects(scene: Phaser.Scene) {
+  bakePixel(scene);
+  bakeBeam(scene);
+  SKILLS.edit.power.forEach((degrees, i) => frames(scene, `arc-${i + 1}`, [arc(degrees)]));
+  frames(
+    scene,
+    "blast",
+    Array.from({ length: BLAST_FRAMES }, (_, frame) => blast(frame)),
+  );
+}
+
+function bakePixel(scene: Phaser.Scene) {
+  const texture = canvas(scene, "pixel", 1, 1);
+  if (!texture) return;
+  texture.getContext().fillStyle = COLOR.white;
+  texture.getContext().fillRect(0, 0, 1, 1);
+  texture.refresh();
+}
+
+// Grep's beam: a white core row between two grey rows, so a tinted beam keeps a bright centre.
+function bakeBeam(scene: Phaser.Scene) {
+  const beam = new Pixels(1, 3);
+  beam.set(0, 0, COLOR.dim);
+  beam.set(0, 1, COLOR.white);
+  beam.set(0, 2, COLOR.dim);
+  frames(scene, "beam", [beam]);
+}
+
+/** Edit's swipe: a crescent facing +x, `degrees` wide, its leading outer edge white and its inside grey. */
+function arc(degrees: number) {
+  const half = degrees / 2;
+  return new Pixels(ARC_SIZE, ARC_SIZE)
+    .each(ARC_SIZE / 2, ARC_SIZE / 2, (dx, dy) => {
+      const along = Math.abs((Math.atan2(dy, dx) * 180) / Math.PI) / half;
+      if (along > 1) return undefined;
+      const thickness = 1 + (ARC_THICKNESS - 1) * (1 - along * along);
+      const depth = ARC_RADIUS - Math.hypot(dx, dy);
+      if (depth < 0 || depth > thickness) return undefined;
+      if (depth < 1.5) return COLOR.white;
+      return depth < thickness / 2 + 1 ? COLOR.pale : COLOR.dim;
+    })
+    .outline(COLOR.outline);
+}
+
+/** One frame of Bash's explosion: a ring that eases out to BLAST_RADIUS and cools from white to ember. */
+function blast(frame: number) {
+  const progress = (frame + 1) / BLAST_FRAMES;
+  const radius = BLAST_RADIUS * (1 - (1 - progress) ** 2);
+  const thickness = 2 + 8 * (1 - progress);
+  const [edge, body, fill, dither] = BLAST_LOOK[frame];
+  const centre = BLAST_SIZE / 2;
+  return new Pixels(BLAST_SIZE, BLAST_SIZE).each(centre, centre, (dx, dy) => {
+    const depth = radius - Math.hypot(dx, dy);
+    if (depth < 0) return undefined;
+    // A 1-bit fade: every other pixel, in a checkerboard.
+    if (dither && (Math.floor(dx + centre) + Math.floor(dy + centre)) % 2 === 1) return undefined;
+    if (depth < 1.5) return edge;
+    if (depth < thickness) return body;
+    return fill || undefined;
+  });
+}
