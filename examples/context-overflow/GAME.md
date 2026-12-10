@@ -133,8 +133,9 @@ Input: keyboard. Works with a coding agent: every day.
       test picks each skill once and sees every one of them deal damage, and a screenshot shows all
       four skill icons. Habit: Subagents. Three reviewers found Bash wasting its cooldown on dead
       enemies and tests that passed with their rule broken.
-- [ ] 6. Share it: the game runs from `dist/` on GitHub Pages. Done when: the Pages URL loads the
-      game and the boot test passes in CI.
+- [x] 6. Share it: the game runs from `dist/` on GitHub Pages. Done when: the Pages URL loads the
+      game and the boot test passes in CI. Habit: Ship it. GitHub refused the first push because
+      older commits carried a private address, so set the noreply address before the first commit.
 - [ ] 7. Drops: killed enemies now and then drop HOTFIX, GIT PULL or KILL -9, and a RELEASE chest
       that opens as PATCH, MINOR or MAJOR for 1, 2 or 3 upgrades in a row. Done when: a test drops
       each item on Hakui and sees HP rise, every token on the field collected, and every enemy on
@@ -162,3 +163,9 @@ Input: keyboard. Works with a coding agent: every day.
       context), `retry.md` (one revive per run), `caching.md` (+pickup radius), `review.md`
       (+5% damage). Done when: a test buys `context.md`, starts a run and sees the max context at
       120k.
+- [ ] 14. Code blocks: solid blocks of syntax-highlighted code (keywords, strings, calls in the
+      person's IntelliJ Darcula colours) stand on the floor, drawn raised above it with a shadow,
+      and stop Hakui and enemies. Done when: a test walks Hakui into a block and sees it stop at
+      the edge, and a screenshot shows blocks standing out from the floor.
+- [ ] 15. Artifacts: quests in a run unlock artifacts, each a strong bonus with a drawback. Done
+      when: a test unlocks one artifact and sees both its bonus and its drawback apply.
