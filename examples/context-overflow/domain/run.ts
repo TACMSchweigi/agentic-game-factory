@@ -14,6 +14,9 @@ import { SUMMARY_IDS, summaryBonus, type SummaryId } from "./summaries";
 // Hakui is fast and fragile: a swarm of NullPointerExceptions (6 damage each) crashes an idle Hakui within 30 s.
 export const START = { hp: 60, speed: 110, pickup: 40 } as const;
 export const INVULNERABLE_MS = 500;
+// A CheckedException's hit throws Hakui back at `knock` art px/s (about 40 px) and stuns it a little longer than the
+// invulnerability, then not again for `immune` ms.
+export const STUN = { ms: 650, immune: 1500, knock: 270 } as const;
 export const CHOICES = 3;
 
 /** Tokens from one level to the next: 5 for the first level-up, growing a little faster than linearly. */
@@ -57,7 +60,11 @@ export class Run {
   /** Rolls for context rot and the summary offer; seed() makes them repeatable for a test. */
   random = seeded(Date.now());
   private invulnerableUntil = 0;
+  private stunnedUntil = -Infinity;
 
+  get stunned() {
+    return this.ms < this.stunnedUntil;
+  }
   get seconds() {
     return this.ms / 1000;
   }
@@ -146,6 +153,13 @@ export class Run {
     this.hp = Math.max(0, this.hp - amount);
     this.invulnerableUntil = this.ms + INVULNERABLE_MS;
     this.crashed = this.hp === 0;
+    return true;
+  }
+
+  /** Stuns Hakui for STUN.ms, unless a stun ended less than STUN.immune ms ago; true when it took hold. */
+  stun() {
+    if (this.ms < this.stunnedUntil + STUN.immune) return false;
+    this.stunnedUntil = this.ms + STUN.ms;
     return true;
   }
 

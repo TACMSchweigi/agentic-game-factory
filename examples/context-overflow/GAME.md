@@ -71,11 +71,17 @@ Input: keyboard. Works with a coding agent: every day.
 - **Upgrades** (no context cost): Faster inference (+move speed), Larger retrieval (+pickup
   radius), Higher tier (-10% rate limit on all skills), Uptime (+max HP and a heal).
 - **Enemies, Java world:**
-  - **NullPointerException:** small, fast and weak, comes in swarms.
-  - **CheckedException:** medium speed and tanky, worth more tokens.
-  - **AbstractFactoryFactory:** slow, and spawns NullPointerExceptions every few seconds. It should
-    be the priority target.
-  - **OutOfMemoryError:** large and slow, with a lot of HP. Shows up after a few minutes.
+  - **NullPointerException:** small and weak, comes in swarms.
+  - **RuntimeException:** tiny, weak and faster than Hakui, alone or in pairs.
+  - **CheckedException:** medium speed and tanky, worth more tokens. Its hit knocks Hakui back and
+    stuns it a little longer than the invulnerability after a hit; no new stun within 1.5 s of
+    the last one ending.
+  - **AbstractFactoryFactory:** slow, and spawns NullPointerExceptions every few seconds, now and
+    then a tougher exception. It should be the priority target.
+  - **IndexOutOfBoundsException:** keeps its distance and shoots straight, non-homing projectiles.
+  - **ClassCastException:** hits hard, and dodges the first hit by teleporting closer to Hakui,
+    never onto it.
+  - Errors, such as OutOfMemoryError, are elites (quest 17).
 - **Spawn director:** spawns enemies just off-screen around the player. Spawn rate and enemy mix
   ramp up with time survived.
 - **GC pause:** about every 90 s, "Stop-the-world" flashes on screen and every enemy freezes for
@@ -102,7 +108,7 @@ Input: keyboard. Works with a coding agent: every day.
   - Tokens in Java blue `#5382a1`.
   - HUD text `#bcbec4`.
 - **Sprites:** 16x16, with enemies up to 32x32. Everything is drawn in code as character grids
-  baked into textures at boot. Enemies show their glyphs (`NPE`, `!`, `{F}`, `OOM`).
+  baked into textures at boot. Enemies show their glyphs (`NPE`, `RT`, `!`, `{F}`).
 - **Sound:** synthesized in code, as in the example: pickup blip, hit tick, level-up chime,
   compaction whoosh.
 - **Rules:** no names, logos or art from reference games or from real AI products. Model names are
@@ -163,40 +169,48 @@ Input: keyboard. Works with a coding agent: every day.
       context reduced, `damageMultiplier` raised and the card's pick applied. Habit: Context
       hygiene. The fresh session knew the game only from GAME.md and CLAUDE.md, which was enough;
       a code review then found Esc re-rolling the summaries, which no test had asked about.
-- [ ] 10. CheckedException, AbstractFactoryFactory and OutOfMemoryError join the game, with a spawn
-      director that ramps up over time. Collisions go through a spatial grid. Done when: the
-      game's perf test holds 60 fps with 400 enemies on screen, and a test sees a factory spawn
-      NullPointerExceptions.
-- [ ] 11. GC pause every ~90 s, plus a white flash on a hit enemy and synthesized sounds. Done
+- [x] 10. RuntimeException, CheckedException and AbstractFactoryFactory join the game, and the
+      spawn director's enemy mix shifts with time survived. Collisions go through a spatial grid
+      only where measuring shows it pays.
+      Done when: the game's perf test with 400 enemies keeps Phaser's work per frame under
+      16.7 ms at p95, a test sees a factory spawn NullPointerExceptions, and a test sees a
+      CheckedException hit push Hakui back and stun it. Habit: Measure first. 300 and 400 enemies
+      cost the same 4.5 ms p95, so the spatial grid the plan named could not have helped and was never
+      built.
+- [ ] 11. IndexOutOfBoundsException and ClassCastException join the game, and a factory now and
+      then spawns one of them. Done when: a test sees an IndexOutOfBoundsException projectile fly
+      straight past where Hakui stood, and a test sees a ClassCastException dodge its first hit by
+      teleporting next to Hakui, outside its body.
+- [ ] 12. GC pause every ~90 s, plus a white flash on a hit enemy and synthesized sounds. Done
       when: a test fast-forwards to the first GC pause and sees every enemy velocity at 0 for its
       duration, and a screenshot shows the "Stop-the-world" banner.
-- [ ] 12. Run summary and meta currency: a crash shows time survived, kills and "merged PRs"
+- [ ] 13. Run summary and meta currency: a crash shows time survived, kills and "merged PRs"
       earned. The total is saved in `localStorage`, parsed in try/catch with a fresh start as the
       fallback. Done when: a test crashes twice and sees the total add up after a reload, and a
       corrupted save starts fresh without errors.
-- [ ] 13. Rule files: between runs, a rules screen lists `.rules/*.md` files to buy with merged PRs
+- [ ] 14. Rule files: between runs, a rules screen lists `.rules/*.md` files to buy with merged PRs
       for permanent bonuses. Start with five: `performance.md` (+move speed), `context.md` (+20k
       context), `retry.md` (one revive per run), `caching.md` (+pickup radius), `review.md`
       (+5% damage). Done when: a test buys `context.md`, starts a run and sees the max context at
       120k.
-- [ ] 14. Code blocks: solid blocks of code, syntax-highlighted in the person's IntelliJ Darcula
+- [ ] 15. Code blocks: solid blocks of code, syntax-highlighted in the person's IntelliJ Darcula
       colours, stand raised above the floor with a shadow and stop Hakui and enemies. Done when: a test walks Hakui into a block and sees it stop at
       the edge, and a screenshot shows blocks standing out from the floor.
-- [ ] 15. Artifacts: a build quest in a fenced area of the floor holds loose code blocks that Hakui
+- [ ] 16. Artifacts: a build quest in a fenced area of the floor holds loose code blocks that Hakui
       shoves slowly by walking into them; slotted in the right order they compile and solve a
       small problem, and the build unlocks an artifact named like a Claude artifact (a React
       component, an HTML page, a diagram), each a strong bonus with a drawback. Done when: a test
       shoves the blocks into the right slots, sees the build pass and the artifact's bonus and
       drawback apply, and a wrong order does not compile.
-- [ ] 16. Elites: now and then a Java `Error` (such as `StackOverflowError`) walks in among the
-      exceptions, larger and far tougher, and drops a RELEASE chest when it dies, the only source of
-      chests. Done when: a test kills an elite and sees a RELEASE drop where it died, and
+- [ ] 17. Elites: now and then a Java `Error` (such as `StackOverflowError`, or `OutOfMemoryError`:
+      large, slow, a lot of HP) walks in among the exceptions, larger and far tougher, and drops a
+      RELEASE chest when it dies, the only source of chests. Done when: a test kills an elite and sees a RELEASE drop where it died, and
       a test of 1000 normal kills sees none.
-- [ ] 17. +1 PROJECTILE joins the summaries: rare, once per run. Grep fires a second beam at the
+- [ ] 18. +1 PROJECTILE joins the summaries: rare, once per run. Grep fires a second beam at the
       next enemy, Edit swipes a second time behind Hakui, Bash blasts the next-densest cluster and
       Subagent gains a drone. Done when: a test per skill sees the extra projectile hit, and a test
       of 1000 summary offers sees +1 PROJECTILE rarely and never after it was taken.
-- [ ] 18. Evolutions through /compact: two skills at rank 5 merge into a new skill at rank 1, with
+- [ ] 19. Evolutions through /compact: two skills at rank 5 merge into a new skill at rank 1, with
       a higher context cost per rank than either, yet less context at rank 5 than the two together
       (for example Grep 5 + Edit 5 = 90k into one skill at 20k plus 14k per rank, 76k at rank 5).
       Done when: a test with two rank 5 skills sees the merge offered on /compact, takes it and

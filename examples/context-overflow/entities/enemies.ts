@@ -3,11 +3,13 @@ import type { Point } from "../domain/cluster";
 import { ENEMIES, type EnemyKind } from "../domain/enemies";
 
 export const ENEMY_CAPACITY = 400;
-/** Contact and hit radius of an enemy, art px. */
-export const ENEMY_RADIUS = 6;
+// A factory's NullPointerExceptions appear this far from its centre, art px.
+const SPAWN_RING = 14;
+// A factory hatches nothing while this many slots are live, so the director's spawns keep the rest.
+const HATCH_LIMIT = ENEMY_CAPACITY - 100;
 // A push's speed falls off by e every this many ms: a push of v px/s carries an enemy walking at w px/s about
 // (v - w) * 0.15 px, since the enemy walks again once the push is slower than its walk.
-const KNOCK_DECAY_MS = 150;
+export const KNOCK_DECAY_MS = 150;
 
 /**
  * Every enemy on the field: a pool of ENEMY_CAPACITY sprites made once, walked by index. A slot is live while
@@ -21,9 +23,13 @@ export class Enemies {
   readonly points: Point[] = [];
   readonly slot = new Int16Array(ENEMY_CAPACITY);
   count = 0;
+  /** Whether last frame's live enemies reached HATCH_LIMIT: `count` is rebuilt during the walk, so a factory reads this. */
+  private crowded = false;
   private readonly pace = new Float32Array(ENEMY_CAPACITY);
   private readonly knockX = new Float32Array(ENEMY_CAPACITY);
   private readonly knockY = new Float32Array(ENEMY_CAPACITY);
+  /** A factory's ms until it spawns again. */
+  private readonly brood = new Float32Array(ENEMY_CAPACITY);
   private next = 0;
   private readonly onKill: (x: number, y: number, tokens: number) => void;
   private readonly onHit: (x: number, y: number, amount: number) => void;
@@ -51,8 +57,10 @@ export class Enemies {
       if (this.alive[i]) continue;
       this.next = (i + 1) % ENEMY_CAPACITY;
       this.alive[i] = 1;
+      if (this.kinds[i] !== kind) this.sprites[i].setTexture(kind, 0);
       this.kinds[i] = kind;
       this.hp[i] = ENEMIES[kind].hp;
+      this.brood[i] = ENEMIES[kind].hatch?.every ?? 0;
       this.knockX[i] = this.knockY[i] = 0;
       this.sprites[i].setPosition(x, y).setActive(true).setVisible(true);
       return i;
@@ -62,6 +70,7 @@ export class Enemies {
 
   /** Moves every live enemy toward tx, ty for `ms`, and refreshes `points`. */
   update(ms: number, tx: number, ty: number, now: number) {
+    this.crowded = this.count >= HATCH_LIMIT;
     this.count = 0;
     for (let i = 0; i < ENEMY_CAPACITY; i++) {
       if (!this.alive[i]) continue;
@@ -77,26 +86,59 @@ export class Enemies {
         sprite.y += dy * step;
       }
       sprite.setFrame(Math.floor(now / 200 + i) % 2);
+      if (this.brood[i] && (this.brood[i] -= ms) <= 0) this.hatch(i);
       this.points[this.count].x = sprite.x;
       this.points[this.count].y = sprite.y;
       this.slot[this.count++] = i;
     }
   }
 
-  /** The damage of the first live enemy touching a circle at x, y of `radius`, or 0. */
+  /**
+   * Pool index of the live enemy touching a circle at x, y of `radius` that hurts most, a stunning one winning a tie,
+   * or -1: an NPE stacked on Hakui never hides a CheckedException's stun.
+   */
+  strongest(x: number, y: number, radius: number) {
+    let best = -1;
+    for (let i = 0; i < ENEMY_CAPACITY; i++) {
+      if (!this.alive[i]) continue;
+      const stats = ENEMIES[this.kinds[i]];
+      if ((this.sprites[i].x - x) ** 2 + (this.sprites[i].y - y) ** 2 > (radius + stats.radius) ** 2)
+        continue;
+      const top = best < 0 ? undefined : ENEMIES[this.kinds[best]];
+      if (!top || stats.damage > top.damage || (stats.damage === top.damage && stats.stuns && !top.stuns))
+        best = i;
+    }
+    return best;
+  }
+
+  /** Pool index of the first live enemy touching a circle at x, y of `radius`, or -1. */
   touching(x: number, y: number, radius: number) {
-    const reach = (radius + ENEMY_RADIUS) ** 2;
     for (let i = 0; i < ENEMY_CAPACITY; i++)
-      if (this.alive[i] && (this.sprites[i].x - x) ** 2 + (this.sprites[i].y - y) ** 2 <= reach)
-        return ENEMIES[this.kinds[i]].damage;
-    return 0;
+      if (
+        this.alive[i] &&
+        (this.sprites[i].x - x) ** 2 + (this.sprites[i].y - y) ** 2 <=
+          (radius + ENEMIES[this.kinds[i]].radius) ** 2
+      )
+        return i;
+    return -1;
+  }
+
+  private hatch(i: number) {
+    const { every, npes } = ENEMIES[this.kinds[i]].hatch!;
+    this.brood[i] += every;
+    if (this.crowded) return;
+    const { x, y } = this.sprites[i];
+    for (let n = 0; n < npes; n++) {
+      const angle = (n / npes) * Math.PI * 2;
+      if (this.spawn("npe", x + Math.cos(angle) * SPAWN_RING, y + Math.sin(angle) * SPAWN_RING) < 0) return;
+    }
   }
 
   /**
-   * Pool index of the live enemy nearest to x, y within `range`, or -1. With `halfWidth` and `halfHeight` it also stays
-   * inside that box around x, y: Grep shoots only what the player can see.
+   * Pool index of the live enemy nearest to x, y within `range` and inside the box of halfWidth, halfHeight around
+   * x, y, or -1: Grep shoots only what the player can see.
    */
-  nearest(x: number, y: number, range: number, halfWidth = Infinity, halfHeight = Infinity) {
+  nearest(x: number, y: number, range: number, halfWidth: number, halfHeight: number) {
     let best = -1;
     let bestD2 = range * range;
     for (let i = 0; i < ENEMY_CAPACITY; i++) {

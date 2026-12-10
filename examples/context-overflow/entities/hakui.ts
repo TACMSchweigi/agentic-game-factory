@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { TINT } from "../design/tokens";
+import { KNOCK_DECAY_MS } from "./enemies";
 
 // The cursor above Hakui's head blinks like a terminal's: on, then off, this many ms each.
 const BLINK_MS = 530;
@@ -19,6 +20,8 @@ export class Hakui {
   private walkedMs = 0;
   private hurtAt = -Infinity;
   private hurtUntil = -Infinity;
+  private knockX = 0;
+  private knockY = 0;
 
   constructor(scene: Phaser.Scene) {
     this.sprite = scene.add.sprite(0, 0, "hakui", 0).setDepth(10);
@@ -43,6 +46,7 @@ export class Hakui {
   /** Moves `step` art px along dx, dy (each -1, 0 or 1), diagonals at the same speed. */
   move(dx: number, dy: number, step: number, now: number, delta: number) {
     const { sprite } = this;
+    if (this.knockX || this.knockY) this.drift(delta);
     if (dx || dy) {
       const scale = step / Math.hypot(dx, dy);
       sprite.x += dx * scale;
@@ -56,6 +60,25 @@ export class Hakui {
     const top = Math.round(sprite.y + BAR.y);
     this.track.setPosition(left, top);
     this.fill.setPosition(left, top);
+  }
+
+  /** Carries Hakui along its knockback for `ms`, which slows it down as an enemy's push does. */
+  private drift(ms: number) {
+    this.sprite.x += (this.knockX * ms) / 1000;
+    this.sprite.y += (this.knockY * ms) / 1000;
+    const decay = Math.exp(-ms / KNOCK_DECAY_MS);
+    this.knockX *= decay;
+    this.knockY *= decay;
+    if (Math.hypot(this.knockX, this.knockY) < 1) this.knockX = this.knockY = 0;
+  }
+
+  /** Pushes Hakui straight away from x, y at `speed` px/s. */
+  knock(x: number, y: number, speed: number) {
+    const dx = this.sprite.x - x;
+    const dy = this.sprite.y - y;
+    const length = Math.hypot(dx, dy) || 1;
+    this.knockX = (dx / length) * speed;
+    this.knockY = (dy / length) * speed;
   }
 
   /** Starts the red flash and the blinking at run time `now`, for an invulnerability of `ms`. */

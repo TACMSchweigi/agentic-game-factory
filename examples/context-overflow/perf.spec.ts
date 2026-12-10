@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-// Frame-time probe, after tests/perf.spec.ts: a busy run (300 exceptions on screen, every skill at rank 5) for 600
+// Frame-time probe, after tests/perf.spec.ts: a busy run (400 exceptions on screen, every skill at rank 5) for 600
 // frames; prints the WebGL renderer, the median and 95th percentile wall-clock gap between frames, and Phaser's own
 // work per frame (prestep to postrender: the JavaScript side only, not the GPU's drawing after it). Without a GPU
 // headless Chrome renders on SwiftShader, whose numbers compare only with each other.
@@ -41,15 +41,19 @@ const probe = (page: Page, frames: number) =>
 const percentile = (values: number[], p: number) =>
   [...values].sort((a, b) => a - b)[Math.floor(values.length * p)];
 
-/** Opens a busy run: 300 tough exceptions around Hakui and every skill at rank 5, its specials included. */
+/**
+ * Opens a busy run: a full pool of 400 tough exceptions around Hakui in the mix of minute 5 (1 in 20 a factory, 2 a
+ * RuntimeException, 4 a CheckedException, the rest NPEs) and every skill at rank 5, its specials included.
+ */
 async function busy(page: Page) {
   await page.goto("/examples/context-overflow/");
   await page.waitForFunction(`${RUN} && window.game.state === "running"`);
   await page.evaluate(`(() => { const r = ${RUN}; r.hp = r.maxHp = 1e9; r.collect = () => false;
     for (const id of ["grep", "edit", "bash", "subagent"]) r.ranks[id] = 5;
     const e = ${SCENE}.enemies, { x, y } = window.game.player;
-    for (let i = 0; i < 300; i++) { const a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 200;
-      const k = e.spawn("npe", x + Math.cos(a) * d, y + Math.sin(a) * d); e.hp[k] = 1e6; } })()`);
+    for (let i = 0; i < 400; i++) { const a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 200, n = i % 20;
+      const kind = n === 0 ? "factory" : n < 3 ? "runtime" : n < 7 ? "checked" : "npe";
+      const k = e.spawn(kind, x + Math.cos(a) * d, y + Math.sin(a) * d); e.hp[k] = 1e6; } })()`);
 }
 
 // The control: 22 ms of busy work in every 10th frame's update must show in the 95th percentile, or the probe

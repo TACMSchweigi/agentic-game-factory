@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { spawnInterval, swarmSize } from "./enemies";
+import { ENEMIES, type EnemyKind, pickKind, spawnInterval, swarmSize } from "./enemies";
+import { START } from "./run";
 
 describe("enemy pacing", () => {
   it("spawns singles every 0.7 s at the start, faster with time, never under 0.15 s", () => {
@@ -14,5 +15,16 @@ describe("enemy pacing", () => {
     expect(swarmSize(19)).toBe(8);
     expect(swarmSize(20)).toBe(9);
     expect(swarmSize(10_000)).toBe(40);
+  });
+
+  it("sends only NullPointerExceptions at first, and every kind later", () => {
+    const rolls = Array.from({ length: 100 }, (_, n) => n / 100);
+    expect(new Set(rolls.map((roll) => pickKind(0, roll)))).toEqual(new Set(["npe"]));
+    const late = new Set<EnemyKind>(rolls.map((roll) => pickKind(300, roll)));
+    expect(late).toEqual(new Set(["npe", "runtime", "checked", "factory"]));
+  });
+
+  it("makes a RuntimeException faster than Hakui, so it cannot be outrun", () => {
+    expect(ENEMIES.runtime.speed).toBeGreaterThan(START.speed);
   });
 });

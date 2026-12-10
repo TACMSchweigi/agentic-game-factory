@@ -3,7 +3,8 @@ import { bake } from "../design/art";
 import { HEIGHT, TEXT, WIDTH, ZOOM } from "../design/tokens";
 import { Director } from "../domain/director";
 import { type DropKind, hotfixHeal, rollRelease } from "../domain/drops";
-import { INVULNERABLE_MS, Run } from "../domain/run";
+import { ENEMIES, type EnemyKind, pickKind } from "../domain/enemies";
+import { INVULNERABLE_MS, Run, STUN } from "../domain/run";
 import { Drops } from "../entities/drops";
 import { Enemies } from "../entities/enemies";
 import { Floor } from "../entities/floor";
@@ -145,11 +146,7 @@ export class RunScene extends Phaser.Scene {
     const collected = this.tokens.update(ms, hakui.x, hakui.y, run.pickup);
     const item = this.drops.update(ms, time, hakui.x, hakui.y, run.pickup);
     this.numbers.update(ms);
-    const damage = enemies.touching(hakui.x, hakui.y, HAKUI_RADIUS);
-    if (damage && run.hurt(damage)) {
-      hakui.hurt(run.ms, INVULNERABLE_MS);
-      this.hurtFlash.show();
-    }
+    this.contact();
     hakui.showHurt(run.ms);
     if (run.crashed) return this.crash();
     if (item) this.pickUp(item);
@@ -160,7 +157,21 @@ export class RunScene extends Phaser.Scene {
     this.floor.follow(hakui.x, hakui.y);
   }
 
+  private contact() {
+    const { run, hakui, enemies } = this;
+    const hit = enemies.strongest(hakui.x, hakui.y, HAKUI_RADIUS);
+    if (hit < 0) return;
+    const stats = ENEMIES[enemies.kinds[hit]];
+    if (!run.hurt(stats.damage)) return;
+    hakui.hurt(run.ms, INVULNERABLE_MS);
+    this.hurtFlash.show();
+    if (!stats.stuns) return;
+    hakui.knock(enemies.sprites[hit].x, enemies.sprites[hit].y, STUN.knock);
+    run.stun();
+  }
+
   private walk(time: number, ms: number) {
+    if (this.run.stunned) return this.hakui.move(0, 0, 0, time, ms);
     const { keys } = this;
     const dx = Number(keys.D.isDown || keys.RIGHT.isDown) - Number(keys.A.isDown || keys.LEFT.isDown);
     const dy = Number(keys.S.isDown || keys.DOWN.isDown) - Number(keys.W.isDown || keys.UP.isDown);
@@ -173,16 +184,21 @@ export class RunScene extends Phaser.Scene {
 
   private spawnDue(ms: number) {
     const { singles, swarm } = this.director.tick(ms, this.run.seconds, this.due);
-    for (let i = 0; i < singles; i++) this.spawnAt(Math.random() * Math.PI * 2, 0);
+    for (let i = 0; i < singles; i++) {
+      const kind = pickKind(this.run.seconds, Math.random());
+      const at = Math.random() * Math.PI * 2;
+      this.spawnAt(kind, at, 0);
+      if (Math.random() < (ENEMIES[kind].pair ?? 0)) this.spawnAt(kind, at, SWARM_SPREAD);
+    }
     const angle = Math.random() * Math.PI * 2;
-    for (let i = 0; i < swarm; i++) this.spawnAt(angle, SWARM_SPREAD);
+    for (let i = 0; i < swarm; i++) this.spawnAt("npe", angle, SWARM_SPREAD);
   }
 
   /**
    * Spawns where a ray from Hakui at `angle` leaves the view, SPAWN_MARGIN outside it. A swarm's `spread` goes along
    * that edge, so none of it lands on screen.
    */
-  private spawnAt(angle: number, spread: number) {
+  private spawnAt(kind: EnemyKind, angle: number, spread: number) {
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
     const toSide = (WIDTH / 2 + SPAWN_MARGIN) / Math.abs(cos);
@@ -191,7 +207,7 @@ export class RunScene extends Phaser.Scene {
     const edge = Math.min(toSide, toTop);
     const x = this.hakui.x + cos * edge + (toSide <= toTop ? 0 : side);
     const y = this.hakui.y + sin * edge + (toSide <= toTop ? side : 0);
-    this.enemies.spawn("npe", x, y);
+    this.enemies.spawn(kind, x, y);
   }
 
   private pickUp(item: DropKind) {

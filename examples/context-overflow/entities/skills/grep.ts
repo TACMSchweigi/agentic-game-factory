@@ -3,7 +3,8 @@ import { HEIGHT, TINT, WIDTH } from "../../design/tokens";
 import { alongBeam } from "../../domain/geometry";
 import type { Run } from "../../domain/run";
 import { MAX_RANK } from "../../domain/skills";
-import { ENEMY_CAPACITY, ENEMY_RADIUS, type Enemies } from "../enemies";
+import { ENEMIES } from "../../domain/enemies";
+import { ENEMY_CAPACITY, type Enemies } from "../enemies";
 
 const RANGE = 300;
 const FADE_MS = 120;
@@ -90,11 +91,18 @@ export class Grep {
   /** Fills `hits` and `along` with the live enemies the beam touches; their number. */
   private collect() {
     const { enemies } = this;
-    const width = (ENEMY_RADIUS + 1) * this.run.area;
+    const { area } = this.run;
     let found = 0;
     for (let k = 0; k < enemies.count; k++) {
-      if (!enemies.alive[enemies.slot[k]]) continue;
-      const t = alongBeam(enemies.points[k], this.from, this.dir, RANGE, width);
+      const i = enemies.slot[k];
+      if (!enemies.alive[i]) continue;
+      const t = alongBeam(
+        enemies.points[k],
+        this.from,
+        this.dir,
+        RANGE,
+        (ENEMIES[enemies.kinds[i]].radius + 1) * area,
+      );
       if (t < 0) continue;
       this.hits[found] = k;
       this.along[found++] = t;

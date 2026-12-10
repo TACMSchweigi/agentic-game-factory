@@ -4,6 +4,7 @@ import { bakeEffects } from "./art/effects";
 import { bakeFloor } from "./art/floor";
 import { bakeIcons } from "./art/icons";
 import { canvas, frames, Pixels } from "./art/pixels";
+import type { EnemyKind } from "../domain/enemies";
 import { drawText } from "./font";
 import { COLOR } from "./tokens";
 
@@ -44,7 +45,7 @@ export function bake(scene: Phaser.Scene) {
   ]);
   frames(scene, "token", [grid(TOKEN)]);
   bakeFloor(scene);
-  bakeNpe(scene);
+  for (const kind of Object.keys(ENEMY_LOOKS) as EnemyKind[]) bakeEnemy(scene, kind);
   bakeEffects(scene);
   bakeIcons(scene);
   bakeDrops(scene);
@@ -56,25 +57,33 @@ function grid(rows: readonly string[]) {
   return sprite;
 }
 
-// A NullPointerException: an error-red block with its glyph in the background colour, legs swapping each frame.
-function bakeNpe(scene: Phaser.Scene) {
-  const texture = canvas(scene, "npe", 32, 16);
+// Each exception's texture is keyed by its kind; w and h in art px.
+const ENEMY_LOOKS: Record<EnemyKind, { w: number; h: number; glyph: string; body: string; ink: string }> = {
+  npe: { w: 16, h: 16, glyph: "NPE", body: COLOR.error, ink: COLOR.ide },
+  runtime: { w: 12, h: 12, glyph: "RT", body: COLOR.error, ink: COLOR.ide },
+  checked: { w: 20, h: 18, glyph: "!", body: COLOR.ember, ink: COLOR.text },
+  factory: { w: 28, h: 22, glyph: "{F}", body: COLOR.error, ink: COLOR.ide },
+};
+
+function bakeEnemy(scene: Phaser.Scene, kind: EnemyKind) {
+  const { w, h, glyph, body, ink } = ENEMY_LOOKS[kind];
+  const texture = canvas(scene, kind, w * 2, h);
   if (!texture) return;
   const ctx = texture.getContext();
   for (let frame = 0; frame < 2; frame++) {
-    const x = frame * 16;
+    const x = frame * w;
     ctx.fillStyle = COLOR.outline;
-    ctx.fillRect(x + 1, 3, 14, 11);
-    ctx.fillRect(x, 4, 16, 9);
-    ctx.fillStyle = COLOR.error;
-    ctx.fillRect(x + 2, 4, 12, 9);
-    ctx.fillRect(x + 1, 5, 14, 7);
-    ctx.fillStyle = COLOR.ide;
-    drawText(ctx, "NPE", x + 3, 6);
+    ctx.fillRect(x + 1, 3, w - 2, h - 5);
+    ctx.fillRect(x, 4, w, h - 7);
+    ctx.fillStyle = body;
+    ctx.fillRect(x + 2, 4, w - 4, h - 7);
+    ctx.fillRect(x + 1, 5, w - 2, h - 9);
+    ctx.fillStyle = ink;
+    drawText(ctx, glyph, x + Math.ceil((w - (glyph.length * 4 - 1)) / 2), 3 + Math.floor((h - 10) / 2));
     ctx.fillStyle = COLOR.outline;
-    const legs = frame ? [3, 10] : [5, 8];
-    for (const leg of legs) ctx.fillRect(x + leg, 14, 2, 2);
-    texture.add(frame, 0, x, 0, 16, 16);
+    const legs = frame ? [w / 2 - 5, w / 2 + 2] : [w / 2 - 3, w / 2];
+    for (const leg of legs) ctx.fillRect(x + leg, h - 2, 2, 2);
+    texture.add(frame, 0, x, 0, w, h);
   }
   texture.refresh();
 }

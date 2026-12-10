@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { seeded } from "./random";
-import { INVULNERABLE_MS, MAX_CONTEXT, Run, START, xpToNext } from "./run";
+import { INVULNERABLE_MS, MAX_CONTEXT, Run, START, STUN, xpToNext } from "./run";
 import { SKILLS } from "./skills";
 import { REPEAT, summaryBonus } from "./summaries";
 
@@ -14,6 +14,20 @@ describe("Run", () => {
     expect([run.hp, run.crashed]).toEqual([0, true]);
     run.tick(INVULNERABLE_MS);
     expect(run.hurt(1)).toBe(false);
+  });
+
+  it("stuns longer than a hit's invulnerability, then not again for STUN.immune ms", () => {
+    const run = new Run();
+    expect(STUN.ms).toBeGreaterThan(INVULNERABLE_MS);
+    expect(run.stun()).toBe(true);
+    run.tick(STUN.ms - 1);
+    expect(run.stunned).toBe(true);
+    run.tick(1);
+    expect(run.stunned).toBe(false);
+    run.tick(STUN.immune - 1);
+    expect(run.stun()).toBe(false);
+    run.tick(1);
+    expect(run.stun()).toBe(true);
   });
 
   it("turns each full XP bar into one pending level-up and keeps the rest", () => {

@@ -3,7 +3,8 @@ import { ARC_RADIUS } from "../../design/art";
 import { inSector } from "../../domain/geometry";
 import type { Run } from "../../domain/run";
 import { MAX_RANK } from "../../domain/skills";
-import { ENEMY_RADIUS, type Enemies } from "../enemies";
+import { ENEMIES } from "../../domain/enemies";
+import type { Enemies } from "../enemies";
 
 const FADE_MS = 150;
 // A melee swipe that leaves enemies on Hakui reads as weak: it throws everything in its arc back about 24 px, out to
@@ -54,9 +55,9 @@ export class Edit {
     for (let k = 0; k < enemies.count; k++) {
       const i = enemies.slot[k];
       const point = enemies.points[k];
-      if (!enemies.alive[i] || !inSector(point, this.centre, this.facing, blade + ENEMY_RADIUS + SHOVE, arc))
-        continue;
-      if (inSector(point, this.centre, this.facing, blade + ENEMY_RADIUS, arc)) this.hit(i);
+      const reach = blade + ENEMIES[enemies.kinds[i]].radius;
+      if (!enemies.alive[i] || !inSector(point, this.centre, this.facing, reach + SHOVE, arc)) continue;
+      if (inSector(point, this.centre, this.facing, reach, arc)) this.hit(i);
       enemies.knock(i, x, y, KNOCK);
     }
     this.show(x, y, allWays);
