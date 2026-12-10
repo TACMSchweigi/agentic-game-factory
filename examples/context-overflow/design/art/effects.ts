@@ -20,8 +20,10 @@ const BLAST_LOOK: readonly (readonly [string, string, string, boolean])[] = [
   [COLOR.hakui, COLOR.error, "", false],
   [COLOR.error, COLOR.ember, "", true],
 ];
+// Bash's burning field is BLAST_RADIUS wide like the blast it follows; its frames swap so the embers flicker.
+export const FIELD_FRAMES = 2;
 
-/** Bakes the flat textures of the skills: "pixel", "beam", "arc-1".."arc-5" and "blast". */
+/** Bakes the flat textures of the skills: "pixel", "beam", "arc-1".."arc-5", "blast" and "field". */
 export function bakeEffects(scene: Phaser.Scene) {
   bakePixel(scene);
   bakeBeam(scene);
@@ -31,6 +33,11 @@ export function bakeEffects(scene: Phaser.Scene) {
     scene,
     "blast",
     Array.from({ length: BLAST_FRAMES }, (_, frame) => blast(frame)),
+  );
+  frames(
+    scene,
+    "field",
+    Array.from({ length: FIELD_FRAMES }, (_, frame) => field(frame)),
   );
 }
 
@@ -103,5 +110,25 @@ function blast(frame: number) {
     if (depth < 1.5) return edge;
     if (depth < thickness) return body;
     return fill || undefined;
+  });
+}
+
+/**
+ * One frame of Bash's burning field: a dithered ember disc with an error-red rim and scattered sparks; each frame
+ * scatters its sparks and holes differently.
+ */
+function field(frame: number) {
+  const centre = BLAST_SIZE / 2;
+  return new Pixels(BLAST_SIZE, BLAST_SIZE).each(centre, centre, (dx, dy) => {
+    const depth = BLAST_RADIUS - Math.hypot(dx, dy);
+    if (depth < 0) return undefined;
+    const x = Math.floor(dx + centre);
+    const y = Math.floor(dy + centre);
+    const noise = (((x * 73) ^ (y * 151) ^ (frame * 97)) * 2654435761) >>> 24;
+    if (depth < 1.5) return (x + y + frame) % 2 ? COLOR.error : undefined;
+    if (noise < 6) return COLOR.flash;
+    if (noise < 20) return COLOR.spark;
+    // A 1-bit glow: a quarter of the pixels inside, so the floor and the enemies stay readable through it.
+    return (x % 2) + ((y + frame) % 2) === 0 ? COLOR.ember : undefined;
   });
 }

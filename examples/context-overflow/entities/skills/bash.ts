@@ -1,12 +1,22 @@
 import type Phaser from "phaser";
-import { BLAST_FRAMES, BLAST_RADIUS } from "../../design/art";
+import { BLAST_FRAMES, BLAST_RADIUS, FIELD_FRAMES } from "../../design/art";
 import { densest, distance2 } from "../../domain/cluster";
 import type { Run } from "../../domain/run";
+import { MAX_RANK } from "../../domain/skills";
 import type { Enemies } from "../enemies";
 
 const RANGE = 220;
 const BLASTS = 3;
 const BLAST_MS = 300;
+// Rank 5: every FIELD_EVERY-th blast leaves a burning field of its own radius for FIELD_MS, burning each enemy inside
+// for FIELD_DAMAGE of a blast every TICK_MS: 12 a tick at rank 5, enough to kill an NPE walking in.
+const FIELD_EVERY = 3;
+const FIELD_MS = 3000;
+const TICK_MS = 300;
+const FIELD_DAMAGE = 0.3;
+const FLICKER_MS = 120;
+const FADE_MS = 500;
+const FIELDS = 2;
 
 /** Bash: an explosion on the densest cluster in range, hitting every enemy within its radius. */
 export class Bash {
@@ -15,18 +25,28 @@ export class Bash {
   private readonly frame = new Int8Array(BLASTS);
   private readonly from = { x: 0, y: 0 };
   private next = 0;
+  private blasts = 0;
+  private readonly fields: Phaser.GameObjects.Image[] = [];
+  private readonly fieldAge = new Float32Array(FIELDS);
+  private readonly fieldTick = new Float32Array(FIELDS);
+  private readonly fieldRadius = new Float32Array(FIELDS);
+  private nextField = 0;
 
   private readonly enemies: Enemies;
   private readonly run: Run;
-  private readonly hit: (i: number) => void;
+  private readonly hit: (i: number, scale: number) => void;
 
-  constructor(scene: Phaser.Scene, enemies: Enemies, run: Run, hit: (i: number) => void) {
+  constructor(scene: Phaser.Scene, enemies: Enemies, run: Run, hit: (i: number, scale: number) => void) {
     this.enemies = enemies;
     this.run = run;
     this.hit = hit;
     for (let b = 0; b < BLASTS; b++) {
       this.sprites.push(scene.add.sprite(0, 0, "blast", 0).setDepth(7).setVisible(false));
       this.age[b] = BLAST_MS;
+    }
+    for (let f = 0; f < FIELDS; f++) {
+      this.fields.push(scene.add.image(0, 0, "field", 0).setDepth(3).setVisible(false));
+      this.fieldAge[f] = FIELD_MS;
     }
   }
 
@@ -47,11 +67,13 @@ export class Bash {
     for (let n = 0; n < enemies.count; n++) {
       const i = enemies.slot[n];
       if (!enemies.alive[i] || distance2(enemies.points[n], centre) > r2) continue;
-      this.hit(i);
+      this.hit(i, 1);
       hits++;
     }
     if (!hits) return false;
     this.show(centre.x, centre.y, radius);
+    if (this.run.ranks.bash === MAX_RANK && ++this.blasts % FIELD_EVERY === 0)
+      this.ignite(centre.x, centre.y, radius);
     return true;
   }
 
@@ -64,6 +86,7 @@ export class Bash {
       if (frame >= BLAST_FRAMES) sprite.setVisible(false);
       else if (frame !== this.frame[b]) sprite.setFrame((this.frame[b] = frame));
     }
+    for (let f = 0; f < FIELDS; f++) if (this.fieldAge[f] < FIELD_MS) this.burn(f, ms);
   }
 
   private show(x: number, y: number, radius: number) {
@@ -76,5 +99,44 @@ export class Bash {
       .setScale(radius / BLAST_RADIUS)
       .setFrame(0)
       .setVisible(true);
+  }
+
+  private ignite(x: number, y: number, radius: number) {
+    const f = this.nextField;
+    this.nextField = (f + 1) % FIELDS;
+    this.fieldAge[f] = 0;
+    this.fieldTick[f] = TICK_MS;
+    this.fieldRadius[f] = radius;
+    this.fields[f]
+      .setPosition(x, y)
+      .setScale(radius / BLAST_RADIUS)
+      .setFrame(0)
+      .setAlpha(1)
+      .setVisible(true);
+  }
+
+  /** Ages field `f` by `ms`, burning every enemy inside it each TICK_MS. */
+  private burn(f: number, ms: number) {
+    const { enemies } = this;
+    const sprite = this.fields[f];
+    this.fieldAge[f] += ms;
+    if (this.fieldAge[f] >= FIELD_MS) {
+      sprite.setVisible(false);
+      return;
+    }
+    const frame = Math.floor(this.fieldAge[f] / FLICKER_MS) % FIELD_FRAMES;
+    sprite.setFrame(frame).setAlpha(Math.min(1, (FIELD_MS - this.fieldAge[f]) / FADE_MS));
+    this.fieldTick[f] -= ms;
+    if (this.fieldTick[f] > 0) return;
+    this.fieldTick[f] += TICK_MS;
+    const r2 = this.fieldRadius[f] ** 2;
+    for (let n = 0; n < enemies.count; n++) {
+      const i = enemies.slot[n];
+      if (
+        enemies.alive[i] &&
+        (enemies.points[n].x - sprite.x) ** 2 + (enemies.points[n].y - sprite.y) ** 2 <= r2
+      )
+        this.hit(i, FIELD_DAMAGE);
+    }
   }
 }

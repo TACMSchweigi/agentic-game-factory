@@ -19,6 +19,8 @@ export const COLOR = {
   error: "#e05555",
   token: "#5382a1",
   text: "#bcbec4",
+  // A value a pick raises, in the IDE's string green; the value it replaces shows in error red.
+  up: "#6aab73",
   // Effect textures are white and grey so the skills can tint them; the blast keeps its own fire colours.
   white: "#ffffff",
   pale: "#cfd2d8",

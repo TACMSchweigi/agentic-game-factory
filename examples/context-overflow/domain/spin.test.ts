@@ -13,6 +13,12 @@ describe("spin", () => {
     expect(spin(BURST_MS / 2)).toBe(SPIN_PEAK);
   });
 
+  it("holds at a given peak instead, and still rests at 1", () => {
+    expect(spin(BURST_MS / 2, 4)).toBe(4);
+    expect(spin(0, 4)).toBe(1);
+    expect(spin(BURST_MS, 4)).toBe(1);
+  });
+
   it("rises while spinning up and falls while spinning down", () => {
     expect(spin(200)).toBeLessThan(spin(400));
     expect(spin(BURST_MS - 400)).toBeGreaterThan(spin(BURST_MS - 200));

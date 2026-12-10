@@ -187,7 +187,8 @@ test("quest 5: Grep, Edit, Bash and Subagent each deal damage, and the HUD shows
   for (const id of ["grep", "edit", "bash", "subagent"]) expect(dealt[id], id).toBeGreaterThan(0);
   const icons = await page.evaluate(`(() => {
     const flat = (list) => list.flatMap((o) => [o, ...(o.list ? flat(o.list) : [])]);
-    return flat(${SCENE}.children.list).filter((o) => o.visible && o.texture?.key?.startsWith("icon-"))
+    const skills = ["icon-grep", "icon-edit", "icon-bash", "icon-subagent"];
+    return flat(${SCENE}.children.list).filter((o) => o.visible && skills.includes(o.texture?.key))
       .map((o) => o.texture.key);
   })()`);
   expect(new Set(icons as string[])).toEqual(

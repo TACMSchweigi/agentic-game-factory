@@ -33,7 +33,12 @@ Input: keyboard. Works with a coding agent: every day.
 - **Tokens = XP.** Dropped by enemies and pulled toward the player within a pickup radius. The XP
   needed per level grows with each level.
 - **Rate limit = cooldown.** Every skill has its own cooldown. The HUD shows each skill as an icon
-  with a radial cooldown sweep.
+  with a radial cooldown sweep, and each owned upgrade as an icon with its count in the bottom-left
+  corner. On the pause screen, hovering one with the mouse shows what it does now.
+- **Level-up cards show the change:** every value a pick changes, the value before in red and after
+  in green; a value it leaves alone stays in the text colour.
+- **Rank 5 specials:** Grep's beam echoes, every 3rd Edit swipe cuts all four ways, every 3rd Bash
+  blast leaves a burning field, and every 2nd Subagent burst spirals out wide and spins faster.
 - **Hits read at a glance:** a hit enemy shows its damage as a number that floats up and fades, and
   a hurt Hakui flashes red while its invulnerability lasts.
 - **Drops:** killed enemies now and then drop HOTFIX (heals), GIT PULL (pulls in every token on

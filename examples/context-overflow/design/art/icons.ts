@@ -19,12 +19,88 @@ const DRONE = [
   "........",
 ];
 
-/** Bakes the HUD's skill icons, the cooldown "sweep", the damage "digits" and the subagent "drone". */
+// The upgrade icons: "#" is the icon's colour, "w" a highlight.
+const BOLT = [
+  "................",
+  ".........####...",
+  "........####....",
+  ".......####.....",
+  "......####......",
+  ".....####.......",
+  "....#########...",
+  "...#########....",
+  ".......####.....",
+  "......####......",
+  ".....####.......",
+  "....###.........",
+  "...##...........",
+  "..#.............",
+];
+const MAGNET = [
+  "................",
+  "..wwww....wwww..",
+  "..wwww....wwww..",
+  "..####....####..",
+  "..####....####..",
+  "..####....####..",
+  "..####....####..",
+  "..####....####..",
+  "..#####..#####..",
+  "...##########...",
+  "....########....",
+  ".....######.....",
+];
+const CHEVRONS = [
+  "................",
+  ".......##.......",
+  "......####......",
+  ".....######.....",
+  "....###..###....",
+  "...###....###...",
+  "..###..##..###..",
+  "......####......",
+  ".....######.....",
+  "....###..###....",
+  "...###....###...",
+  "..###......###..",
+];
+const HEART = [
+  "................",
+  "................",
+  "..####....####..",
+  ".##ww##..######.",
+  ".#ww###########.",
+  ".##############.",
+  ".##############.",
+  "..############..",
+  "...##########...",
+  "....########....",
+  ".....######.....",
+  "......####......",
+  ".......##.......",
+];
+
+function shape(rows: readonly string[], color: string) {
+  const icon = new Pixels(ICON, ICON);
+  rows.forEach((row, y) =>
+    Array.from(row).forEach((char, x) => {
+      if (char === "#") icon.set(x, y, color);
+      else if (char === "w") icon.set(x, y, COLOR.white);
+    }),
+  );
+  return icon.outline(COLOR.outline);
+}
+
+/** Bakes the HUD's skill and upgrade icons, the cooldown "sweep", the damage "digits" and the subagent "drone". */
 export function bakeIcons(scene: Phaser.Scene) {
   frames(scene, "icon-grep", [grep()]);
   frames(scene, "icon-edit", [edit()]);
   frames(scene, "icon-bash", [bash()]);
   frames(scene, "icon-subagent", [subagent()]);
+  frames(scene, "icon-inference", [shape(BOLT, COLOR.spark)]);
+  frames(scene, "icon-retrieval", [shape(MAGNET, COLOR.error)]);
+  frames(scene, "icon-tier", [shape(CHEVRONS, COLOR.up)]);
+  frames(scene, "icon-uptime", [shape(HEART, COLOR.hakui)]);
   frames(scene, "drone", [drone()]);
   bakeSweep(scene);
   bakeDigits(scene);

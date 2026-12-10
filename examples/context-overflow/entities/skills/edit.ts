@@ -2,6 +2,7 @@ import type Phaser from "phaser";
 import { ARC_RADIUS } from "../../design/art";
 import { inSector } from "../../domain/geometry";
 import type { Run } from "../../domain/run";
+import { MAX_RANK } from "../../domain/skills";
 import { ENEMY_RADIUS, type Enemies } from "../enemies";
 
 const FADE_MS = 150;
@@ -11,13 +12,20 @@ const FADE_MS = 150;
 const KNOCK = 220;
 const SHOVE = 20;
 const TEXTURES = ["arc-1", "arc-2", "arc-3", "arc-4", "arc-5"];
+// Rank 5: every ALL_WAYS_EVERY-th swipe cuts the full circle, its blade WIDE times as long, so the rare swipe also
+// clears the ring of enemies just out of a normal swipe's reach.
+const ALL_WAYS_EVERY = 3;
+const WIDE = 1.3;
+const WAYS = 4;
 
 /** Edit: a swipe in the facing direction, hitting every enemy inside its arc. */
 export class Edit {
-  private readonly sprite: Phaser.GameObjects.Image;
+  private readonly sprites: Phaser.GameObjects.Image[] = [];
   private readonly centre = { x: 0, y: 0 };
   private readonly facing = { x: 1, y: 0 };
   private age = FADE_MS;
+  private shown = 0;
+  private swipes = 0;
 
   private readonly enemies: Enemies;
   private readonly run: Run;
@@ -27,10 +35,11 @@ export class Edit {
     this.enemies = enemies;
     this.run = run;
     this.hit = hit;
-    this.sprite = scene.add.image(0, 0, TEXTURES[0]).setDepth(7).setVisible(false);
+    for (let w = 0; w < WAYS; w++)
+      this.sprites.push(scene.add.image(0, 0, TEXTURES[0]).setDepth(7).setVisible(false));
   }
 
-  /** Swipes toward faceX, faceY; always fires. */
+  /** Swipes toward faceX, faceY, at rank 5 every ALL_WAYS_EVERY-th time all four ways; always fires. */
   fire(x: number, y: number, faceX: number, faceY: number) {
     const { enemies, run } = this;
     const length = Math.hypot(faceX, faceY);
@@ -38,25 +47,18 @@ export class Edit {
     this.centre.y = y;
     this.facing.x = length ? faceX / length : 1;
     this.facing.y = length ? faceY / length : 0;
-    const arc = run.power("edit");
+    const allWays = run.ranks.edit === MAX_RANK && ++this.swipes % ALL_WAYS_EVERY === 0;
+    const arc = allWays ? 360 : run.power("edit");
+    const blade = allWays ? ARC_RADIUS * WIDE : ARC_RADIUS;
     for (let k = 0; k < enemies.count; k++) {
       const i = enemies.slot[k];
       const point = enemies.points[k];
-      if (
-        !enemies.alive[i] ||
-        !inSector(point, this.centre, this.facing, ARC_RADIUS + ENEMY_RADIUS + SHOVE, arc)
-      )
+      if (!enemies.alive[i] || !inSector(point, this.centre, this.facing, blade + ENEMY_RADIUS + SHOVE, arc))
         continue;
-      if (inSector(point, this.centre, this.facing, ARC_RADIUS + ENEMY_RADIUS, arc)) this.hit(i);
+      if (inSector(point, this.centre, this.facing, blade + ENEMY_RADIUS, arc)) this.hit(i);
       enemies.knock(i, x, y, KNOCK);
     }
-    this.age = 0;
-    this.sprite
-      .setTexture(TEXTURES[run.ranks.edit - 1])
-      .setPosition(x, y)
-      .setRotation(Math.atan2(this.facing.y, this.facing.x))
-      .setAlpha(1)
-      .setVisible(true);
+    this.show(x, y, allWays);
     return true;
   }
 
@@ -64,7 +66,24 @@ export class Edit {
   update(ms: number, x: number, y: number) {
     if (this.age >= FADE_MS) return;
     this.age += ms;
-    if (this.age >= FADE_MS) this.sprite.setVisible(false);
-    else this.sprite.setPosition(x, y).setAlpha(1 - this.age / FADE_MS);
+    for (let w = 0; w < this.shown; w++) {
+      if (this.age >= FADE_MS) this.sprites[w].setVisible(false);
+      else this.sprites[w].setPosition(x, y).setAlpha(1 - this.age / FADE_MS);
+    }
+  }
+
+  private show(x: number, y: number, allWays: boolean) {
+    const rotation = Math.atan2(this.facing.y, this.facing.x);
+    const texture = TEXTURES[this.run.ranks.edit - 1];
+    this.age = 0;
+    this.shown = allWays ? WAYS : 1;
+    for (let w = 0; w < WAYS; w++)
+      this.sprites[w]
+        .setTexture(texture)
+        .setPosition(x, y)
+        .setRotation(rotation + (w * Math.PI * 2) / WAYS)
+        .setScale(allWays ? WIDE : 1)
+        .setAlpha(1)
+        .setVisible(w < this.shown);
   }
 }

@@ -48,6 +48,16 @@ export class SkillBar {
     }
   }
 
+  /** The owned skill whose slot covers x, y on the UI grid, or undefined. */
+  at(x: number, y: number) {
+    if (y < TOP || y > TOP + SLOT_H) return undefined;
+    for (let i = 0; i < SKILL_IDS.length; i++) {
+      const s = this.slots[i];
+      if (s.plate.visible && x >= s.plate.x && x <= s.plate.x + SLOT_W) return SKILL_IDS[i];
+    }
+    return undefined;
+  }
+
   /** Places the owned slots side by side, centred, in the order of SKILL_IDS, and hides the others. */
   private layout(owned: number) {
     let count = 0;

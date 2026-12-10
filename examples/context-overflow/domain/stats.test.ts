@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import { Run } from "./run";
+import { changes } from "./stats";
+
+describe("changes", () => {
+  it("shows a new skill's rank 1 values with nothing before them", () => {
+    expect(changes(new Run(), "edit")).toEqual([
+      { label: "DAMAGE", now: "-", next: "14" },
+      { label: "ARC", now: "-", next: "100DEG" },
+      { label: "RATE LIMIT", now: "-", next: "1.3S" },
+    ]);
+  });
+
+  it("shows a rank up's damage and power rising and its rate limit unchanged", () => {
+    expect(changes(new Run(), "grep")).toEqual([
+      { label: "DAMAGE", now: "10", next: "13" },
+      { label: "PIERCE", now: "1", next: "2" },
+      { label: "RATE LIMIT", now: "0.9S", next: "0.9S" },
+    ]);
+  });
+
+  it("shows Higher tier's rate limit cut and Uptime's max HP and heal", () => {
+    const run = new Run();
+    expect(changes(run, "tier")).toEqual([{ label: "RATE LIMIT", now: "0%", next: "-10%" }]);
+    run.hp = 50;
+    expect(changes(run, "uptime")).toEqual([
+      { label: "MAX HP", now: "60", next: "80" },
+      { label: "HP", now: "50", next: "80" },
+    ]);
+  });
+});

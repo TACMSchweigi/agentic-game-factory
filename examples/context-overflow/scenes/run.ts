@@ -82,7 +82,11 @@ export class RunScene extends Phaser.Scene {
     this.crashPanel = new CrashPanel(this, layer);
     this.paused = layer.ui(
       this.add
-        .text(WIDTH / 2, HEIGHT / 2, "PAUSED", TEXT)
+        // High up: the tooltips open above the bottom row and reach to the middle of the screen.
+        .text(WIDTH / 2, 130, "PAUSED\n\nHOVER A SKILL OR UPGRADE\nFOR DETAILS", {
+          ...TEXT,
+          align: "center",
+        })
         .setOrigin(0.5)
         .setScale(2)
         .setDepth(100)
@@ -104,6 +108,8 @@ export class RunScene extends Phaser.Scene {
     if (this.state !== "running") {
       // A crash keeps the fatal hit's red; a panel or the pause shows Hakui steady, not frozen mid-blink.
       if (this.state !== "crashed") this.hakui.showHurt(Infinity);
+      const pointer = this.input.activePointer;
+      if (this.state === "paused") this.hud.hover(this.run, pointer.x / ZOOM, pointer.y / ZOOM);
       return;
     }
     const ms = Math.min(delta, MAX_FRAME_MS);
@@ -184,5 +190,6 @@ export class RunScene extends Phaser.Scene {
     if (this.state !== "running" && this.state !== "paused") return;
     this.state = this.state === "running" ? "paused" : "running";
     this.paused.setVisible(this.state === "paused");
+    if (this.state === "running") this.hud.hideTooltip();
   }
 }

@@ -7,7 +7,7 @@ import { drawText } from "./font";
 import { COLOR } from "./tokens";
 
 // The skills size their hit areas and scale their sprites by the textures' own measures.
-export { ARC_RADIUS, BLAST_FRAMES, BLAST_RADIUS, VIGNETTE } from "./art/effects";
+export { ARC_RADIUS, BLAST_FRAMES, BLAST_RADIUS, FIELD_FRAMES, VIGNETTE } from "./art/effects";
 export { TILE } from "./art/floor";
 export { DIGIT_W, SWEEP_FRAMES } from "./art/icons";
 

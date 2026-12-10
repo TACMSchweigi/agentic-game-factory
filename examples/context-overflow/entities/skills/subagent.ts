@@ -1,6 +1,7 @@
 import type Phaser from "phaser";
 import { BURST_MS, spin, SPIN_PEAK } from "../../domain/spin";
 import type { Run } from "../../domain/run";
+import { MAX_RANK } from "../../domain/skills";
 import { ENEMY_RADIUS, type Enemies } from "../enemies";
 
 const DRONES = 5;
@@ -16,6 +17,11 @@ const DRONE_RADIUS = 4;
 const HIT_MS = 400;
 const KNOCK = 240;
 const SHOVE = 14;
+// Rank 5: every SPIRAL_EVERY-th burst spins up to SPIRAL_PEAK and eases the orbit out to SPIRAL_REACH times its
+// resting radius (60 px) and back, sweeping the crowd that a normal burst's 38 px orbit never reaches.
+const SPIRAL_EVERY = 2;
+const SPIRAL_PEAK = 4;
+const SPIRAL_REACH = 2;
 
 /**
  * Subagent: `power` drones orbiting Hakui; each hits an enemy it touches, then waits HIT_MS. When the rate limit runs
@@ -29,6 +35,8 @@ export class Subagent {
   // Rate limit still to wait before the next burst, ms; while a burst runs, `burst` counts its ms, else it is -1.
   private recharge = 0;
   private burst = -1;
+  private bursts = 0;
+  private peak = SPIN_PEAK;
 
   private readonly enemies: Enemies;
   private readonly run: Run;
@@ -51,8 +59,11 @@ export class Subagent {
     const { run } = this;
     const drones = run.ranks.subagent ? run.power("subagent") : 0;
     const factor = drones ? this.spin(ms) : 1;
-    const boost = (factor - 1) / (SPIN_PEAK - 1);
-    const radius = ORBIT_RADIUS + ORBIT_WIDEN * boost;
+    const boost = (factor - 1) / (this.peak - 1);
+    const radius =
+      this.peak === SPIRAL_PEAK
+        ? ORBIT_RADIUS * (1 + (SPIRAL_REACH - 1) * boost)
+        : ORBIT_RADIUS + ORBIT_WIDEN * boost;
     this.hakui.x = x;
     this.hakui.y = y;
     this.angle = (this.angle + (ORBIT_SPEED * factor * ms) / 1000) % (Math.PI * 2);
@@ -80,9 +91,11 @@ export class Subagent {
       this.recharge = Math.max(0, this.recharge - ms);
       if (this.recharge > 0) return 1;
       this.burst = 0;
+      const spiral = this.run.ranks.subagent === MAX_RANK && ++this.bursts % SPIRAL_EVERY === 0;
+      this.peak = spiral ? SPIRAL_PEAK : SPIN_PEAK;
     }
     this.burst += ms;
-    if (this.burst < BURST_MS) return spin(this.burst);
+    if (this.burst < BURST_MS) return spin(this.burst, this.peak);
     this.burst = -1;
     this.recharge = this.run.cooldown("subagent");
     return 1;

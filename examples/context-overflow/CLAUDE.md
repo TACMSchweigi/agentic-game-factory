@@ -4,7 +4,10 @@
 - Layers mirror the example: `domain/` (pure TS, unit-tested) < `design/` < `systems/` < `ui/` | `entities/` < `scenes/`; `main.ts` is the entry.
 - `window.game` stays the Phaser.Game; `main.ts` adds getters `state`, `player` (Hakui's sprite), `kills` and `run` (the RunScene) for the tests.
 - States: `running`, `levelup`, `paused`, `crashed` (`compact` comes with quest 9); `update()` runs the world only while `running`.
-- Controls: WASD or arrows move; 1/2/3, or Left/Right (also A/D) and Enter (also Space) pick on the level-up panel; Esc pauses; R starts a new session after a crash.
+- Controls: WASD or arrows move; 1/2/3, or Left/Right (also A/D) and Enter (also Space) pick on the level-up panel; Esc pauses; R starts a new session after a crash; on the pause screen the mouse hovers a skill or upgrade slot for its tooltip (the scene polls the pointer against the slots, no Phaser input objects).
+- Rank 5 specials: Grep echoes each shot 150 ms later at the nearest enemy then; every 3rd Edit swipe cuts 360° at 1.3x reach; every 3rd Bash blast leaves a 3 s field (30% damage every 300 ms); every 2nd Subagent burst peaks at 4x spin and 2x orbit.
+- Card and tooltip values come from `domain/stats.ts`; the upgrade formulas live once in `domain/run.ts` (`speedAt`, `pickupAt`, `cooldownFactorAt`, `UPTIME`).
+- Frame time (`perf.spec.ts`, 2026-12-10, headless Chrome on this machine's Intel UHD 630 through ANGLE/D3D11): 300 enemies and every skill at rank 5 cost Phaser's JavaScript 1.0 ms median, 1.6 ms p95 per frame; frames arrive every 31 ms, the same as for the example game there, so the 32 fps is not specific to this game. GPU drawing time and RDP were not measured.
 - Enemies spawn 16 px outside the view's edge, a swarm spread along that edge; Grep shoots only enemies on screen.
 - Enemies do not push each other apart and stack on Hakui; contact damage is one enemy's per invulnerability window.
 - No arcade physics: movement and contact are plain distance checks over pools; quest 10 adds a spatial grid.

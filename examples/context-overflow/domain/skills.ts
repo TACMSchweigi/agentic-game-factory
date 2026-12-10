@@ -16,12 +16,15 @@ export type Skill = {
   damage: readonly number[];
   /** Grep: pierce. Edit: arc in degrees. Bash: blast radius in px. Subagent: drones. */
   power: readonly number[];
+  /** What rank 5 adds on top, on its level-up card and in the pause tooltip. */
+  special: string;
 };
 
 export const SKILLS: Record<SkillId, Skill> = {
   grep: {
     name: "GREP",
     text: "PIERCING BEAM AT THE NEAREST EXCEPTION",
+    special: "ECHO: EVERY BEAM FIRES AGAIN",
     cooldown: 900,
     damage: [10, 13, 16, 20, 25],
     power: [1, 2, 3, 4, 6],
@@ -29,6 +32,7 @@ export const SKILLS: Record<SkillId, Skill> = {
   edit: {
     name: "EDIT",
     text: "ARC SWIPE WHERE YOU MOVE, KNOCKS BACK",
+    special: "EVERY 3RD SWIPE CUTS ALL AROUND, 30% WIDER",
     cooldown: 1300,
     damage: [14, 18, 22, 27, 33],
     power: [100, 130, 160, 200, 250],
@@ -36,6 +40,7 @@ export const SKILLS: Record<SkillId, Skill> = {
   bash: {
     name: "BASH",
     text: "EXPLOSION ON THE DENSEST CLUSTER",
+    special: "EVERY 3RD BLAST LEAVES A BURNING FIELD",
     cooldown: 2600,
     damage: [22, 26, 30, 35, 40],
     power: [32, 40, 48, 56, 66],
@@ -43,6 +48,7 @@ export const SKILLS: Record<SkillId, Skill> = {
   subagent: {
     name: "SUBAGENT",
     text: "ORBITING DRONES SPIN UP AND KNOCK BACK",
+    special: "EVERY 2ND BURST SPIRALS OUT WIDE",
     cooldown: 2500,
     damage: [5, 6, 7, 8, 9],
     power: [1, 2, 3, 4, 5],

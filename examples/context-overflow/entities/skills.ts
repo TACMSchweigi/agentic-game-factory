@@ -41,12 +41,13 @@ export class Skills {
   /** Fires every skill that is ready; faceX, faceY is Hakui's last move direction. */
   update(ms: number, x: number, y: number, faceX: number, faceY: number) {
     const { run, timers } = this;
+    // Before Grep fires: a shot's echo then waits its full delay, rather than losing this frame's ms at once.
+    this.grep.update(ms, x, y);
     if (this.ready("grep", ms) && this.grep.fire(x, y)) timers.grep = run.cooldown("grep");
     if (this.ready("edit", ms) && this.edit.fire(x, y, faceX, faceY)) timers.edit = run.cooldown("edit");
     if (this.ready("bash", ms) && this.bash.fire(x, y)) timers.bash = run.cooldown("bash");
     this.subagent.update(ms, x, y);
     timers.subagent = run.ranks.subagent ? this.subagent.timer : 0;
-    this.grep.update(ms);
     this.edit.update(ms, x, y);
     this.bash.update(ms);
     this.left("grep");

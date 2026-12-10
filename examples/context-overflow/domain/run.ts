@@ -17,6 +17,12 @@ export const CHOICES = 3;
 /** Tokens from one level to the next: 5 for the first level-up, growing a little faster than linearly. */
 export const xpToNext = (level: number) => Math.round(5 * level ** 1.3);
 
+// What each upgrade does after `n` picks; the cards compare n with n + 1.
+export const speedAt = (n: number) => START.speed * 1.12 ** n;
+export const pickupAt = (n: number) => START.pickup * 1.4 ** n;
+export const cooldownFactorAt = (n: number) => 0.9 ** n;
+export const UPTIME = { maxHp: 20, heal: 30 } as const;
+
 /** One run of Hakui: health, tokens and levels, skill ranks, upgrades, the run clock and the level-up offer. */
 export class Run {
   hp: number = START.hp;
@@ -43,13 +49,13 @@ export class Run {
     return xpToNext(this.level);
   }
   get speed() {
-    return START.speed * 1.12 ** this.upgrades.inference;
+    return speedAt(this.upgrades.inference);
   }
   get pickup() {
-    return START.pickup * 1.4 ** this.upgrades.retrieval;
+    return pickupAt(this.upgrades.retrieval);
   }
   get cooldownFactor() {
-    return 0.9 ** this.upgrades.tier;
+    return cooldownFactorAt(this.upgrades.tier);
   }
 
   /** Rate limit of a skill in ms, after Higher tier. */
@@ -115,8 +121,8 @@ export class Run {
   private upgrade(id: UpgradeId) {
     this.upgrades[id]++;
     if (id === "uptime") {
-      this.maxHp += 20;
-      this.hp = Math.min(this.maxHp, this.hp + 30);
+      this.maxHp += UPTIME.maxHp;
+      this.hp = Math.min(this.maxHp, this.hp + UPTIME.heal);
     }
   }
 }

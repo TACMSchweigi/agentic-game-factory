@@ -1,16 +1,14 @@
 import type Phaser from "phaser";
 import { COLOR, HEIGHT, TEXT, TINT, WIDTH } from "../design/tokens";
 import type { Run } from "../domain/run";
-import { isSkill, SKILLS, UPGRADES } from "../domain/skills";
 import { onKey } from "../systems/keys";
 import type { UiLayer } from "./layer";
+import { Card, CARD_H, CARD_W } from "./levelup/card";
 
 const CARDS = 3;
-const CARD_W = 240;
-const CARD_H = 150;
 const GAP = 24;
 const LEFT = (WIDTH - CARDS * CARD_W - (CARDS - 1) * GAP) / 2;
-const TOP = 195;
+const TOP = 160;
 const PAD = 10;
 const OUTLINE = 2;
 const DEPTH = 200;
@@ -22,7 +20,6 @@ const CONFIRM = new Set(["Enter", "NumpadEnter", "Space"]);
 type Shown = Phaser.GameObjects.GameObject &
   Phaser.GameObjects.Components.Depth &
   Phaser.GameObjects.Components.Visible;
-type Card = { name: Phaser.GameObjects.Text; tag: Phaser.GameObjects.Text; text: Phaser.GameObjects.Text };
 
 /** The "pick 1 of 3" panel of a level-up: three cards from `run.choices`, picked by number or by highlight. */
 export class LevelUp {
@@ -67,20 +64,7 @@ export class LevelUp {
   /** Shows the offer in `run.choices`, the first card highlighted. */
   show(run: Run) {
     this.count = Math.min(CARDS, run.choices.length);
-    for (let i = 0; i < this.count; i++) {
-      const id = run.choices[i];
-      const card = this.cards[i];
-      if (isSkill(id)) {
-        const rank = run.ranks[id];
-        card.name.setText(SKILLS[id].name);
-        card.tag.setText(rank === 0 ? "NEW" : `RANK ${rank} > ${rank + 1}`);
-        card.text.setText(SKILLS[id].text);
-      } else {
-        card.name.setText(UPGRADES[id].name);
-        card.tag.setText("UPGRADE");
-        card.text.setText(UPGRADES[id].text);
-      }
-    }
+    for (let i = 0; i < this.count; i++) this.cards[i].show(run, run.choices[i]);
     this.setVisible(true);
     this.select(0);
   }
@@ -117,17 +101,7 @@ export class LevelUp {
     const { scene } = this;
     this.add(scene.add.image(x, TOP, "pixel").setOrigin(0).setScale(CARD_W, CARD_H).setTint(TINT.glyph));
     this.add(scene.add.text(x + PAD, TOP + PAD, String(i + 1), { ...TEXT, color: COLOR.hakui }).setScale(2));
-    return {
-      name: this.add(scene.add.text(x + PAD + 28, TOP + PAD + 4, "", TEXT)),
-      tag: this.add(scene.add.text(x + PAD, TOP + 42, "", { ...TEXT, color: COLOR.hakuiLight })),
-      text: this.add(
-        scene.add.text(x + PAD, TOP + 64, "", {
-          ...TEXT,
-          wordWrap: { width: CARD_W - 2 * PAD },
-          lineSpacing: 6,
-        }),
-      ),
-    };
+    return new Card(scene, x, TOP, (text) => this.add(text));
   }
 
   private add<T extends Shown>(obj: T): T {
