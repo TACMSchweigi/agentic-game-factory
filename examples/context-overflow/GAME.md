@@ -42,9 +42,9 @@ Input: keyboard. Works with a coding agent: every day.
 - **Hits read at a glance:** a hit enemy shows its damage as a number that floats up and fades, and
   a hurt Hakui flashes red while its invulnerability lasts.
 - **Drops:** killed enemies now and then drop HOTFIX (heals), GIT PULL (pulls in every token on
-  the field) or KILL -9 (kills every enemy on screen). An elite drops a RELEASE chest, which opens as PATCH, MINOR or
-  MAJOR: it shakes, bursts open in light and sparks, and one slot-machine reel per upgrade spins
-  and lands on the skill rank or upgrade it grants, 1, 2 or 3 of them.
+  the field) or KILL -9 (kills every enemy on screen). An elite drops a RELEASE chest that opens as PATCH, MINOR
+  or MAJOR: it shakes, bursts open in light and sparks, and one slot-machine reel per upgrade lands
+  on the skill rank or upgrade it grants, 1, 2 or 3.
 - **Context window.** It holds 100k. Every skill rank costs context (see below), and the HUD shows
   a bar for it.
   - Above 80% full, **context rot** sets in: each shot has a 15% chance to fire in a random
@@ -136,14 +136,14 @@ Input: keyboard. Works with a coding agent: every day.
       four skill icons. Habit: Subagents. Three reviewers found Bash wasting its cooldown on dead
       enemies and tests that passed with their rule broken.
 - [x] 6. Share it: the game runs from `dist/` on GitHub Pages. Done when: the Pages URL loads the
-      game and the boot test passes in CI. Habit: Ship it. GitHub refused the first push because
-      older commits carried a private address, so set the noreply address before the first commit.
+      game and the boot test passes in CI. Habit: Ship it. Set the noreply address before the first
+      commit: GitHub refused the first push for a private address in older commits.
 - [x] 7. Drops: killed enemies now and then drop HOTFIX, GIT PULL or KILL -9, and a RELEASE chest
       that opens as PATCH, MINOR or MAJOR for 1, 2 or 3 upgrades in a row. Done when: a test drops
       each item on Hakui and sees HP rise, every token on the field collected, and every enemy on
       screen gone; and a test opens a chest of each rarity and counts 1, 2 and 3 picks. Habit: Plan
-      mode. The plan's chest opened the level-up panel; building toward the Vampire Survivors chest
-      showed its reels must decide the upgrades, a change named before it was made.
+      mode. The plan's chest opened the level-up panel; building it showed that its reels must
+      decide the upgrades, as in Vampire Survivors, and the change was named before it was made.
 - [ ] 8. Context window, part 1: every skill rank costs context, the HUD shows the context bar, and
       context rot above 80% makes 15% of shots go astray. Done when: a test fills context past 80%
       and measures a hallucination rate between 5% and 25% over 200 shots (seeded RNG).
@@ -167,9 +167,8 @@ Input: keyboard. Works with a coding agent: every day.
       context), `retry.md` (one revive per run), `caching.md` (+pickup radius), `review.md`
       (+5% damage). Done when: a test buys `context.md`, starts a run and sees the max context at
       120k.
-- [ ] 14. Code blocks: solid blocks of syntax-highlighted code (keywords, strings, calls in the
-      person's IntelliJ Darcula colours) stand on the floor, drawn raised above it with a shadow,
-      and stop Hakui and enemies. Done when: a test walks Hakui into a block and sees it stop at
+- [ ] 14. Code blocks: solid blocks of code, syntax-highlighted in the person's IntelliJ Darcula
+      colours, stand raised above the floor with a shadow and stop Hakui and enemies. Done when: a test walks Hakui into a block and sees it stop at
       the edge, and a screenshot shows blocks standing out from the floor.
 - [ ] 15. Artifacts: a build quest in a fenced area of the floor holds loose code blocks that Hakui
       shoves slowly by walking into them; slotted in the right order they compile and solve a
@@ -178,6 +177,6 @@ Input: keyboard. Works with a coding agent: every day.
       shoves the blocks into the right slots, sees the build pass and the artifact's bonus and
       drawback apply, and a wrong order does not compile.
 - [ ] 16. Elites: now and then a Java `Error` (such as `StackOverflowError`) walks in among the
-      exceptions, larger and far tougher, and drops the RELEASE chest when it dies; it is the only
-      source of chests. Done when: a test kills an elite and sees a RELEASE drop where it died, and
+      exceptions, larger and far tougher, and drops a RELEASE chest when it dies, the only source of
+      chests. Done when: a test kills an elite and sees a RELEASE drop where it died, and
       a test of 1000 normal kills sees none.
