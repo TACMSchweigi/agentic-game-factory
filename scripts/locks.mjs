@@ -1,4 +1,5 @@
 import { closeSync, mkdirSync, openSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
 /** @param {number} pid */
 function isDead(pid) {
@@ -32,7 +33,7 @@ function openLock(lock, retry) {
 /** @param {() => void | Promise<void>} action */
 export function withCheckLock(action, dir = "node_modules/.cache") {
   mkdirSync(dir, { recursive: true });
-  const lock = dir + "/game-factory.lock";
+  const lock = join(dir, "game-factory.lock");
   const handle = openLock(lock, true);
   const release = () => {
     closeSync(handle);
