@@ -5,6 +5,9 @@ import { ENEMIES, type EnemyKind } from "../domain/enemies";
 export const ENEMY_CAPACITY = 400;
 /** Contact and hit radius of an enemy, art px. */
 export const ENEMY_RADIUS = 6;
+// A push's speed falls off by e every this many ms: a push of v px/s carries an enemy walking at w px/s about
+// (v - w) * 0.15 px, since the enemy walks again once the push is slower than its walk.
+const KNOCK_DECAY_MS = 150;
 
 /**
  * Every enemy on the field: a pool of ENEMY_CAPACITY sprites made once, walked by index. A slot is live while
@@ -19,6 +22,8 @@ export class Enemies {
   readonly slot = new Int16Array(ENEMY_CAPACITY);
   count = 0;
   private readonly pace = new Float32Array(ENEMY_CAPACITY);
+  private readonly knockX = new Float32Array(ENEMY_CAPACITY);
+  private readonly knockY = new Float32Array(ENEMY_CAPACITY);
   private next = 0;
   private readonly onKill: (x: number, y: number, tokens: number) => void;
   private readonly onHit: (x: number, y: number, amount: number) => void;
@@ -48,6 +53,7 @@ export class Enemies {
       this.alive[i] = 1;
       this.kinds[i] = kind;
       this.hp[i] = ENEMIES[kind].hp;
+      this.knockX[i] = this.knockY[i] = 0;
       this.sprites[i].setPosition(x, y).setActive(true).setVisible(true);
       return i;
     }
@@ -62,9 +68,14 @@ export class Enemies {
       const sprite = this.sprites[i];
       const dx = tx - sprite.x;
       const dy = ty - sprite.y;
-      const step = (ENEMIES[this.kinds[i]].speed * this.pace[i] * ms) / 1000 / (Math.hypot(dx, dy) || 1);
-      sprite.x += dx * step;
-      sprite.y += dy * step;
+      const speed = ENEMIES[this.kinds[i]].speed * this.pace[i];
+      // A push faster than the enemy's own walk stops the walk, or the walk would cancel most of the push.
+      const pushed = this.knockX[i] || this.knockY[i] ? this.drift(i, ms) : 0;
+      if (pushed < speed) {
+        const step = (speed * ms) / 1000 / (Math.hypot(dx, dy) || 1);
+        sprite.x += dx * step;
+        sprite.y += dy * step;
+      }
       sprite.setFrame(Math.floor(now / 200 + i) % 2);
       this.points[this.count].x = sprite.x;
       this.points[this.count].y = sprite.y;
@@ -111,6 +122,40 @@ export class Enemies {
     sprite.setActive(false).setVisible(false);
     this.onKill(sprite.x, sprite.y, ENEMIES[this.kinds[i]].tokens);
     return true;
+  }
+
+  /**
+   * Pushes live enemy `i` straight away from x, y at `speed` px/s, unless a faster push is already under way: a weak
+   * hit never cancels a strong one.
+   */
+  knock(i: number, x: number, y: number, speed: number) {
+    if (!this.alive[i] || speed * speed <= this.knockX[i] ** 2 + this.knockY[i] ** 2) return;
+    const dx = this.sprites[i].x - x;
+    const dy = this.sprites[i].y - y;
+    const length = Math.hypot(dx, dy) || 1;
+    this.knockX[i] = (dx / length) * speed;
+    this.knockY[i] = (dy / length) * speed;
+  }
+
+  /** Pushes every live enemy within `radius` of cx, cy away from `from` at `speed` px/s. */
+  shove(cx: number, cy: number, radius: number, from: Point, speed: number) {
+    const r2 = radius * radius;
+    for (let i = 0; i < ENEMY_CAPACITY; i++)
+      if (this.alive[i] && (this.sprites[i].x - cx) ** 2 + (this.sprites[i].y - cy) ** 2 <= r2)
+        this.knock(i, from.x, from.y, speed);
+  }
+
+  /** Carries enemy `i` along its push for `ms`, which slows the push down; its speed left, px/s. */
+  private drift(i: number, ms: number) {
+    const sprite = this.sprites[i];
+    sprite.x += (this.knockX[i] * ms) / 1000;
+    sprite.y += (this.knockY[i] * ms) / 1000;
+    const decay = Math.exp(-ms / KNOCK_DECAY_MS);
+    this.knockX[i] *= decay;
+    this.knockY[i] *= decay;
+    const left = Math.hypot(this.knockX[i], this.knockY[i]);
+    if (left < 1) this.knockX[i] = this.knockY[i] = 0;
+    return left;
   }
 
   /** Removes every enemy farther than `range` from x, y, so a pool slot left behind comes back. */

@@ -5,6 +5,11 @@ import type { Run } from "../../domain/run";
 import { ENEMY_RADIUS, type Enemies } from "../enemies";
 
 const FADE_MS = 150;
+// A melee swipe that leaves enemies on Hakui reads as weak: it throws everything in its arc back about 24 px, out to
+// SHOVE px past the blade, so the crowd behind a kill flies back too (an NPE dies from any hit, so a push on the hit
+// enemy alone would never show).
+const KNOCK = 220;
+const SHOVE = 20;
 const TEXTURES = ["arc-1", "arc-2", "arc-3", "arc-4", "arc-5"];
 
 /** Edit: a swipe in the facing direction, hitting every enemy inside its arc. */
@@ -36,11 +41,14 @@ export class Edit {
     const arc = run.power("edit");
     for (let k = 0; k < enemies.count; k++) {
       const i = enemies.slot[k];
+      const point = enemies.points[k];
       if (
-        enemies.alive[i] &&
-        inSector(enemies.points[k], this.centre, this.facing, ARC_RADIUS + ENEMY_RADIUS, arc)
+        !enemies.alive[i] ||
+        !inSector(point, this.centre, this.facing, ARC_RADIUS + ENEMY_RADIUS + SHOVE, arc)
       )
-        this.hit(i);
+        continue;
+      if (inSector(point, this.centre, this.facing, ARC_RADIUS + ENEMY_RADIUS, arc)) this.hit(i);
+      enemies.knock(i, x, y, KNOCK);
     }
     this.age = 0;
     this.sprite

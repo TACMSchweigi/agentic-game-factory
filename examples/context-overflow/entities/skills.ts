@@ -9,7 +9,7 @@ import { Subagent } from "./skills/subagent";
 
 /**
  * Hakui's four skills. Each owned skill fires when its rate limit has run out and restarts it; Grep and Bash wait at 0
- * while nothing is in range, so they fire the moment something is. Subagent's drones keep their own timers.
+ * while nothing is in range, so they fire the moment something is. Subagent's rate limit times its burst.
  */
 export class Skills {
   /** Fraction of each skill's rate limit still to wait, 0..1; 0 for a skill not owned. */
@@ -24,12 +24,14 @@ export class Skills {
 
   constructor(scene: Phaser.Scene, enemies: Enemies, run: Run) {
     this.run = run;
-    const hit = (id: SkillId) => (i: number) => {
-      if (!enemies.alive[i]) return;
-      const amount = run.damage(id);
-      enemies.damage(i, amount);
-      run.dealt[id] += amount;
-    };
+    const hit =
+      (id: SkillId) =>
+      (i: number, scale = 1) => {
+        if (!enemies.alive[i]) return;
+        const amount = run.damage(id) * scale;
+        enemies.damage(i, amount);
+        run.dealt[id] += amount;
+      };
     this.grep = new Grep(scene, enemies, run, hit("grep"));
     this.edit = new Edit(scene, enemies, run, hit("edit"));
     this.bash = new Bash(scene, enemies, run, hit("bash"));

@@ -213,3 +213,49 @@ test("a hit on an exception shows its damage, and a hit on Hakui turns it red", 
     `window.game.player.tintMode === 1 && window.game.player.tintTopLeft === 0xe05555`,
   );
 });
+
+const away = (i: number | string) =>
+  `Math.hypot(${SCENE}.enemies.sprites[${i}].x - window.game.player.x, ${SCENE}.enemies.sprites[${i}].y - window.game.player.y)`;
+
+/** Keeps tokens on the floor, so a test's kills never open the level-up panel. */
+const noLevelUp = (page: Page) => page.evaluate(`${RUN}.collect = () => false`);
+
+test("Edit throws the exceptions just past its blade back, away from Hakui", async ({ page }) => {
+  await open(page);
+  await immortal(page);
+  // An NPE 44 px in front of Hakui: past the blade's 34 px reach, inside its shove. Edit, the only skill, swipes now.
+  const i = await page.evaluate<number>(`(() => { const i = ${SCENE}.enemies.spawn("npe",
+    window.game.player.x + 44, window.game.player.y); ${RUN}.ranks.grep = 0; ${RUN}.ranks.edit = 1; return i; })()`);
+  // Without a push it only walks closer.
+  await page.waitForFunction(`${away(i)} > 56`, undefined, { timeout: 5000 });
+});
+
+test("Subagent's spun-up drones kill an NPE in one hit and throw the ones beside it back", async ({
+  page,
+}) => {
+  await open(page);
+  await immortal(page);
+  await noLevelUp(page);
+  await page.evaluate(`${RUN}.ranks.grep = 0; ${RUN}.ranks.subagent = 1`);
+  // The burst holds at its peak from 600 to 2100 ms in.
+  await page.waitForFunction(`${SCENE}.skills.subagent.burst > 700`);
+  // NPEs at 40 px sit in the drones' reach, those at 50 px only in their shove.
+  await page.evaluate(`(() => { const e = ${SCENE}.enemies, damage = e.damage.bind(e);
+    window.hits = []; window.outer = [];
+    e.damage = (i, amount) => { window.hits.push(amount); return damage(i, amount); };
+    const { x, y } = window.game.player;
+    for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2;
+      e.spawn("npe", x + Math.cos(a) * 40, y + Math.sin(a) * 40);
+      window.outer.push(e.spawn("npe", x + Math.cos(a) * 50, y + Math.sin(a) * 50)); } })()`);
+  await page.waitForFunction(`window.hits.length >= 2`);
+  const hits = await page.evaluate<number[]>(`window.hits`);
+  // A rank 1 drone at its peak deals twice its 5: an NPE's 10 HP.
+  expect(Math.min(...hits)).toBeGreaterThanOrEqual(10);
+  await page.waitForFunction(
+    `window.outer.some((i) => ${SCENE}.enemies.alive[i] && ${away("i")} > 60)`,
+    undefined,
+    {
+      timeout: 5000,
+    },
+  );
+});

@@ -11,7 +11,7 @@ export type Skill = {
   name: string;
   /** What one rank does, on the level-up card. */
   text: string;
-  /** Rate limit between two shots, ms. */
+  /** Rate limit between two shots, ms; Subagent's is between two bursts. */
   cooldown: number;
   damage: readonly number[];
   /** Grep: pierce. Edit: arc in degrees. Bash: blast radius in px. Subagent: drones. */
@@ -28,7 +28,7 @@ export const SKILLS: Record<SkillId, Skill> = {
   },
   edit: {
     name: "EDIT",
-    text: "ARC SWIPE WHERE YOU MOVE",
+    text: "ARC SWIPE WHERE YOU MOVE, KNOCKS BACK",
     cooldown: 1300,
     damage: [14, 18, 22, 27, 33],
     power: [100, 130, 160, 200, 250],
@@ -42,8 +42,8 @@ export const SKILLS: Record<SkillId, Skill> = {
   },
   subagent: {
     name: "SUBAGENT",
-    text: "DRONES ORBIT YOU AND HIT ON CONTACT",
-    cooldown: 400,
+    text: "ORBITING DRONES SPIN UP AND KNOCK BACK",
+    cooldown: 2500,
     damage: [5, 6, 7, 8, 9],
     power: [1, 2, 3, 4, 5],
   },

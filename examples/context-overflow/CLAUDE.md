@@ -12,4 +12,7 @@
 - Art is all code: character grids and the 3x5 pixel font (`design/font.ts`) baked to textures in `design/art.ts`; HUD text is Press Start 2P made crisp.
 - Enemy sprites never flip: their glyph (`NPE`) would read mirrored.
 - Balance: Hakui 60 HP, 110 px/s; NPE 10 HP, 62 px/s, 6 contact damage; an idle Hakui crashes within 30 s.
+- Knockback is a velocity away from Hakui that decays by e every 150 ms; an enemy stops walking while the push is faster than its walk, and a weaker push never replaces a stronger one.
+- Pushes reach past the hit, since an NPE dies from any hit: Edit shoves its whole arc out to 20 px past the blade at 220 px/s; a spun-up drone shoves everything within 14 px of it at up to 240 px/s.
+- Subagent's rate limit (2.5 s) times a burst (`domain/spin.ts`): the drones spin up to 3x, hold, spin down, hitting harder (2x damage at peak) and more often as they spin; Higher tier shortens both the wait and the drones' 400 ms between hits.
 - Randomness is `Math.random` until quest 8 brings a seeded RNG.
