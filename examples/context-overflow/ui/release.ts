@@ -58,6 +58,8 @@ export class ReleasePanel {
   private readonly banner: Phaser.GameObjects.Text;
   private readonly hint: Phaser.GameObjects.Text;
   private readonly reels: Reel[] = [];
+  /** What each reel landed on, for the tooltip; undefined while it spins. */
+  private readonly ids: (ChoiceId | undefined)[] = [undefined, undefined, undefined];
   private readonly sparks: Sparks;
   private upgrades = 0;
   private t = 0;
@@ -123,6 +125,7 @@ export class ReleasePanel {
       reel.icon.setPosition(x + REEL / 2, REEL_Y + REEL / 2).setVisible(false);
       reel.label.setPosition(x + REEL / 2, REEL_Y + REEL + 10).setVisible(false);
       reel.landed = k >= release.upgrades;
+      this.ids[k] = undefined;
       reel.swapAt = 0;
     });
   }
@@ -178,7 +181,7 @@ export class ReleasePanel {
       reel.icon.setScale(3 + 2 * Math.max(0, 1 - (this.t - stop) / POP_MS));
       return;
     }
-    if (this.t >= stop) return this.land(reel);
+    if (this.t >= stop) return this.land(reel, k);
     if (this.t < reel.swapAt) return;
     const slow = Math.max(0, 1 - (stop - this.t) / SLOW_MS);
     reel.swapAt = this.t + SPIN_MS * (1 + 3 * slow);
@@ -186,8 +189,18 @@ export class ReleasePanel {
     reel.icon.setTexture(ICONS[reel.frame]);
   }
 
-  private land(reel: Reel) {
+  /** The reward of the landed reel whose plate covers x, y on the UI grid, if any. */
+  at(x: number, y: number) {
+    for (let k = 0; k < this.upgrades; k++) {
+      const { plate } = this.reels[k];
+      if (x >= plate.x && x < plate.x + REEL && y >= plate.y && y < plate.y + REEL) return this.ids[k];
+    }
+    return undefined;
+  }
+
+  private land(reel: Reel, k: number) {
     const id = this.grant();
+    this.ids[k] = id;
     reel.landed = true;
     reel.icon.setTexture(`icon-${id}`);
     reel.label.setText(isSkill(id) ? SKILLS[id].name : UPGRADES[id].name).setVisible(true);

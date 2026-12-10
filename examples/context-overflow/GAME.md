@@ -42,7 +42,7 @@ Input: keyboard. Works with a coding agent: every day.
 - **Hits read at a glance:** a hit enemy shows its damage as a number that floats up and fades, and
   a hurt Hakui flashes red while its invulnerability lasts.
 - **Drops:** killed enemies now and then drop HOTFIX (heals), GIT PULL (pulls in every token on
-  the field) or KILL -9 (kills every enemy on screen). A RELEASE chest opens as PATCH, MINOR or
+  the field) or KILL -9 (kills every enemy on screen). An elite drops a RELEASE chest, which opens as PATCH, MINOR or
   MAJOR: it shakes, bursts open in light and sparks, and one slot-machine reel per upgrade spins
   and lands on the skill rank or upgrade it grants, 1, 2 or 3 of them.
 - **Context window.** It holds 100k. Every skill rank costs context (see below), and the HUD shows
@@ -177,3 +177,7 @@ Input: keyboard. Works with a coding agent: every day.
       component, an HTML page, a diagram), each a strong bonus with a drawback. Done when: a test
       shoves the blocks into the right slots, sees the build pass and the artifact's bonus and
       drawback apply, and a wrong order does not compile.
+- [ ] 16. Elites: now and then a Java `Error` (such as `StackOverflowError`) walks in among the
+      exceptions, larger and far tougher, and drops the RELEASE chest when it dies; it is the only
+      source of chests. Done when: a test kills an elite and sees a RELEASE drop where it died, and
+      a test of 1000 normal kills sees none.

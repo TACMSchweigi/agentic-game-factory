@@ -80,3 +80,20 @@ test("a chest picked up on the fatal hit stays shut", async ({ page }) => {
   await page.waitForFunction(`window.game.state === "crashed"`);
   expect(await page.evaluate(`${SCENE}.release.shown`)).toBe(false);
 });
+
+test("hovering a chest's landed reel shows that reward's tooltip", async ({ page }) => {
+  await open(page);
+  await page.evaluate(DROP("release"));
+  await page.waitForFunction(`${SCENE}.release.done`, undefined, { timeout: 10_000 });
+  const [x, y, title] = await page.evaluate<[number, number, string]>(`(() => {
+    const p = ${SCENE}.release, id = p.ids[0], skills = ["grep", "edit", "bash", "subagent"];
+    const name = { grep: "GREP", edit: "EDIT", bash: "BASH", subagent: "SUBAGENT", inference: "FASTER INFERENCE",
+      retrieval: "LARGER RETRIEVAL", tier: "HIGHER TIER", uptime: "UPTIME" }[id];
+    return [p.reels[0].icon.x, p.reels[0].icon.y, skills.includes(id) ? name + "  RANK" : name];
+  })()`);
+  const box = (await page.locator("canvas").boundingBox())!;
+  await page.mouse.move(box.x + (x * box.width) / 960, box.y + (y * box.height) / 540);
+  await page.waitForFunction(
+    `${SCENE}.children.list.some((o) => o.visible && o.depth > 220 && o.text?.startsWith(${JSON.stringify(title)}))`,
+  );
+});

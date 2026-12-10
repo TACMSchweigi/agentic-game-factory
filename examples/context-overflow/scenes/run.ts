@@ -129,7 +129,10 @@ export class RunScene extends Phaser.Scene {
       // A crash keeps the fatal hit's red; a panel or the pause shows Hakui steady, not frozen mid-blink.
       if (this.state !== "crashed") this.hakui.showHurt(Infinity);
       const pointer = this.input.activePointer;
-      if (this.state === "paused") this.hud.hover(this.run, pointer.x / ZOOM, pointer.y / ZOOM);
+      const x = pointer.x / ZOOM;
+      const y = pointer.y / ZOOM;
+      if (this.state === "paused") this.hud.hover(this.run, x, y);
+      else if (this.state === "release") this.hud.hover(this.run, x, y, this.release.at(x, y));
       return;
     }
     const ms = Math.min(delta, MAX_FRAME_MS);
@@ -206,6 +209,7 @@ export class RunScene extends Phaser.Scene {
 
   private closeRelease() {
     this.release.hide();
+    this.hud.hideTooltip();
     if (this.run.pending > 0) this.offer();
     else this.state = "running";
   }

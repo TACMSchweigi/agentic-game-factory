@@ -5,7 +5,8 @@ export const DROP_CHANCE: Record<DropKind, number> = {
   hotfix: 1 / 150,
   pull: 1 / 400,
   kill: 1 / 600,
-  release: 1 / 300,
+  // Elites drop the RELEASE chest (quest 16); until they exist, a normal kill never does.
+  release: 0,
 };
 
 export const DROP_LABEL: Record<DropKind, string> = {

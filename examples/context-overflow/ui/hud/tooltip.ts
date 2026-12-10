@@ -6,13 +6,14 @@ import { skillValues, upgradeNow } from "../../domain/stats";
 import type { UiLayer } from "../layer";
 import { rect } from "./parts";
 
-const DEPTH = 160;
+// Above the RELEASE chest's panel (220), whose rewards it also explains.
+const DEPTH = 300;
 const W = 236;
 const PAD = 8;
 const LINE_H = 14;
 const BOTTOM = 440;
 
-/** The pause screen's tooltip: what a hovered skill or upgrade does now, above the HUD's bottom row. */
+/** The tooltip of the pause screen and of a chest's rewards: what a hovered skill or upgrade does now, above the HUD's bottom row. */
 export class Tooltip {
   private readonly plate: Phaser.GameObjects.Image;
   private readonly title: Phaser.GameObjects.Text;

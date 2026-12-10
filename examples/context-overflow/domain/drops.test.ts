@@ -5,8 +5,8 @@ describe("drops", () => {
   it("rolls each drop within its own chance and nothing above them all", () => {
     expect(rollDrop(() => 0)).toBe("hotfix");
     expect(rollDrop(() => DROP_CHANCE.hotfix + 0.0001)).toBe("pull");
-    expect(rollDrop(() => DROP_CHANCE.hotfix + DROP_CHANCE.pull + DROP_CHANCE.kill + 0.0001)).toBe("release");
-    expect(rollDrop(() => 0.5)).toBeUndefined();
+    expect(rollDrop(() => DROP_CHANCE.hotfix + DROP_CHANCE.pull + DROP_CHANCE.kill - 0.0001)).toBe("kill");
+    expect(rollDrop(() => DROP_CHANCE.hotfix + DROP_CHANCE.pull + DROP_CHANCE.kill + 0.0001)).toBeUndefined();
   });
 
   it("heals 20 to 40% of max HP", () => {

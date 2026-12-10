@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import type { Run } from "../domain/run";
-import type { SkillId } from "../domain/skills";
+import type { ChoiceId, SkillId } from "../domain/skills";
 import { SkillBar } from "./hud/skills";
 import { Tooltip } from "./hud/tooltip";
 import { TopBar } from "./hud/top";
@@ -30,9 +30,9 @@ export class Hud {
     this.upgrades.update(run);
   }
 
-  /** Shows the tooltip of whatever slot covers x, y on the UI grid, or hides it. */
-  hover(run: Run, x: number, y: number) {
-    const id = this.skills.at(x, y) ?? this.upgrades.at(x, y);
+  /** Shows the tooltip of `over`, else of whatever HUD slot covers x, y on the UI grid, or hides it. */
+  hover(run: Run, x: number, y: number, over?: ChoiceId) {
+    const id = over ?? this.skills.at(x, y) ?? this.upgrades.at(x, y);
     if (id) this.tooltip.show(run, id, x);
     else this.tooltip.hide();
   }
