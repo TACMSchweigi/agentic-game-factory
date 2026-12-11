@@ -1,4 +1,4 @@
-import { cooldownFactorAt, pickupAt, type Run, speedAt, UPTIME } from "./run";
+import { cooldownFactorAt, type Run, UPTIME } from "./run";
 import { type ChoiceId, isSkill, MAX_RANK, SKILLS, type SkillId, type UpgradeId } from "./skills";
 
 /** One line of a card or tooltip: a value before and after a pick; `now` is "-" where there is none yet. */
@@ -54,9 +54,9 @@ function upgradeChanges(run: Run, id: UpgradeId): Stat[] {
   const n = run.upgrades[id];
   switch (id) {
     case "inference":
-      return [{ label: "SPEED", now: px(speedAt(n)), next: px(speedAt(n + 1)) }];
+      return [{ label: "SPEED", now: px(run.speedWith(n)), next: px(run.speedWith(n + 1)) }];
     case "retrieval":
-      return [{ label: "PICKUP", now: px(pickupAt(n)), next: px(pickupAt(n + 1)) }];
+      return [{ label: "PICKUP", now: px(run.pickupWith(n)), next: px(run.pickupWith(n + 1)) }];
     case "tier":
       return [
         { label: "RATE LIMIT", now: percent(cooldownFactorAt(n)), next: percent(cooldownFactorAt(n + 1)) },

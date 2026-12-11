@@ -63,8 +63,14 @@ Input: keyboard. Works with a coding agent: every day.
 - **System.exit(0):** at 30:00 it comes in from off-screen, faster than any Hakui, through GC
   pauses and KILL -9, and ends the run on contact, as Death does in Vampire Survivors.
 - **Merged PRs:** a crash pays 1 per full minute survived, 1 per 500 kills and 10 more when
-  System.exit ended the run: about 7 for a 5-minute run, about 70 for a full one. Rule files
-  (quest 14) cost them, priced so all five take about 6 to 8 good runs.
+  System.exit ended the run: about 7 for a 5-minute run, about 70 for a full one.
+- **Rule files:** after a crash, Enter opens `.rules/`, where merged PRs buy permanent bonuses one
+  rank at a time, each rank dearer and none larger than the last: `performance.md` (+10/5/5% move
+  speed, 15/25/40 PRs), `caching.md` (+25/15/10% pickup radius, 15/25/40), `review.md` (+5/5/5%
+  damage, 20/35/55), `scope.md` (+10/5/5% area, 20/35/55), `critical.md` (5/5/5% crit chance, a
+  crit deals 2x and its number shows amber, 20/35/55), `context.md` (+20/10/10k context,
+  40/60/90) and `retry.md` (a revive per run at half HP with 2 s invulnerability, 40/80). Rank 1
+  of all seven costs 170, about 8 runs of 10 to 15 minutes; every rank 800, about 40.
 - **Skills** (ranks 1 to 5, rate limit and context cost per rank):
   - **Grep:** fires a piercing beam at the nearest enemy. Each rank adds pierce and damage.
     Context: 8k per rank.
@@ -102,7 +108,8 @@ Input: keyboard. Works with a coding agent: every day.
 - 1, 2, 3 (or arrow keys and Enter): pick a level-up or compaction option.
 - Enter or Space: skip a RELEASE chest's animation ahead, then close it.
 - Esc: pause.
-- R: new run after a crash.
+- R: new run after a crash. Enter on the crash screen opens the rules: Up/Down (or W/S) select,
+  Enter buys, Esc goes back.
 
 ## Art direction
 
@@ -204,11 +211,13 @@ Input: keyboard. Works with a coding agent: every day.
       Three questions turned "PRs from time and kills" into a 30-minute cap and rates checked
       against the spawn director's kill counts; the code review found a fast build
       outrunning System.exit, so it speeds up while it chases.
-- [ ] 14. Rule files: between runs, a rules screen lists `.rules/*.md` files to buy with merged PRs
-      for permanent bonuses. Start with five: `performance.md` (+move speed), `context.md` (+20k
-      context), `retry.md` (one revive per run), `caching.md` (+pickup radius), `review.md`
-      (+5% damage). Done when: a test buys `context.md`, starts a run and sees the max context at
-      120k.
+- [x] 14. Rule files: between runs, a rules screen lists `.rules/*.md` files to buy with merged PRs
+      for permanent bonuses, up to 3 ranks each: `performance.md`, `caching.md`, `review.md`,
+      `scope.md` (area), `critical.md` (crit), `context.md` and `retry.md`. Done when: a test
+      buys `context.md`, starts a run and sees the max context at 120k. Habit: Hooks. A hook ran the
+      domain tests after every edit to `domain/`: it caught a wrong expectation in a test (rot
+      starts at 96k in a 120k window) before any browser ran, and went red on every half-done
+      step of a change spread over several files.
 - [ ] 15. Code blocks: solid blocks of code, syntax-highlighted in the person's IntelliJ Darcula
       colours, stand raised above the floor with a shadow and stop Hakui and enemies. Done when: a test walks Hakui into a block and sees it stop at
       the edge, and a screenshot shows blocks standing out from the floor.

@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import { COLOR, HEIGHT, TEXT, TINT, WIDTH } from "../design/tokens";
 import type { CardContent } from "../domain/cards";
-import { onKey } from "../systems/keys";
+import { CONFIRM, onKey } from "../systems/keys";
 import { Card, CARD_H, CARD_W } from "./choices/card";
 import { rect } from "./hud/parts";
 import type { UiLayer } from "./layer";
@@ -19,7 +19,6 @@ const SLIDE_MS = 220;
 
 const PICK: Record<string, number> = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2 };
 const MOVE: Record<string, number> = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
-const CONFIRM = new Set(["Enter", "NumpadEnter", "Space"]);
 
 type Shown = Phaser.GameObjects.GameObject &
   Phaser.GameObjects.Components.Depth &

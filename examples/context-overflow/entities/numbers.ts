@@ -1,5 +1,6 @@
 import type Phaser from "phaser";
 import { DIGIT_W } from "../design/art";
+import { TINT } from "../design/tokens";
 
 const NUMBERS = 150;
 const DIGITS = 3;
@@ -24,8 +25,8 @@ export class DamageNumbers {
     this.age.fill(LIFE_MS);
   }
 
-  /** Shows `amount`, rounded, over x, y, reusing the oldest number when all are showing. */
-  show(x: number, y: number, amount: number) {
+  /** Shows `amount`, rounded, over x, y, amber for a crit, reusing the oldest number when all are showing. */
+  show(x: number, y: number, amount: number, crit: boolean) {
     const n = this.next;
     this.next = (n + 1) % NUMBERS;
     let value = Math.min(999, Math.max(1, Math.round(amount)));
@@ -40,7 +41,10 @@ export class DamageNumbers {
       const shown = d < width;
       image.setVisible(shown);
       if (!shown) continue;
-      image.setFrame(value % 10).setAlpha(1);
+      image
+        .setFrame(value % 10)
+        .setAlpha(1)
+        .setTint(crit ? TINT.spark : TINT.white);
       value = Math.floor(value / 10);
     }
     this.place(n, 0);

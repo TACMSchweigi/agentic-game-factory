@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { TINT, WIDTH } from "../../design/tokens";
-import { MAX_CONTEXT, type Run } from "../../domain/run";
+import type { Run } from "../../domain/run";
 import type { UiLayer } from "../layer";
 import { clock, label, rect } from "./parts";
 
@@ -80,9 +80,10 @@ export class TopBar {
     }
     if (run.context !== shown.context) {
       const context = (shown.context = run.context);
-      this.ctxFill.scaleX = (CTX_BAR.w * Math.min(context, MAX_CONTEXT)) / MAX_CONTEXT;
+      const max = run.maxContext;
+      this.ctxFill.scaleX = (CTX_BAR.w * Math.min(context, max)) / max;
       this.ctxFill.setTint(run.rotting ? TINT.spark : TINT.token);
-      this.ctx.setText(`${context}K/${MAX_CONTEXT}K`);
+      this.ctx.setText(`${context}K/${max}K`);
     }
     const second = Math.floor(run.seconds);
     if (second !== shown.second) {

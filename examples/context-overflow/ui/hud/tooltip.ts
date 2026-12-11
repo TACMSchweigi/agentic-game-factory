@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { COLOR, TEXT, TINT, WIDTH } from "../../design/tokens";
-import { MAX_CONTEXT, ROT_AT, ROT_CHANCE, type Run } from "../../domain/run";
+import { ROT_AT, ROT_CHANCE, type Run } from "../../domain/run";
 import { MAX_RANK, type SkillId, SKILLS, type UpgradeId, UPGRADES } from "../../domain/skills";
 import { skillValues, upgradeNow } from "../../domain/stats";
 import { SUMMARIES, SUMMARY_IDS, summaryPercent } from "../../domain/summaries";
@@ -61,7 +61,7 @@ export class Tooltip {
   context(run: Run, top: number) {
     if (this.id === "context") return;
     this.id = "context";
-    this.place(`CONTEXT  ${run.context}K/${MAX_CONTEXT}K`, contextLines(run), 4, () => top);
+    this.place(`CONTEXT  ${run.context}K/${run.maxContext}K`, contextLines(run), 4, () => top);
   }
 
   private place(title: string, lines: string[], left: number, top: (h: number) => number) {
@@ -103,11 +103,12 @@ function contextLines(run: Run): string[] {
   const taken = SUMMARY_IDS.filter((id) => run.summaries[id]).map((id) =>
     row(SUMMARIES[id].name, summaryPercent(id, run.summaries[id])),
   );
+  const max = run.maxContext;
   return [
     "EVERY SKILL RANK TAKES CONTEXT.",
-    `OVER ${MAX_CONTEXT * ROT_AT}K: CONTEXT ROT, ${ROT_CHANCE.from * 100}% OF SHOTS GO ASTRAY, ${ROT_CHANCE.full * 100}% AT ${MAX_CONTEXT}K.`,
+    `OVER ${max * ROT_AT}K: CONTEXT ROT, ${ROT_CHANCE.from * 100}% OF SHOTS GO ASTRAY, ${ROT_CHANCE.full * 100}% AT ${max}K.`,
     `NOW: ${Math.round(run.rotChance * 100)}%.`,
-    `PAST ${MAX_CONTEXT}K: /COMPACT HALVES A SKILL FOR A SUMMARY.`,
+    `PAST ${max}K: /COMPACT HALVES A SKILL FOR A SUMMARY.`,
     ...(taken.length ? ["", "SUMMARIES", ...taken] : []),
   ];
 }

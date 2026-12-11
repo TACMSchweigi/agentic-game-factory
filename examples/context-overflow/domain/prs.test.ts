@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { earnedPrs, parseSave } from "./prs";
+import { earnedPrs, freshSave, parseSave } from "./prs";
 
 describe("merged PRs", () => {
   it("pays 1 per full minute and 1 per 500 kills", () => {
@@ -15,7 +15,7 @@ describe("merged PRs", () => {
 
 describe("save", () => {
   it("reads a saved total", () => {
-    expect(parseSave('{"prs":42}')).toEqual({ prs: 42 });
+    expect(parseSave('{"prs":42}').prs).toBe(42);
   });
 
   it("starts fresh when nothing is saved or the save is corrupt", () => {
@@ -30,6 +30,6 @@ describe("save", () => {
       '{"prs":1.5}',
       '{"prs":"9"}',
     ])
-      expect(parseSave(text)).toEqual({ prs: 0 });
+      expect(parseSave(text)).toEqual(freshSave());
   });
 });

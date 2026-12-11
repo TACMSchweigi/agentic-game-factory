@@ -1,4 +1,5 @@
-import { parseSave, type Save } from "../domain/prs";
+import { freshSave, parseSave, type Save } from "../domain/prs";
+import { buy, type RuleId } from "../domain/rules";
 
 export const SAVE_KEY = "context-overflow-save";
 
@@ -7,18 +8,27 @@ export function loadSave(): Save {
   try {
     return parseSave(localStorage.getItem(SAVE_KEY));
   } catch {
-    return { prs: 0 };
+    return freshSave();
   }
 }
 
-/** Adds `prs` to the saved total; the new total, which lasts only until a reload where storage is blocked. */
-export function addPrs(prs: number) {
-  const save = loadSave();
-  save.prs += prs;
+function store(save: Save) {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(save));
   } catch {
-    // storage blocked: the total is shown, not kept
+    // storage blocked: the save lasts only until a reload
   }
-  return save.prs;
+  return save;
+}
+
+/** Adds `prs` to the saved total; the new save, which lasts only until a reload where storage is blocked. */
+export function addPrs(prs: number) {
+  const save = loadSave();
+  save.prs += prs;
+  return store(save);
+}
+
+/** Buys the next rank of rule file `id` with `save`'s PRs and stores it; `save`, unchanged when it could not. */
+export function buyRule(save: Save, id: RuleId) {
+  return buy(save, id) ? store(save) : save;
 }

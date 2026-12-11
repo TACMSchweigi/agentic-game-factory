@@ -2,7 +2,7 @@ import type Phaser from "phaser";
 import { COLOR, HEIGHT, TEXT, TINT, WIDTH } from "../design/tokens";
 import type { Release } from "../domain/drops";
 import { type ChoiceId, isSkill, SKILL_IDS, SKILLS, UPGRADE_IDS, UPGRADES } from "../domain/skills";
-import { onKey } from "../systems/keys";
+import { CONFIRM, onKey } from "../systems/keys";
 import { rect } from "./hud/parts";
 import type { UiLayer } from "./layer";
 import { Sparks } from "./release/sparks";
@@ -29,7 +29,6 @@ const REEL_GAP = 40;
 const REEL_Y = 130;
 const ICONS = [...SKILL_IDS, ...UPGRADE_IDS].map((id) => `icon-${id}`);
 const RARITY: Record<string, keyof typeof COLOR> = { PATCH: "up", MINOR: "token", MAJOR: "spark" };
-const CONFIRM = new Set(["Enter", "NumpadEnter", "Space"]);
 
 type Reel = {
   plate: Phaser.GameObjects.Image;

@@ -30,7 +30,7 @@ export class CrashPanel {
       rect(scene, layer, { x: 0, y: 0, w: WIDTH, h: HEIGHT, tint: TINT.outline, depth: DEPTH, alpha: 0.8 }),
       this.title,
       this.stats,
-      text(420, "R: NEW SESSION", 2, COLOR.hakui),
+      text(420, "ENTER: RULES  R: NEW SESSION", 2, COLOR.hakui),
     );
     for (const part of this.parts) part.setVisible(false);
   }

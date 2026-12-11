@@ -16,7 +16,7 @@ async function crash(page: Page, seconds: number, kills: number) {
   await page.evaluate(`(() => { const r = ${RUN}; r.ms = ${seconds * 1000}; r.kills = ${kills};
     r.invulnerableUntil = 0; r.hurt(r.hp); })()`);
   await page.waitForFunction(`window.game.state === "crashed"`);
-  return page.evaluate<number>(`${SCENE}.earned`);
+  return page.evaluate<number>(`${SCENE}.between.earned`);
 }
 
 test("quest 13: the merged PRs of two crashed runs add up after a reload", async ({ page }) => {
@@ -28,7 +28,7 @@ test("quest 13: the merged PRs of two crashed runs add up after a reload", async
   await page.reload();
   await page.waitForFunction(`${RUN} && window.game.state === "running"`);
   expect(await crash(page, 0, 0)).toBe(0);
-  expect(await page.evaluate<number>(`${SCENE}.total`)).toBe(5);
+  expect(await page.evaluate<number>(`${SCENE}.between.total`)).toBe(5);
 });
 
 test("quest 13: a corrupt save starts fresh without an error", async ({ page }) => {
@@ -38,8 +38,8 @@ test("quest 13: a corrupt save starts fresh without an error", async ({ page }) 
   await page.addInitScript(`localStorage.setItem("${SAVE_KEY}", "{not json")`);
   await open(page);
   await crash(page, 60, 0);
-  expect(await page.evaluate<number>(`${SCENE}.total`)).toBe(1);
-  expect(await page.evaluate(`JSON.parse(localStorage.getItem("${SAVE_KEY}"))`)).toEqual({ prs: 1 });
+  expect(await page.evaluate<number>(`${SCENE}.between.total`)).toBe(1);
+  expect(await page.evaluate(`JSON.parse(localStorage.getItem("${SAVE_KEY}")).prs`)).toBe(1);
   expect(errors).toEqual([]);
 });
 
@@ -54,7 +54,7 @@ test("quest 13: at 30:00 System.exit hunts Hakui down through a GC pause and pay
   // 30:00 starts a GC pause; a System.exit frozen by it would arrive about 1.5 s later.
   expect(await page.evaluate<number>(`${RUN}.seconds`)).toBeLessThan(1802.5);
   expect(await page.evaluate<boolean>(`${RUN}.exited`)).toBe(true);
-  expect(await page.evaluate<number>(`${SCENE}.earned`)).toBe(30 + 10);
+  expect(await page.evaluate<number>(`${SCENE}.between.earned`)).toBe(30 + 10);
 });
 
 test("quest 13: no build outruns System.exit", async ({ page }) => {

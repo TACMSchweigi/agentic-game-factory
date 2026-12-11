@@ -28,9 +28,10 @@ export class Skills {
       (id: SkillId) =>
       (i: number, scale = 1) => {
         if (!enemies.alive[i]) return;
-        const amount = run.damage(id) * scale;
+        const crit = run.crit();
+        const amount = run.damage(id) * scale * (crit ? 2 : 1);
         const dodged = enemies.dodge[i];
-        enemies.damage(i, amount);
+        enemies.damage(i, amount, crit);
         if (!dodged) run.dealt[id] += amount;
       };
     this.grep = new Grep(scene, enemies, run, hit("grep"));

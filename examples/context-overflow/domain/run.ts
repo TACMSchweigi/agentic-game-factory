@@ -9,11 +9,14 @@ import {
   type UpgradeId,
 } from "./skills";
 import { seeded } from "./random";
+import { NO_RULES, RULE_IDS, ruleBonus, type RuleId, type RuleRanks } from "./rules";
 import { SUMMARY_IDS, summaryBonus, type SummaryId } from "./summaries";
 
 // Hakui is fast and fragile: a swarm of NullPointerExceptions (6 damage each) crashes an idle Hakui within 30 s.
 export const START = { hp: 60, speed: 110, pickup: 40 } as const;
 export const INVULNERABLE_MS = 500;
+// retry.md: a crash that a revive catches leaves Hakui at this share of its max HP, invulnerable this long.
+export const REVIVE = { hp: 0.5, ms: 2000 } as const;
 // A CheckedException's hit throws Hakui back at `knock` art px/s (about 40 px) and stuns it a little longer than the
 // invulnerability, then not again for `immune` ms.
 export const STUN = { ms: 650, immune: 1500, knock: 270 } as const;
@@ -30,7 +33,7 @@ export const pickupAt = (n: number) => START.pickup * 1.4 ** n;
 export const cooldownFactorAt = (n: number) => 0.9 ** n;
 export const UPTIME = { maxHp: 20, heal: 30 } as const;
 
-// The context window in k tokens; above ROT_AT of it, each shot goes astray, from ROT_CHANCE.from just past it up to
+// The context window in k tokens before context.md; above ROT_AT of it, each shot goes astray, from ROT_CHANCE.from just past it up to
 // ROT_CHANCE.full at a full window.
 export const MAX_CONTEXT = 100;
 export const ROT_AT = 0.8;
@@ -61,12 +64,21 @@ export class Run {
   readonly compactable: SkillId[] = [];
   /** The summaries /compact offers, filled by offerSummaries(). */
   readonly summaryChoices: SummaryId[] = [];
-  /** Rolls for context rot and the summary offer; seed() makes them repeatable for a test. */
+  /** Rolls for context rot, crits and the summary offer; seed() makes them repeatable for a test. */
   random = seeded(Date.now());
   private invulnerableUntil = 0;
   private stunnedUntil = -Infinity;
   /** The overflowing skill pick that waits for /compact, which counts it as taken already. */
   held: SkillId | undefined;
+  /** Crashes retry.md still catches this run. */
+  revives: number;
+  /** What each rule file bought before this run adds, fixed for the run, so the getters that read it allocate nothing. */
+  private readonly bonus = { ...NO_RULES };
+
+  constructor(rules: Readonly<RuleRanks> = NO_RULES) {
+    for (const id of RULE_IDS) this.bonus[id] = ruleBonus(id, rules[id]);
+    this.revives = this.bonus.retry;
+  }
 
   get stunned() {
     return this.ms < this.stunnedUntil;
@@ -78,20 +90,47 @@ export class Run {
     return xpToNext(this.level);
   }
   get speed() {
-    return speedAt(this.upgrades.inference);
+    return this.speedWith(this.upgrades.inference);
   }
   get pickup() {
-    return pickupAt(this.upgrades.retrieval);
+    return this.pickupWith(this.upgrades.retrieval);
+  }
+  /** Move speed after `n` Faster inference picks and performance.md. */
+  speedWith(n: number) {
+    return speedAt(n) * (1 + this.rule("performance"));
+  }
+  /** Pickup radius after `n` Larger retrieval picks and caching.md. */
+  pickupWith(n: number) {
+    return pickupAt(n) * (1 + this.rule("caching"));
+  }
+  /** What the rule file `id` adds this run. */
+  rule(id: RuleId) {
+    return this.bonus[id];
+  }
+  get invulnerableLeft() {
+    return Math.max(0, this.invulnerableUntil - this.ms);
+  }
+  /** The chance a hit deals double damage: critical.md. */
+  get critChance() {
+    return this.bonus.critical;
+  }
+  /** True for a critical hit, critChance of the time; without critical.md no roll, so the seeded rolls stay as they were. */
+  crit() {
+    return this.critChance > 0 && this.random() < this.critChance;
+  }
+  /** The context window in k tokens, context.md included. */
+  get maxContext() {
+    return MAX_CONTEXT + this.rule("context");
   }
   get cooldownFactor() {
     return cooldownFactorAt(this.upgrades.tier) * (1 - summaryBonus("rate", this.summaries.rate));
   }
   get damageMultiplier() {
-    return 1 + summaryBonus("damage", this.summaries.damage);
+    return 1 + summaryBonus("damage", this.summaries.damage) + this.rule("review");
   }
   /** Scales Bash's radius, Edit's blade, the drones' orbit and Grep's beam width. */
   get area() {
-    return 1 + summaryBonus("area", this.summaries.area);
+    return 1 + summaryBonus("area", this.summaries.area) + this.rule("scope");
   }
 
   /** Context the skill ranks take, in k tokens. */
@@ -107,13 +146,13 @@ export class Run {
 
   /** Context rot: context is above ROT_AT of the window. */
   get rotting() {
-    return this.context > MAX_CONTEXT * ROT_AT;
+    return this.context > this.maxContext * ROT_AT;
   }
 
   /** The chance a shot goes astray now: 0 out of rot, then rising in a line from ROT_CHANCE.from to .full. */
   get rotChance() {
     if (!this.rotting) return 0;
-    const depth = (this.context - MAX_CONTEXT * ROT_AT) / (MAX_CONTEXT * (1 - ROT_AT));
+    const depth = (this.context - this.maxContext * ROT_AT) / (this.maxContext * (1 - ROT_AT));
     return ROT_CHANCE.from + (ROT_CHANCE.full - ROT_CHANCE.from) * Math.min(1, depth);
   }
 
@@ -153,11 +192,19 @@ export class Run {
     this.ms += ms;
   }
 
-  /** Contact damage, then a short invulnerability on the run clock. True when it landed. */
+  /**
+   * Contact damage, then a short invulnerability on the run clock; a crash a revive catches leaves REVIVE.hp of max HP
+   * and REVIVE.ms of invulnerability. True when it landed.
+   */
   hurt(amount: number) {
     if (this.crashed || this.ms < this.invulnerableUntil) return false;
     this.hp = Math.max(0, this.hp - amount);
     this.invulnerableUntil = this.ms + INVULNERABLE_MS;
+    if (this.hp === 0 && this.revives > 0) {
+      this.revives--;
+      this.hp = this.maxHp * REVIVE.hp;
+      this.invulnerableUntil = this.ms + REVIVE.ms;
+    }
     this.crashed = this.hp === 0;
     return true;
   }
@@ -203,7 +250,7 @@ export class Run {
 
   /** True when taking `id` would push context past the window: the pick needs /compact first. */
   overflows(id: ChoiceId) {
-    return isSkill(id) && this.context + SKILLS[id].context > MAX_CONTEXT;
+    return isSkill(id) && this.context + SKILLS[id].context > this.maxContext;
   }
 
   /** A skill's rank as /compact sees it: one more for the held pick. */

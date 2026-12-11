@@ -5,8 +5,7 @@ import { Director } from "../domain/director";
 import { type DropKind, hotfixHeal, rollRelease } from "../domain/drops";
 import { gcPaused } from "../domain/gc";
 import { ENEMIES, type EnemyKind, spawnKind } from "../domain/enemies";
-import { earnedPrs } from "../domain/prs";
-import { INVULNERABLE_MS, Run, STUN } from "../domain/run";
+import { Run, STUN } from "../domain/run";
 import { Bullets } from "../entities/bullets";
 import { Drops } from "../entities/drops";
 import { Enemies } from "../entities/enemies";
@@ -17,17 +16,17 @@ import { DamageNumbers } from "../entities/numbers";
 import { Skills } from "../entities/skills";
 import { Tokens } from "../entities/tokens";
 import { onKey } from "../systems/keys";
-import { addPrs } from "../systems/save";
+import { loadSave } from "../systems/save";
 import { sfx, toggleMute } from "../systems/sound";
-import { CrashPanel } from "../ui/crash";
 import { GcBanner } from "../ui/gc";
 import { Hud } from "../ui/hud";
 import { HurtFlash } from "../ui/hurt";
 import { UiLayer } from "../ui/layer";
 import { ReleasePanel } from "../ui/release";
+import { Between } from "./between";
 import { Picks } from "./picks";
 
-export type RunState = "running" | "levelup" | "compact" | "release" | "paused" | "crashed";
+export type RunState = "running" | "levelup" | "compact" | "release" | "paused" | "crashed" | "rules";
 
 // A frame longer than this, after a stall or a hidden tab, plays as this long, so nothing jumps through a swarm.
 const MAX_FRAME_MS = 50;
@@ -50,9 +49,7 @@ export class RunScene extends Phaser.Scene {
   tokens!: Tokens;
   drops!: Drops;
   release!: ReleasePanel;
-  /** Merged PRs this run earned at its crash, and the saved total. */
-  earned = 0;
-  total = 0;
+  between!: Between;
   private exit!: SystemExit;
   private skills!: Skills;
   private numbers!: DamageNumbers;
@@ -60,7 +57,6 @@ export class RunScene extends Phaser.Scene {
   private hurtFlash!: HurtFlash;
   private hud!: Hud;
   private picks!: Picks;
-  private crashPanel!: CrashPanel;
   private gcBanner!: GcBanner;
   private director!: Director;
   private readonly due = { singles: 0, swarm: 0 };
@@ -79,7 +75,7 @@ export class RunScene extends Phaser.Scene {
     bake(this);
     this.state = "running";
     [this.faceX, this.faceY] = [1, 0];
-    this.run = new Run();
+    this.run = new Run(loadSave().rules);
     this.director = new Director();
     const layer = new UiLayer(this);
     this.floor = new Floor(this);
@@ -94,7 +90,7 @@ export class RunScene extends Phaser.Scene {
         this.tokens.drop(x, y, tokens);
         this.drops.roll(x, y);
       },
-      (x, y, amount) => this.numbers.show(x, y, amount),
+      (x, y, amount, crit) => this.numbers.show(x, y, amount, crit),
       (x, y, shot) => this.bullets.fire(x, y, this.hakui.x, this.hakui.y, shot),
     );
     this.hakui = new Hakui(this);
@@ -103,7 +99,7 @@ export class RunScene extends Phaser.Scene {
     this.hurtFlash = new HurtFlash(this, layer);
     this.hud = new Hud(this, layer);
     this.picks = new Picks(this, layer, this.run, (state) => (this.state = state));
-    this.crashPanel = new CrashPanel(this, layer);
+    this.between = new Between(this, layer, (state) => (this.state = state));
     this.gcBanner = new GcBanner(this, layer);
     // After the level-up panel: an Enter that closes the chest and opens a level-up reaches the level-up's key
     // handler first, while it is still hidden, so it does not pick a card too.
@@ -133,9 +129,6 @@ export class RunScene extends Phaser.Scene {
     this.keys = this.input.keyboard!.addKeys("W,A,S,D,UP,DOWN,LEFT,RIGHT") as Keys;
     onKey(this, "keydown-ESC", () => this.togglePause());
     onKey(this, "keydown-M", toggleMute);
-    onKey(this, "keydown-R", () => {
-      if (this.state === "crashed") this.scene.restart();
-    });
   }
 
   update(time: number, delta: number) {
@@ -206,7 +199,7 @@ export class RunScene extends Phaser.Scene {
 
   private showHurt() {
     sfx.hurt();
-    this.hakui.hurt(this.run.ms, INVULNERABLE_MS);
+    this.hakui.hurt(this.run.ms, this.run.invulnerableLeft);
     this.hurtFlash.show();
   }
 
@@ -272,10 +265,7 @@ export class RunScene extends Phaser.Scene {
 
   private crash() {
     this.state = "crashed";
-    const { run } = this;
-    this.earned = earnedPrs(run.seconds, run.kills, run.exited);
-    this.total = addPrs(this.earned);
-    this.crashPanel.show(run, this.earned, this.total);
+    this.between.crash(this.run);
   }
 
   private togglePause() {

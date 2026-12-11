@@ -46,13 +46,13 @@ export class Enemies {
   private clock = 0;
   private next = 0;
   private readonly onKill: (x: number, y: number, tokens: number) => void;
-  private readonly onHit: (x: number, y: number, amount: number) => void;
+  private readonly onHit: (x: number, y: number, amount: number, crit: boolean) => void;
   private readonly onShoot: (x: number, y: number, shot: Shot) => void;
 
   constructor(
     scene: Phaser.Scene,
     onKill: (x: number, y: number, tokens: number) => void,
-    onHit: (x: number, y: number, amount: number) => void,
+    onHit: (x: number, y: number, amount: number, crit: boolean) => void,
     onShoot: (x: number, y: number, shot: Shot) => void,
   ) {
     this.onKill = onKill;
@@ -196,8 +196,8 @@ export class Enemies {
     return best;
   }
 
-  /** Deals `amount` to enemy `i` and reports the hit; true when it died, which frees its slot and reports the kill. */
-  damage(i: number, amount: number) {
+  /** Deals `amount` to enemy `i` and reports the hit, `crit` or not; true when it died, which frees its slot and reports the kill. */
+  damage(i: number, amount: number, crit = false) {
     if (!this.alive[i]) return false;
     const sprite = this.sprites[i];
     if (this.dodge[i]) {
@@ -215,7 +215,7 @@ export class Enemies {
     this.flash[i] = FLASH_MS;
     sprite.setTintMode(Phaser.TintModes.FILL);
     sfx.hit();
-    this.onHit(sprite.x, sprite.y, amount);
+    this.onHit(sprite.x, sprite.y, amount, crit);
     if (this.hp[i] > 0) return false;
     this.alive[i] = 0;
     sprite.setActive(false).setVisible(false);
