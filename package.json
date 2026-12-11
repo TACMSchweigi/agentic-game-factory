@@ -34,15 +34,15 @@
   },
   "dependencies": {
     "@fontsource/press-start-2p": "5.3.1",
-    "phaser": "4.2.1"
+    "phaser": "4.3.0"
   },
   "devDependencies": {
     "@fast-check/vitest": "0.6.2",
-    "@playwright/test": "1.65.2",
+    "@playwright/test": "1.66.0",
     "@puppeteer/browsers": "3.3.2",
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/vitest-runner": "10.1.1",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "@typescript/native": "npm:typescript@7.0.2",
     "@vitest/coverage-v8": "5.1.2",
     "dependency-cruiser": "18.9.1",
