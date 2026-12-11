@@ -85,7 +85,9 @@ Input: keyboard. Works with a coding agent: every day.
 - **Spawn director:** spawns enemies just off-screen around the player. Spawn rate and enemy mix
   ramp up with time survived.
 - **GC pause:** about every 90 s, "Stop-the-world" flashes on screen and every enemy freezes for
-  1.5 s while the player keeps moving.
+  1.5 s while the player and the skills keep going. The pause collects garbage: the tokens on the
+  field merge into fewer, bigger ones. Later in a run pauses come more often, and a longer full GC
+  heals every enemy.
 
 ## Controls
 
@@ -221,6 +223,21 @@ Input: keyboard. Works with a coding agent: every day.
 - [ ] 20. Late-game pressure: past minute 5 nothing scales today, so a run at 15:29 with Faster
       inference x7 (243 px/s, four times an NPE) outran every enemy. Enemy HP, speed and spawn
       density keep rising with time survived, Faster inference stops at a cap below the fastest
-      enemy, and after minute 10 a HYPER phase speeds up every enemy and the spawns. Done when: a
-      test sees enemy HP and speed at minute 15 above minute 5, a test sees move speed stop at its
-      cap, and an idle Hakui at minute 15 crashes within 10 s.
+      enemy, and after minute 10 a HYPER phase speeds up every enemy and the spawns. GC pauses come
+      more often with time survived, and from then on every few pauses is a longer full GC that
+      heals every enemy to full HP. Done when: a test sees enemy HP and speed at minute 15 above
+      minute 5, a test sees move speed stop at its cap, a test sees a wounded enemy at full HP
+      after a full GC, and an idle Hakui at minute 15 crashes within 10 s.
+- [ ] 21. GC collects garbage: each GC pause merges the tokens on the field into fewer, bigger
+      ones, each worth the XP of the tokens it took in. Done when: a test lays out many small
+      tokens, reaches a GC pause and sees fewer tokens on the field with the same total XP.
+- [ ] 22. Attack patterns that add up: from set minutes of a run (picked with quest 20's scaling),
+      an enemy kind gains further attacks beside its first. First: IndexOutOfBoundsException fires
+      three shots at once, one straight at Hakui, one aimed ahead along Hakui's direction of travel,
+      and one that flies to a point behind Hakui, turns homing about halfway there and homes for a
+      few seconds. Done when: a test past that minute sees each volley hold the three shots, the
+      second land where a moving Hakui was headed and the third turn towards Hakui after it starts
+      homing.
+- [ ] 23. Background music, synthesized in code like the sounds, looping during a run; M mutes it
+      with the sounds. Done when: a test sees the music start with the first key press and M
+      silence it.
