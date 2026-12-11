@@ -5,16 +5,19 @@ import { Director } from "../domain/director";
 import { type DropKind, hotfixHeal, rollRelease } from "../domain/drops";
 import { gcPaused } from "../domain/gc";
 import { ENEMIES, type EnemyKind, spawnKind } from "../domain/enemies";
+import { earnedPrs } from "../domain/prs";
 import { INVULNERABLE_MS, Run, STUN } from "../domain/run";
 import { Bullets } from "../entities/bullets";
 import { Drops } from "../entities/drops";
 import { Enemies } from "../entities/enemies";
+import { SystemExit } from "../entities/exit";
 import { Floor } from "../entities/floor";
 import { Hakui } from "../entities/hakui";
 import { DamageNumbers } from "../entities/numbers";
 import { Skills } from "../entities/skills";
 import { Tokens } from "../entities/tokens";
 import { onKey } from "../systems/keys";
+import { addPrs } from "../systems/save";
 import { sfx, toggleMute } from "../systems/sound";
 import { CrashPanel } from "../ui/crash";
 import { GcBanner } from "../ui/gc";
@@ -47,6 +50,10 @@ export class RunScene extends Phaser.Scene {
   tokens!: Tokens;
   drops!: Drops;
   release!: ReleasePanel;
+  /** Merged PRs this run earned at its crash, and the saved total. */
+  earned = 0;
+  total = 0;
+  private exit!: SystemExit;
   private skills!: Skills;
   private numbers!: DamageNumbers;
   bullets!: Bullets;
@@ -91,6 +98,7 @@ export class RunScene extends Phaser.Scene {
       (x, y, shot) => this.bullets.fire(x, y, this.hakui.x, this.hakui.y, shot),
     );
     this.hakui = new Hakui(this);
+    this.exit = new SystemExit(this);
     this.skills = new Skills(this, this.enemies, this.run);
     this.hurtFlash = new HurtFlash(this, layer);
     this.hud = new Hud(this, layer);
@@ -154,6 +162,11 @@ export class RunScene extends Phaser.Scene {
     this.spawnDue(ms);
     const world = this.gc(ms);
     enemies.update(world, hakui.x, hakui.y);
+    // System.exit runs on the run clock `ms`, not the enemies' `world`: a GC pause does not stop it.
+    if (this.exit.update(ms, run.seconds, hakui.x, hakui.y, HAKUI_RADIUS)) {
+      run.exit();
+      this.showHurt();
+    }
     this.skills.update(ms, hakui.x, hakui.y, this.faceX, this.faceY);
     const collected = this.tokens.update(ms, hakui.x, hakui.y, run.pickup);
     const item = this.drops.update(ms, time, hakui.x, hakui.y, run.pickup);
@@ -185,12 +198,16 @@ export class RunScene extends Phaser.Scene {
     const stats = hit < 0 ? undefined : ENEMIES[enemies.kinds[hit]];
     const damage = Math.max(shot, stats?.damage ?? 0);
     if (!damage || !run.hurt(damage)) return;
-    sfx.hurt();
-    hakui.hurt(run.ms, INVULNERABLE_MS);
-    this.hurtFlash.show();
+    this.showHurt();
     if (!stats?.stuns) return;
     hakui.knock(enemies.sprites[hit].x, enemies.sprites[hit].y, STUN.knock);
     run.stun();
+  }
+
+  private showHurt() {
+    sfx.hurt();
+    this.hakui.hurt(this.run.ms, INVULNERABLE_MS);
+    this.hurtFlash.show();
   }
 
   private walk(time: number, ms: number) {
@@ -255,7 +272,10 @@ export class RunScene extends Phaser.Scene {
 
   private crash() {
     this.state = "crashed";
-    this.crashPanel.show(this.run);
+    const { run } = this;
+    this.earned = earnedPrs(run.seconds, run.kills, run.exited);
+    this.total = addPrs(this.earned);
+    this.crashPanel.show(run, this.earned, this.total);
   }
 
   private togglePause() {

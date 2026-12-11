@@ -45,7 +45,8 @@ export function bake(scene: Phaser.Scene) {
   ]);
   frames(scene, "token", [grid(TOKEN)]);
   bakeFloor(scene);
-  for (const kind of Object.keys(ENEMY_LOOKS) as EnemyKind[]) bakeEnemy(scene, kind);
+  for (const kind of Object.keys(ENEMY_LOOKS) as EnemyKind[]) bakeEnemy(scene, kind, ENEMY_LOOKS[kind]);
+  bakeEnemy(scene, "exit", EXIT_LOOK);
   bakeEffects(scene);
   bakeIcons(scene);
   bakeDrops(scene);
@@ -57,8 +58,10 @@ function grid(rows: readonly string[]) {
   return sprite;
 }
 
+type Look = { w: number; h: number; glyph: string; body: string; ink: string };
+
 // Each exception's texture is keyed by its kind; w and h in art px.
-const ENEMY_LOOKS: Record<EnemyKind, { w: number; h: number; glyph: string; body: string; ink: string }> = {
+const ENEMY_LOOKS: Record<EnemyKind, Look> = {
   npe: { w: 16, h: 16, glyph: "NPE", body: COLOR.error, ink: COLOR.ide },
   runtime: { w: 12, h: 12, glyph: "RT", body: COLOR.error, ink: COLOR.ide },
   checked: { w: 20, h: 18, glyph: "!", body: COLOR.ember, ink: COLOR.text },
@@ -66,10 +69,13 @@ const ENEMY_LOOKS: Record<EnemyKind, { w: number; h: number; glyph: string; body
   ioob: { w: 20, h: 16, glyph: "IOB", body: COLOR.error, ink: COLOR.ide },
   classcast: { w: 20, h: 16, glyph: "(T)", body: COLOR.error, ink: COLOR.ide },
 };
+// System.exit(0), pale among the red exceptions: the one thing on the field that is not an exception.
+const EXIT_LOOK: Look = { w: 24, h: 20, glyph: "EXIT", body: COLOR.pale, ink: COLOR.outline };
 
-function bakeEnemy(scene: Phaser.Scene, kind: EnemyKind) {
-  const { w, h, glyph, body, ink } = ENEMY_LOOKS[kind];
-  const texture = canvas(scene, kind, w * 2, h);
+/** Bakes a 2-frame walking box with `look`'s glyph as texture `key`. */
+function bakeEnemy(scene: Phaser.Scene, key: string, look: Look) {
+  const { w, h, glyph, body, ink } = look;
+  const texture = canvas(scene, key, w * 2, h);
   if (!texture) return;
   const ctx = texture.getContext();
   for (let frame = 0; frame < 2; frame++) {

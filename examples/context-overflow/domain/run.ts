@@ -18,6 +18,8 @@ export const INVULNERABLE_MS = 500;
 // invulnerability, then not again for `immune` ms.
 export const STUN = { ms: 650, immune: 1500, knock: 270 } as const;
 export const CHOICES = 3;
+/** Run time in seconds at which System.exit(0) comes for Hakui. */
+export const EXIT_AT = 30 * 60;
 
 /** Tokens from one level to the next: 5 for the first level-up, growing a little faster than linearly. */
 export const xpToNext = (level: number) => Math.round(5 * level ** 1.3);
@@ -43,6 +45,8 @@ export class Run {
   kills = 0;
   ms = 0;
   crashed = false;
+  /** Whether System.exit(0) ended the run. */
+  exited = false;
   /** Level-ups earned and not yet chosen. */
   pending = 0;
   readonly ranks: Record<SkillId, number> = { grep: 1, edit: 0, bash: 0, subagent: 0 };
@@ -156,6 +160,12 @@ export class Run {
     this.invulnerableUntil = this.ms + INVULNERABLE_MS;
     this.crashed = this.hp === 0;
     return true;
+  }
+
+  /** System.exit(0) ends the run, whatever the HP or invulnerability. */
+  exit() {
+    this.hp = 0;
+    this.crashed = this.exited = true;
   }
 
   /** Stuns Hakui for STUN.ms, unless a stun ended less than STUN.immune ms ago; true when it took hold. */

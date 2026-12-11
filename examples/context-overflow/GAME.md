@@ -23,7 +23,8 @@ Input: keyboard. Works with a coding agent: every day.
 3. Tokens fill the XP bar. A level-up pauses the game: pick 1 of 3 skills or upgrades.
 4. Every skill rank takes up context. Near a full window, your skills start to hallucinate. When
    it overflows, you have to compact.
-5. Survive as long as you can. When your HP hits 0, the session crashes and you start a new run.
+5. Survive as long as you can, 30 minutes at most. When your HP hits 0, the session crashes, the
+   run pays merged PRs, and you start a new run.
 
 ## Mechanics (v1)
 
@@ -59,6 +60,11 @@ Input: keyboard. Works with a coding agent: every day.
     still overflows. Esc steps back a screen. RELEASE chests roll only picks that fit. On the
     pause screen, the context bar's tooltip explains context and lists the summaries taken.
 - **HP.** Enemies deal damage on contact, followed by a short invulnerability window.
+- **System.exit(0):** at 30:00 it comes in from off-screen, faster than any Hakui, through GC
+  pauses and KILL -9, and ends the run on contact, as Death does in Vampire Survivors.
+- **Merged PRs:** a crash pays 1 per full minute survived, 1 per 500 kills and 10 more when
+  System.exit ended the run: about 7 for a 5-minute run, about 70 for a full one. Rule files
+  (quest 14) cost them, priced so all five take about 6 to 8 good runs.
 - **Skills** (ranks 1 to 5, rate limit and context cost per rank):
   - **Grep:** fires a piercing beam at the nearest enemy. Each rank adds pierce and damage.
     Context: 8k per rank.
@@ -110,7 +116,8 @@ Input: keyboard. Works with a coding agent: every day.
   - Tokens in Java blue `#5382a1`.
   - HUD text `#bcbec4`.
 - **Sprites:** 16x16, with enemies up to 32x32. Everything is drawn in code as character grids
-  baked into textures at boot. Enemies show their glyphs (`NPE`, `RT`, `!`, `{F}`, `IOB`, `(T)`).
+  baked into textures at boot. Enemies show their glyphs (`NPE`, `RT`, `!`, `{F}`, `IOB`, `(T)`), System.exit a pale
+  `EXIT`.
 - **Sound:** synthesized in code, as in the example: pickup blip, hit tick, level-up chime,
   compaction whoosh.
 - **Rules:** no names, logos or art from reference games or from real AI products. Model names are
@@ -189,10 +196,14 @@ Input: keyboard. Works with a coding agent: every day.
       duration, and a screenshot shows the "Stop-the-world" banner. Habit: Git save points. The GC
       pause got its own commit before the flash and sounds, a point to return to if a sound step
       failed.
-- [ ] 13. Run summary and meta currency: a crash shows time survived, kills and "merged PRs"
+- [x] 13. Run summary and meta currency: a crash shows time survived, kills and "merged PRs"
       earned. The total is saved in `localStorage`, parsed in try/catch with a fresh start as the
-      fallback. Done when: a test crashes twice and sees the total add up after a reload, and a
-      corrupted save starts fresh without errors.
+      fallback. At 30:00, System.exit(0) ends the run. Done when: a test crashes twice and sees the
+      total add up after a reload, a corrupted save starts fresh without errors, and a test at
+      30:00 sees System.exit reach Hakui through a GC pause and pay 10 PRs more. Habit: Grill me.
+      Three questions turned "PRs from time and kills" into a 30-minute cap and rates checked
+      against the spawn director's kill counts; the code review found a fast build
+      outrunning System.exit, so it speeds up while it chases.
 - [ ] 14. Rule files: between runs, a rules screen lists `.rules/*.md` files to buy with merged PRs
       for permanent bonuses. Start with five: `performance.md` (+move speed), `context.md` (+20k
       context), `retry.md` (one revive per run), `caching.md` (+pickup radius), `review.md`
