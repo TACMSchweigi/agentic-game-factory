@@ -44,7 +44,8 @@ Input: keyboard. Works with a coding agent: every day.
 - **Hits read at a glance:** a hit enemy shows its damage as a number that floats up and fades, and
   a hurt Hakui flashes red while its invulnerability lasts.
 - **Drops:** killed enemies now and then drop HOTFIX (heals), GIT PULL (pulls in every token on
-  the field) or KILL -9 (kills every enemy on screen). An elite drops a RELEASE chest that opens as PATCH, MINOR
+  the field) or KILL -9 (kills every enemy on screen), each at most once per 60, 90 or 120 s, so
+  a late-game swarm does not flood the field with them. An elite drops a RELEASE chest that opens as PATCH, MINOR
   or MAJOR: it shakes, bursts open in light and sparks, and one slot-machine reel per upgrade lands
   on the skill rank or upgrade it grants, 1, 2 or 3.
 - **Context window.** It holds 100k. Every skill rank costs context (see below), and the HUD shows

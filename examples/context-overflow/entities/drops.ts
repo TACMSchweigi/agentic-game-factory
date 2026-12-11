@@ -1,5 +1,5 @@
 import type Phaser from "phaser";
-import { DROP_KINDS, type DropKind, rollDrop } from "../domain/drops";
+import { DROP_KINDS, type DropKind, neverDropped, rollDrop } from "../domain/drops";
 
 const CAPACITY = 16;
 // Inside the pickup radius a drop flies to Hakui like a token: it starts slow and speeds up, so it also catches a
@@ -20,6 +20,7 @@ export class Drops {
   private readonly baseY = new Float32Array(CAPACITY);
   private readonly pulled = new Uint8Array(CAPACITY);
   private readonly speed = new Float32Array(CAPACITY);
+  private readonly last = neverDropped();
 
   constructor(scene: Phaser.Scene) {
     for (let i = 0; i < CAPACITY; i++) {
@@ -28,9 +29,9 @@ export class Drops {
     }
   }
 
-  /** Rolls one kill's drop and leaves it at x, y. */
-  roll(x: number, y: number) {
-    const kind = rollDrop(Math.random);
+  /** Rolls the drop of one kill at run time `now` and leaves it at x, y. */
+  roll(x: number, y: number, now: number) {
+    const kind = rollDrop(Math.random, now, this.last);
     if (kind) this.drop(kind, x, y);
   }
 

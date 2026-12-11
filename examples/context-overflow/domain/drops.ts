@@ -16,12 +16,39 @@ export const DROP_LABEL: Record<DropKind, string> = {
   release: "RELEASE",
 };
 
-/** The drop one kill leaves, or undefined: one number from `random` against the chances in DROP_KINDS order. */
-export function rollDrop(random: () => number): DropKind | undefined {
+// Each kill rolls, so drops would grow with the kill rate: a kind drops at most once per this many ms of run time.
+export const DROP_COOLDOWN_MS: Record<DropKind, number> = {
+  hotfix: 60_000,
+  pull: 90_000,
+  kill: 120_000,
+  release: 0,
+};
+
+/** Run time each kind last dropped at, for rollDrop: none yet. */
+export const neverDropped = (): Record<DropKind, number> => ({
+  hotfix: -Infinity,
+  pull: -Infinity,
+  kill: -Infinity,
+  release: -Infinity,
+});
+
+/**
+ * The drop one kill at run time `now` leaves, or undefined: one number from `random` against the chances in
+ * DROP_KINDS order. A kind still in its cooldown since `last` drops nothing; a drop sets its time in `last`.
+ */
+export function rollDrop(
+  random: () => number,
+  now: number,
+  last: Record<DropKind, number>,
+): DropKind | undefined {
   let roll = random();
   for (let k = 0; k < DROP_KINDS.length; k++) {
     const kind = DROP_KINDS[k];
-    if (roll < DROP_CHANCE[kind]) return kind;
+    if (roll < DROP_CHANCE[kind]) {
+      if (now - last[kind] < DROP_COOLDOWN_MS[kind]) return undefined;
+      last[kind] = now;
+      return kind;
+    }
     roll -= DROP_CHANCE[kind];
   }
   return undefined;

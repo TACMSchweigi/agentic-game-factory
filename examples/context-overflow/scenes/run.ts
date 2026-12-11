@@ -88,7 +88,7 @@ export class RunScene extends Phaser.Scene {
       (x, y, tokens) => {
         this.run.kill();
         this.tokens.drop(x, y, tokens);
-        this.drops.roll(x, y);
+        this.drops.roll(x, y, this.run.ms);
       },
       (x, y, amount, crit) => this.numbers.show(x, y, amount, crit),
       (x, y, shot) => this.bullets.fire(x, y, this.hakui.x, this.hakui.y, shot),
