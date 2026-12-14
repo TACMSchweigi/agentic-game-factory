@@ -28,10 +28,14 @@ changed how it looks or plays.
 
 ## Reviewer prompt
 
-Fill in the angle brackets and hand over exactly this:
+Fill in the angle brackets, the situation without a word on how the game was made, and hand over
+exactly this:
 
-> You review a browser game you have never seen. Repository: `<path>`, the game: `/examples/<game-name>/`. Read `README.md`, build and
-> run the game the way it says, and play all of it in a headless browser, the way the `playtest`
+> You review a browser game you have never seen. <The situation: who plays it, how it reaches them
+> and what they expect, such as a short game a friend sends as a link.> Repository: `<path>`, the game:
+> `/examples/<game-name>/`. Read `README.md`, build and run the game the way it says. Leave
+> `GAME.md`, the game's `CLAUDE.md` and the Git history unread: they record how the game was made,
+> which its player never sees. Play all of it in a headless browser, the way the `playtest`
 > skill describes, its script with `--out=<scratch dir>/playtest --url=<your preview URL>` (`--viewport=WxH` sets the size; touch
 > and pixel ratio need your own script): title, the whole level, dying and respawning, game over, winning, restarting,
 > mute, every opt-in mode, and a phone in landscape and portrait by emulation (320 px, Playwright's "iPhone SE", and 375 px).
@@ -62,7 +66,7 @@ has that surface.
 
 - Look: every layer on one pixel grid; hero and enemies read against the background; light and depth; the climax is visible, not hidden behind the hero; a cut to video or another medium hands over without a seam (compare the video's last frame with the game's first title frame at native pixels, with a pixel-offset search or PSNR rather than an amplified difference image, which makes compression noise look like misalignment; a changed bottom line, falling snow and animated elements differ on purpose); text crisp at whole-number scales.
 - Feel: coyote time, jump buffer, variable jump height, corner correction [Celeste]; hits land with a short freeze, shake and particles [Feel]; the camera looks ahead.
-- Depth: difficulty rises through placement and enemy behaviour; more than one verb or something to master; a bot that only holds right and jumps does not win untouched; a reason to replay (score, rank, best time, secrets). Length is judged against the scope in `GAME.md`, if it exists.
+- Depth: difficulty rises through placement and enemy behaviour; more than one verb or something to master; a bot that only holds right and jumps does not win untouched; a reason to replay (score, rank, best time, secrets). Length is judged against what the situation says the player expects.
 - Performance: run `tests/perf.spec.ts` (its header says what it measures and why) and report its numbers with the renderer string, the machine load and that these are not phone numbers.
 - Mobile: touch targets at least 44 CSS px; nothing overlaps the controls on the smallest phone; a portrait layout; touch prompts say tap, not a key name.
 - Robustness: no console errors or warnings; mute and opt-in modes survive a reload; no state stuck after overlapping effects (a sprite left half transparent).

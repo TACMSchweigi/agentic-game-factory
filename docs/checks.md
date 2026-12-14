@@ -63,3 +63,10 @@ files to select what Stryker mutates.
 The optional studio has its own install and check.
 In `studio/`, `bun run check` builds the trailer inputs and checks the sample greeting and video
 compositions. You can build and share a game with the commands in the root folder.
+
+Trailer and greeting renders reuse Chrome for Testing `159.0.8154.59` if the executable for your
+platform is already in the Puppeteer cache (`PUPPETEER_CACHE_DIR`, or `~/.cache/puppeteer` by
+default). A nonempty `HYPERFRAMES_BROWSER_PATH` takes precedence; set it to the executable, not the
+folder. If the cached build is missing and you have not set a browser override, HyperFrames chooses
+the browser as before. It can reuse or download its managed Chrome Headless Shell `158.0.8127.88`
+(`150.0.7871.124` on macOS 12). The studio does not download Chrome 159 or remove the older shell.
