@@ -1,6 +1,6 @@
 import { type Axis, clearedAt, pushOut } from "./blocks";
 import type { Point } from "./cluster";
-import { compileError, looseLines, PUZZLES } from "./puzzles";
+import { buildError, looseLines, PUZZLES } from "./puzzles";
 
 /** The fence around a build site, art px. */
 export const SITE = { w: 740, h: 300 } as const;
@@ -11,15 +11,17 @@ export const CHAR = 6;
 export const METHOD = { indent: 14, top: 22, pitch: 26, pad: 8, h: 118 } as const;
 /** The site opens at a random run time between these, ms. */
 export const OPENS = { from: 120_000, to: 360_000 } as const;
-/** Hakui's pace while it shoves a line, as a share of its speed. */
-export const SHOVE = 0.4;
+/** The pad in the fence's top left corner: `ms` on it send every line home. */
+export const RESET = { x: 10, y: 10, w: 48, h: 24, ms: 2500 } as const;
+// Hakui's pace while it shoves a line, as a share of its speed.
+const SHOVE = 0.4;
 const SLOTS = 3;
 // A line stops this far inside the fence, so Hakui's body (14 px) still fits behind it and no line gets stuck.
 const MARGIN = 20;
-// A line this close to a free slot snaps into it; y is half the slots' pitch, so a line shoved in always hits one.
-const SNAP = { x: 8, y: METHOD.pitch / 2 } as const;
-// Where the loose lines lie, so that none blocks another's way to any slot: two on each side of the method, above and
-// below its slots, and one under the slots' column, which rises past the full slots to the first free one.
+// A line that touches the method this close to the slots' column, px, goes into the next free slot.
+const SNAP = 24;
+// Where the loose lines lie, so that none blocks another's way to the slots: two on each side of the method, above and
+// below its slots, and one under the slots' column.
 const SIDE_GAP = 20;
 const HOMES = [
   { side: -1, y: 50 },
@@ -28,13 +30,13 @@ const HOMES = [
   { side: 1, y: 230 },
   { side: 0, y: 238 },
 ] as const;
-// A failed build shows its error this long, then the lines take FLY_MS to fly back.
+// A failed build shows its error this long, then the lines take FLY_MS to fly home, as after a reset.
 const ERROR_MS = 1400;
 const FLY_MS = 350;
 
 /**
  * A loose line: which of the puzzle's looseLines it is, its top left corner, its slot, or -1, where it lay at first, and
- * where it lay when the build failed.
+ * where it flies home from.
  */
 export type Piece = {
   line: number;
@@ -59,10 +61,11 @@ export function methodOf(i: number) {
 
 /**
  * A fenced build site: a Java method with three empty slots, and its lines lying loose among decoys. Hakui shoves
- * three in; the right ones in the right order build, any others fail and fly back. Nothing is solid until it opens.
+ * three in, which fill the slots from the top; the right ones in the right order build, any others fail and fly home.
+ * Nothing is solid until it opens.
  */
 export class BuildSite {
-  state: "waiting" | "open" | "failed" | "built" = "waiting";
+  state: "waiting" | "open" | "failed" | "reset" | "built" = "waiting";
   x = 0;
   y = 0;
   error = "";
@@ -70,7 +73,9 @@ export class BuildSite {
   readonly puzzle: number;
   readonly slab: Readonly<ReturnType<typeof methodOf>>;
   readonly pieces: Piece[] = [];
-  private failedMs = 0;
+  // How long the lines have been flying home; below 0 an error still stands.
+  private flownMs = 0;
+  private stoodMs = 0;
 
   constructor(random: () => number) {
     this.openAt = OPENS.from + random() * (OPENS.to - OPENS.from);
@@ -113,8 +118,16 @@ export class BuildSite {
     return n;
   }
 
-  /** Lets a body of `radius` walk into the loose lines: each gives way by up to `step` px and holds it for the rest. */
-  shove(body: Point, radius: number, step: number) {
+  /** How far a reset has come, 0 to 1. */
+  get resetting() {
+    return Math.min(1, this.stoodMs / RESET.ms);
+  }
+
+  /**
+   * Lets a body of `radius` that has just walked dx, dy into the loose lines: each gives way at SHOVE times its pace
+   * and holds it for the rest. Walking diagonally, the body drags the line along its edge too.
+   */
+  shove(body: Point, radius: number, dx: number, dy: number) {
     if (this.state !== "open") return;
     for (const piece of this.pieces) {
       if (piece.slot >= 0) continue;
@@ -122,17 +135,31 @@ export class BuildSite {
       const axis = pushOut(body, radius, piece);
       if (!axis) continue;
       const into = axis === "x" ? x - body.x : y - body.y;
+      const step = Math.abs(axis === "x" ? dx : dy) * SHOVE;
       body[axis] += this.slide(piece, axis, Math.max(-step, Math.min(step, into)));
+      const along = axis === "x" ? dy : dx;
+      if (step && along) this.drag(body, piece, axis === "x" ? "y" : "x", along);
       this.snap(piece);
     }
     if (this.filled === SLOTS) this.compile();
   }
 
-  /** Runs a failed build: its error stands a while, then every line flies back to where it lay at first. */
+  /** Counts `ms` of Hakui standing at x, y toward a reset; true when that sends the lines home. */
+  stand(x: number, y: number, ms: number) {
+    const onPad =
+      Math.abs(x - this.x - RESET.x - RESET.w / 2) <= RESET.w / 2 &&
+      Math.abs(y - this.y - RESET.y - RESET.h / 2) <= RESET.h / 2;
+    this.stoodMs = onPad && this.state === "open" && this.moved ? this.stoodMs + ms : 0;
+    if (this.stoodMs < RESET.ms) return false;
+    this.flyHome("reset", 0);
+    return true;
+  }
+
+  /** Flies the lines home after a reset, or once a failed build's error has stood a while. */
   tick(ms: number) {
-    if (this.state !== "failed") return;
-    this.failedMs += ms;
-    const left = Math.max(0, 1 - Math.max(0, this.failedMs - ERROR_MS) / FLY_MS);
+    if (this.state !== "failed" && this.state !== "reset") return;
+    this.flownMs += ms;
+    const left = Math.max(0, 1 - Math.max(0, this.flownMs) / FLY_MS);
     for (const piece of this.pieces) {
       piece.x = piece.homeX + (piece.fromX - piece.homeX) * left;
       piece.y = piece.homeY + (piece.fromY - piece.homeY) * left;
@@ -140,6 +167,27 @@ export class BuildSite {
     if (left > 0) return;
     for (const piece of this.pieces) piece.slot = -1;
     this.state = "open";
+  }
+
+  private get moved() {
+    for (const piece of this.pieces) if (piece.x !== piece.homeX || piece.y !== piece.homeY) return true;
+    return false;
+  }
+
+  private flyHome(state: "failed" | "reset", flownMs: number) {
+    this.state = state;
+    this.flownMs = flownMs;
+    this.stoodMs = 0;
+    for (const piece of this.pieces) {
+      piece.fromX = piece.x;
+      piece.fromY = piece.y;
+    }
+  }
+
+  /** Drags `piece` along the edge that `body`, which walked `walked` px that way, leans on; a stuck one lets it slip. */
+  private drag(body: Point, piece: Piece, axis: Axis, walked: number) {
+    const by = this.slide(piece, axis, walked * SHOVE);
+    if (by) body[axis] += by - walked;
   }
 
   /** Moves `piece` `by` px along `axis` inside the fence, or not at all into another loose line; the px it moved. */
@@ -160,31 +208,20 @@ export class BuildSite {
   }
 
   private snap(piece: Piece) {
-    if (Math.abs(piece.x - this.slotX) > SNAP.x) return;
-    for (let slot = 0; slot < SLOTS; slot++) {
-      if (Math.abs(piece.y - this.slotY(slot)) > SNAP.y || this.taken(slot)) continue;
-      piece.slot = slot;
-      piece.x = this.slotX;
-      piece.y = this.slotY(slot);
-      return;
-    }
-  }
-
-  private taken(slot: number) {
-    for (const piece of this.pieces) if (piece.slot === slot) return true;
-    return false;
+    const next = this.filled;
+    if (next === SLOTS || Math.abs(piece.x - this.slotX) > SNAP) return;
+    const top = this.y + this.slab.y;
+    if (piece.y + PIECE_H <= top || piece.y >= top + METHOD.h) return;
+    piece.slot = next;
+    piece.x = this.slotX;
+    piece.y = this.slotY(next);
   }
 
   private compile() {
     const order: number[] = [];
-    for (const piece of this.pieces) {
-      if (piece.slot >= 0) order[piece.slot] = piece.line;
-      piece.fromX = piece.x;
-      piece.fromY = piece.y;
-    }
-    const error = compileError(order);
-    this.state = error ? "failed" : "built";
-    this.error = error ?? "";
-    this.failedMs = 0;
+    for (const piece of this.pieces) if (piece.slot >= 0) order[piece.slot] = piece.line;
+    this.error = buildError(PUZZLES[this.puzzle], order) ?? "";
+    if (this.error) this.flyHome("failed", -ERROR_MS);
+    else this.state = "built";
   }
 }

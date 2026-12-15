@@ -74,10 +74,12 @@ Input: keyboard. Works with a coding agent: every day.
   of all seven costs 170, about 8 runs of 10 to 15 minutes; every rank 800, about 40.
 - **Build site:** once per run, at a random time between minutes 2 and 6, a fenced site opens
   off-screen and an arrow points to it. It holds a Java method with 3 empty slots and 5 loose
-  lines: the 3 it needs and 2 decoys that make no sense in it. Hakui shoves a line by walking into
-  it, at 40% speed, and it snaps into a slot. With every slot full it compiles: the right lines in
-  the right order build, anything else shows javac's error and throws the lines back. The swarm
-  keeps coming.
+  lines: the 3 it needs and 2 decoys that look right but make it do the wrong thing. Hakui shoves a
+  line by walking into it, diagonally too, at 40% speed. The first line in takes slot 1, wherever it
+  comes from, the next one slot 2. With every slot full it compiles: the right lines in the right
+  order build, anything else shows javac's error or a failed test and throws the lines back. Standing
+  2.5 s on the RESET pad in the fence's corner sends them home without a build. The swarm keeps
+  coming.
 - **Artifacts:** a build offers one at random, for the rest of the run, take it or leave it: React
   component (rate limit -25%, move speed -15%), HTML page (area +40%, damage taken +50%) or Diagram
   (damage +40%, XP -25%). It shows as an icon in the bottom-right corner.

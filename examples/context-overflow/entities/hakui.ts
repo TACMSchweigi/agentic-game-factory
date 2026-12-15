@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { TINT } from "../design/tokens";
 import type { Blocks } from "../domain/blocks";
-import { type BuildSite, SHOVE } from "../domain/site";
+import type { BuildSite } from "../domain/site";
 import { KNOCK_DECAY_MS } from "./enemies";
 
 // The cursor above Hakui's head blinks like a terminal's: on, then off, this many ms each.
@@ -56,14 +56,14 @@ export class Hakui {
   move(dx: number, dy: number, step: number, now: number, delta: number) {
     const { sprite } = this;
     if (this.knockX || this.knockY) this.drift(delta);
+    const scale = dx && dy ? step * Math.SQRT1_2 : step;
     if (dx || dy) {
-      const scale = step / Math.hypot(dx, dy);
       sprite.x += dx * scale;
       sprite.y += dy * scale;
       if (dx) sprite.flipX = dx < 0;
       this.walkedMs += delta;
     } else this.walkedMs = 0;
-    this.site.shove(sprite, BODY, step * SHOVE);
+    this.site.shove(sprite, BODY, dx * scale, dy * scale);
     this.blocks.push(sprite, BODY);
     sprite.setFrame(Math.floor(now / BLINK_MS) % 2);
     sprite.setOrigin(0.5, Math.floor(this.walkedMs / STEP_MS) % 2 ? 0.5625 : 0.5);

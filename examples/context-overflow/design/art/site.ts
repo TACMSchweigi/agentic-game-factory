@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { looseLines, PUZZLES } from "../../domain/puzzles";
-import { CHAR, METHOD, methodOf, PIECE_H, SITE } from "../../domain/site";
+import { CHAR, METHOD, methodOf, PIECE_H, RESET, SITE } from "../../domain/site";
 import { drawMono } from "../mono";
 import { COLOR } from "../tokens";
 import { drawCode, EDGE, IDE, SIDE } from "./blocks";
@@ -11,7 +11,7 @@ const POST_EVERY = 24;
 const LIFT = 3;
 
 /**
- * Bakes the build site: its "fence", white so the state tints it, the "arrow" that points to it, and for puzzle i its
+ * Bakes the build site: its "fence" with the reset pad, white so the state tints it, the "arrow" that points to it, and for puzzle i its
  * method "method-i" with three empty slots and its loose lines "line-i-0", "line-i-1", ..., both at scale SHARP.
  */
 export function bakeSite(scene: Phaser.Scene) {
@@ -70,6 +70,8 @@ function bakeFence(scene: Phaser.Scene) {
       fill(COLOR.dim, inset, inset, 1, h - 2 * inset);
       fill(COLOR.dim, w - 1 - inset, inset, 1, h - 2 * inset);
     }
+    fill(COLOR.dim, RESET.x, RESET.y, RESET.w, RESET.h);
+    fill(COLOR.outline, RESET.x + 1, RESET.y + 1, RESET.w - 2, RESET.h - 2);
     for (let x = 0; x <= w - 8; x += (w - 8) / Math.round(w / POST_EVERY))
       for (const y of [0, h - 8]) fill(COLOR.white, Math.round(x) + 2, y, 4, 8);
     for (let y = 0; y <= h - 8; y += (h - 8) / Math.round(h / POST_EVERY))

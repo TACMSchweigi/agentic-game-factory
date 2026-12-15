@@ -30,17 +30,19 @@ async function shove(page: Page, [x, y]: [number, number], key: string, done: st
   await page.keyboard.up(key);
 }
 
-/**
- * The autopilot: shoves the lines so that slot i holds line order[i], the one below the slots last, as it rises past
- * the full ones straight into its own.
- */
+/** The autopilot: shoves the lines in by `order`, each level with the middle slot and then sideways. */
 async function build(page: Page, order: readonly number[]) {
-  for (const index of [0, 1, 2, 3, 4]) {
-    const { piece, w, y, slotX } = await page.evaluate<{ piece: Piece; w: number; y: number; slotX: number }>(
-      `(() => { const s = ${SITE}, piece = s.pieces[${index}], slot = ${JSON.stringify(order)}.indexOf(piece.line);
-        return { piece: { ...piece }, w: s.pieceW, y: slot < 0 ? NaN : s.slotY(slot), slotX: s.slotX }; })()`,
+  for (const line of order) {
+    const { index, piece, w, y, slotX } = await page.evaluate<{
+      index: number;
+      piece: Piece;
+      w: number;
+      y: number;
+      slotX: number;
+    }>(
+      `(() => { const s = ${SITE}, index = s.pieces.findIndex((p) => p.line === ${line});
+        return { index, piece: { ...s.pieces[index] }, w: s.pieceW, y: s.slotY(1), slotX: s.slotX }; })()`,
     );
-    if (Number.isNaN(y)) continue;
     const at = `${SITE}.pieces[${index}]`;
     const middle = piece.x + w / 2;
     if (y > piece.y)
@@ -107,11 +109,31 @@ test("quest 16: the right order builds, and the artifact's bonus and drawback ap
   await shot(page, testInfo.outputPath("quest16-tooltip.png"));
 });
 
-test("quest 16: a decoy does not compile, and the lines fly back", async ({ page }) => {
+test("quest 16: a line shoved diagonally goes into slot 1, and 2.5 s on the pad reset it", async ({
+  page,
+}, testInfo) => {
+  await openSite(page, "html");
+  const [first] = await page.evaluate<Piece[]>(`${SITE}.pieces.map((p) => ({ ...p }))`);
+  const at = `${SITE}.pieces[0]`;
+  await page.evaluate(`${HAKUI}.setPosition(${first.x - BODY - 2}, ${first.y + LINE_H / 2 - 4})`);
+  await page.keyboard.down("KeyD");
+  await page.keyboard.down("KeyS");
+  await page.waitForFunction(`${at}.x > ${first.x + 30} && ${at}.y > ${first.y + 30}`);
+  await page.keyboard.up("KeyS");
+  await page.waitForFunction(`${at}.slot === 0 && ${at}.y === ${SITE}.slotY(0)`);
+  await page.keyboard.up("KeyD");
+  await page.evaluate(`${HAKUI}.setPosition(${SITE}.x + 34, ${SITE}.y + 22)`);
+  await page.waitForFunction(`${SITE}.resetting > 0.5`);
+  await shot(page, testInfo.outputPath("quest16-reset.png"));
+  await page.waitForFunction(`${SITE}.filled === 0 && ${SITE}.state === "open"`);
+  expect(await page.evaluate(`[${at}.x, ${at}.y]`)).toEqual([first.x, first.y]);
+});
+
+test("quest 16: a decoy that compiles fails the test, and the lines fly back", async ({ page }) => {
   test.setTimeout(90_000);
   await openSite(page, "html");
-  await build(page, [0, 1, 4]);
-  expect(await page.evaluate(`${SITE}.error`)).toBe("CANNOT FIND SYMBOL");
+  await build(page, [0, 3, 2]);
+  expect(await page.evaluate(`${SITE}.error`)).toBe("TEST FAILED: WRONG RESULT");
   await page.waitForFunction(`${SITE}.state === "open"`);
   expect(await page.evaluate(`${SITE}.filled`)).toBe(0);
 });

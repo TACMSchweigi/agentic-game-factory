@@ -69,9 +69,10 @@ export class Builds {
       this.open(x, y);
     }
     const before = site.state;
+    if (site.stand(x, y, ms)) sfx.compact();
     site.tick(ms);
     this.sound(before);
-    this.view.update();
+    this.view.update(ms);
     if (site.state === "built") {
       this.pointer.hide();
       this.cheer -= ms;
