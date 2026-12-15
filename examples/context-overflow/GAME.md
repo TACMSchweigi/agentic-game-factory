@@ -73,10 +73,10 @@ Input: keyboard. Works with a coding agent: every day.
   40/60/90) and `retry.md` (a revive per run at half HP with 2 s invulnerability, 40/80). Rank 1
   of all seven costs 170, about 8 runs of 10 to 15 minutes; every rank 800, about 40.
 - **Build site:** once per run, at a random time between minutes 2 and 6, a fenced site opens
-  off-screen and an arrow points to it. In it stand a Java method with 3 empty slots and its 3 lines
-  lying loose. Hakui shoves a line by walking into it, at 40% speed, and it snaps into a slot. With
-  every slot full it compiles: the right order builds, a wrong one shows javac's error and throws
-  the lines back. The swarm keeps coming.
+  off-screen and an arrow points to it. It holds a Java method with 3 empty slots and its 3 loose
+  lines. Hakui shoves a line by walking into it, at 40% speed, and it snaps into a slot. With every
+  slot full it compiles: the right order builds, a wrong one shows javac's error and throws the
+  lines back. The swarm keeps coming.
 - **Artifacts:** a build offers one at random, for the rest of the run, take it or leave it: React
   component (rate limit -25%, move speed -15%), HTML page (area +40%, damage taken +50%) or Diagram
   (damage +40%, XP -25%). It shows as an icon in the bottom-right corner.
@@ -237,9 +237,9 @@ Input: keyboard. Works with a coding agent: every day.
       small problem, and the build unlocks an artifact named like a Claude artifact (a React
       component, an HTML page, a diagram), each a strong bonus with a drawback. Done when: a test
       shoves the blocks into the right slots, sees the build pass and the artifact's bonus and
-      drawback apply, and a wrong order does not compile. Habit: Test first. The rules' tests drove
-      the shoving for every order of every puzzle before anything was drawn, so the browser tests
-      had only the wiring left to prove.
+      drawback apply, and a wrong order does not compile. Habit: Test first. The rules' tests shoved
+      every order of every puzzle before anything was drawn; the browser tests prove only the
+      wiring.
 - [ ] 17. The wild build site: at a random time between minutes 10 and 16 a second site opens, an
       unfinished algorithm (such as a binary search or a bubble sort) with 4 to 7 parts missing. Its
       build offers the owned artifact upgraded to its wild values (React component: rate limit -40%,
