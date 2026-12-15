@@ -1,5 +1,5 @@
 import type Phaser from "phaser";
-import { TILE } from "../design/art";
+import { SHARP, TILE } from "../design/art";
 import { HEIGHT, WIDTH } from "../design/tokens";
 import type { Blocks } from "../domain/blocks";
 import { BlockSprites } from "./blocks";
@@ -16,6 +16,7 @@ export class Floor {
     this.blocks = new BlockSprites(scene, blocks);
     this.sprite = scene.add
       .tileSprite(0, 0, WIDTH + TILE.width, HEIGHT + TILE.height, "floor")
+      .setTileScale(SHARP)
       .setOrigin(0)
       .setDepth(-10);
   }

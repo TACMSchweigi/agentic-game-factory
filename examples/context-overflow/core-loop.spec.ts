@@ -76,13 +76,17 @@ test("quest 1: D moves Hakui right across the tiled floor", async ({ page }, tes
   expect(await page.evaluate<number>(`${SCENE}.cameras.main.midPoint.x`)).toBeCloseTo(x, -1);
   await page.locator("canvas").screenshot({ path: testInfo.outputPath("quest1-floor.png") });
   await shoot(page);
-  // The floor's code glyphs (#2b2d30) show wherever Hakui stands: about 1% of the screen, sparse on purpose; no floor
-  // measured 0.009%.
+  // The floor's code shows wherever Hakui stands, sparse on purpose: its pixels lie on the ramp from the background
+  // #1e1f22 to the glyphs' #42454b, as the letters have soft edges. Measured 0.66-0.8%, and 0.12% with the floor hidden.
   const glyphs = await page.evaluate(() => {
     const pixels = window.shot.data;
     let count = 0;
-    for (let i = 0; i < pixels.length; i += 4)
-      if (pixels[i] === 0x2b && pixels[i + 1] === 0x2d && pixels[i + 2] === 0x30) count++;
+    for (let i = 0; i < pixels.length; i += 4) {
+      const ink = (pixels[i] - 0x1e) / 0x24;
+      const green = Math.abs(pixels[i + 1] - 0x1f - ink * 0x26);
+      const blue = Math.abs(pixels[i + 2] - 0x22 - ink * 0x29);
+      if (ink > 0.3 && ink <= 1 && green <= 1 && blue <= 1) count++;
+    }
     return count / (pixels.length / 4);
   });
   expect(glyphs).toBeGreaterThan(0.004);

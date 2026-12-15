@@ -5,14 +5,14 @@ import { BuildSite, OPENS, type Piece, PIECE_H, SITE } from "./site";
 
 const RADIUS = 7;
 const STEP = 1;
-const ORDERS = [
-  [0, 1, 2],
-  [0, 2, 1],
-  [1, 0, 2],
-  [1, 2, 0],
-  [2, 0, 1],
-  [2, 1, 0],
-];
+const RIGHT = "0,1,2";
+const LOOSE = [0, 1, 2, 3, 4];
+// Every wrong way to fill the three slots from the three lines and two decoys.
+const WRONG = LOOSE.flatMap((a) => LOOSE.flatMap((b) => LOOSE.map((c) => [a, b, c]))).filter(
+  (order) => new Set(order).size === 3 && order.join() !== RIGHT,
+);
+// One roll per puzzle, which also lays the lines out in another order each.
+const ROLLS = PUZZLES.map((_, i) => (i + 0.5) / PUZZLES.length);
 
 function opened(roll = 0) {
   const site = new BuildSite(() => roll);
@@ -30,25 +30,35 @@ function walk(site: BuildSite, body: { x: number; y: number }, [dx, dy]: number[
   return done();
 }
 
-/** Shoves `piece` level with slot `slot`, then right until it snaps in. */
+/** Shoves `piece` into `slot`: the one below the slots straight up, any other level with the slot, then sideways. */
 function deliver(site: BuildSite, piece: Piece, slot: number) {
   const target = site.slotY(slot);
+  const below = piece.x === site.slotX;
   const down = piece.y < target ? 1 : -1;
-  const above = {
+  const behind = {
     x: piece.x + site.pieceW / 2,
     y: piece.y + PIECE_H / 2 - down * (PIECE_H / 2 + RADIUS + 1),
   };
-  expect(walk(site, above, [0, down], () => Math.abs(piece.y - target) < 2)).toBe(true);
-  const left = { x: piece.x - RADIUS - 1, y: piece.y + PIECE_H / 2 };
-  expect(walk(site, left, [1, 0], () => piece.slot === slot)).toBe(true);
+  const there = () => (below ? piece.slot === slot : Math.abs(piece.y - target) < 2);
+  expect(walk(site, behind, [0, down], there)).toBe(true);
+  if (below) return;
+  const right = piece.x < site.slotX ? 1 : -1;
+  const beside = {
+    x: piece.x + site.pieceW / 2 - right * (site.pieceW / 2 + RADIUS + 1),
+    y: piece.y + PIECE_H / 2,
+  };
+  expect(walk(site, beside, [right, 0], () => piece.slot === slot)).toBe(true);
 }
 
-/** Delivers the lines so that slot i holds line order[i], the middle one first: it blocks the others' way. */
+/** Delivers the lines so that slot i holds line order[i], the one below the slots last: it rises past full ones. */
 function build(site: BuildSite, order: readonly number[]) {
-  const pieces = [...site.pieces].sort(
-    (a, b) => Math.abs(a.y - site.slotY(1)) - Math.abs(b.y - site.slotY(1)),
-  );
+  const pieces = site.pieces.filter((piece) => order.includes(piece.line));
+  pieces.sort((a, b) => Number(a.x === site.slotX) - Number(b.x === site.slotX));
   for (const piece of pieces) deliver(site, piece, order.indexOf(piece.line));
+}
+
+function wait(site: BuildSite, ms: number) {
+  for (let t = 0; t < ms; t += 16) site.tick(16);
 }
 
 describe("when and where a site opens", () => {
@@ -66,6 +76,23 @@ describe("when and where a site opens", () => {
       for (let x = site.x - 40; x <= site.x + SITE.w + 40; x += CELL.w / 8)
         for (let y = site.y - 40; y <= site.y + SITE.h + 40; y += CELL.h / 8)
           expect(blocks.covers(x, y)).toBe(false);
+    }
+  });
+
+  it("leaves Hakui room around every loose line", () => {
+    for (const roll of ROLLS) {
+      const site = opened(roll);
+      const { pieces } = site;
+      for (const a of pieces) {
+        expect(a.x - site.x).toBeGreaterThan(2 * RADIUS);
+        expect(site.x + SITE.w - a.x - a.w).toBeGreaterThan(2 * RADIUS);
+        expect(a.y - site.y).toBeGreaterThan(2 * RADIUS);
+        expect(site.y + SITE.h - a.y - a.h).toBeGreaterThan(2 * RADIUS);
+        const apart = pieces
+          .filter((b) => b !== a)
+          .map((b) => Math.max(b.x - a.x - a.w, a.x - b.x - b.w, b.y - a.y - a.h, a.y - b.y - b.h));
+        expect(Math.min(...apart)).toBeGreaterThan(2 * RADIUS);
+      }
     }
   });
 });
@@ -95,6 +122,7 @@ describe("shoving", () => {
   it("stops a line short of the fence, so Hakui still fits behind it", () => {
     for (const [dx, dy] of [
       [-1, 0],
+      [1, 0],
       [0, -1],
       [0, 1],
     ]) {
@@ -106,6 +134,7 @@ describe("shoving", () => {
         };
         walk(site, body, [dx, dy], () => false);
         expect(piece.x - site.x).toBeGreaterThanOrEqual(2 * RADIUS);
+        expect(site.x + SITE.w - piece.x - piece.w).toBeGreaterThanOrEqual(2 * RADIUS);
         expect(piece.y - site.y).toBeGreaterThanOrEqual(2 * RADIUS);
         expect(site.y + SITE.h - piece.y - PIECE_H).toBeGreaterThanOrEqual(2 * RADIUS);
       }
@@ -114,35 +143,32 @@ describe("shoving", () => {
 
   it("never shoves one line into another", () => {
     const site = opened();
-    const [top, middle] = [...site.pieces].sort((a, b) => a.y - b.y);
-    const body = { x: Math.max(top.x, middle.x) + 20, y: top.y - RADIUS };
-    walk(site, body, [0, 1], () => false);
-    expect(top.y + PIECE_H).toBeLessThanOrEqual(middle.y);
-    expect(middle.y - top.y - PIECE_H).toBeLessThan(2);
+    const [top, bottom] = site.pieces;
+    expect(top.x).toBe(bottom.x);
+    walk(site, { x: top.x + 20, y: top.y - RADIUS }, [0, 1], () => false);
+    expect(top.y + PIECE_H).toBeLessThanOrEqual(bottom.y);
+    expect(bottom.y - top.y - PIECE_H).toBeLessThan(2);
   });
 });
 
 describe("compiling", () => {
-  // One roll per puzzle, which also lays the lines out in another order each.
-  const rolls = PUZZLES.map((_, i) => (i + 0.5) / PUZZLES.length);
-
   it("builds in the right order, for every puzzle", () => {
-    for (const roll of rolls) {
+    for (const roll of ROLLS) {
       const site = opened(roll);
       build(site, [0, 1, 2]);
       expect(site.state).toBe("built");
     }
   });
 
-  it("builds in no other order, names javac's error and puts the lines back", () => {
-    for (const roll of rolls)
-      for (const order of ORDERS.slice(1)) {
+  it("builds in no other order and with no decoy, names javac's error and puts the lines back", () => {
+    for (const roll of ROLLS)
+      for (const order of WRONG) {
         const site = opened(roll);
         const before = site.pieces.map(({ x, y }) => ({ x, y }));
         build(site, order);
         expect(site.state).toBe("failed");
-        expect(site.error).toBe(order[0] === 0 ? "UNREACHABLE STATEMENT" : "CANNOT FIND SYMBOL");
-        for (let ms = 0; ms < 3000; ms += 16) site.tick(16);
+        expect(site.error).toBe(order.join() === "0,2,1" ? "UNREACHABLE STATEMENT" : "CANNOT FIND SYMBOL");
+        wait(site, 3000);
         expect(site.state).toBe("open");
         expect(site.pieces.map(({ x, y }) => ({ x, y }))).toEqual(before);
         build(site, [0, 1, 2]);
@@ -150,10 +176,33 @@ describe("compiling", () => {
       }
   });
 
+  it("puts a line that never reached a slot back too, so none lands on it", () => {
+    const site = opened();
+    const spare = site.pieces.find((piece) => piece.line > 2 && piece.x !== site.slotX)!;
+    const home = { x: spare.x, y: spare.y };
+    const away = home.y > site.slotY(1) ? 1 : -1;
+    const body = { x: spare.x + site.pieceW / 2, y: spare.y + PIECE_H / 2 - away * (PIECE_H / 2 + RADIUS) };
+    walk(site, body, [0, away], () => Math.abs(spare.y - home.y) > 8);
+    expect(spare.y).not.toBe(home.y);
+    build(site, [1, 0, 2]);
+    expect(site.state).toBe("failed");
+    wait(site, 3000);
+    expect({ x: spare.x, y: spare.y }).toEqual(home);
+  });
+
   it("compiles nothing while a slot is empty", () => {
     const site = opened();
-    const middle = [...site.pieces].sort((a, b) => a.y - b.y)[1];
-    deliver(site, middle, 0);
+    deliver(site, site.pieces[0], 0);
     expect(site.state).toBe("open");
+  });
+});
+
+describe("the puzzles", () => {
+  it("keep every line short enough for the site, and no decoy stands out by its length", () => {
+    for (const { lines, decoys } of PUZZLES) {
+      const longest = Math.max(...lines.map((line) => line.length));
+      expect(longest).toBeLessThanOrEqual(32);
+      for (const decoy of decoys) expect(decoy.length).toBeLessThanOrEqual(longest);
+    }
   });
 });

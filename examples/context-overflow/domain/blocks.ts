@@ -85,7 +85,7 @@ export const CODE: readonly (readonly string[])[] = [
   ],
 ];
 
-/** The 3x5 font's advance, the line height, the line number column, the space around the code and the front side. */
+/** A character's advance, the line height, the line number column, the space around the code and the front side. */
 export const SLAB = { char: 4, line: 8, gutter: 12, pad: 6, side: 8 } as const;
 /** Each piece of CODE's slab, front side included, art px. */
 export const SIZES = CODE.map((lines) => ({
@@ -169,13 +169,17 @@ export class Blocks {
   }
 }
 
-/** The cells a build site clears around x, y: two by two, so there is room to walk around its fence. */
+/** A build site's clearing, so there is room to walk around its fence. */
+export const CLEARING = { w: 3 * CELL.w, h: 2 * CELL.h } as const;
+
+/** The cells a build site clears around x, y. */
 export function clearedAt(x: number, y: number) {
+  const { w, h } = CLEARING;
   return {
-    x: Math.round(x / CELL.w - 1) * CELL.w,
-    y: Math.round(y / CELL.h - 1) * CELL.h,
-    w: 2 * CELL.w,
-    h: 2 * CELL.h,
+    x: Math.round((x - w / 2) / CELL.w) * CELL.w,
+    y: Math.round((y - h / 2) / CELL.h) * CELL.h,
+    w,
+    h,
   };
 }
 

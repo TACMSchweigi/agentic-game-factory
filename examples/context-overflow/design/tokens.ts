@@ -11,7 +11,8 @@ export const ZOOM = SCREEN_W / WIDTH;
 // The palette from GAME.md, as CSS colours; TINT holds the same colours as the numbers Phaser tints with.
 export const COLOR = {
   ide: "#1e1f22",
-  glyph: "#2b2d30",
+  // The floor's code: legible when looked at, and still far darker than anything that stands on it.
+  glyph: "#42454b",
   hakui: "#d9774b",
   hakuiLight: "#e8956c",
   hakuiDark: "#a9532f",

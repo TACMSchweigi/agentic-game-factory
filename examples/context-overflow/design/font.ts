@@ -1,4 +1,4 @@
-// A 3x5 pixel font for the enemies' glyphs and the floor's code: each glyph is five rows of three, "x" lit.
+// A 3x5 pixel font for the glyphs on enemies, drops and damage numbers (code is drawn by mono.ts): each glyph is five rows of three, "x" lit.
 // Lower case draws as upper case; a character without a glyph leaves its cell empty.
 const GLYPHS: Record<string, string> = {
   A: ".x.x.xxxxx.xx.x",

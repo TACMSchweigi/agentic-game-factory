@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { SHARP } from "../design/art";
 import { COLOR, TEXT, TINT } from "../design/tokens";
 import { type BuildSite, SITE } from "../domain/site";
 
@@ -23,8 +24,9 @@ export class SiteView {
     const image = (key: string, depth: number) =>
       scene.add.image(0, 0, key).setOrigin(0).setDepth(depth).setVisible(false);
     this.fence = image("fence", -5);
-    this.method = image(`method-${site.puzzle}`, 1);
-    for (const { line } of site.pieces) this.lines.push(image(`line-${site.puzzle}-${line}`, 3));
+    this.method = image(`method-${site.puzzle}`, 1).setScale(SHARP);
+    for (const { line } of site.pieces)
+      this.lines.push(image(`line-${site.puzzle}-${line}`, 3).setScale(SHARP));
     this.word = scene.add.text(0, 0, "", TEXT).setDepth(4);
   }
 
@@ -41,9 +43,14 @@ export class SiteView {
     const { tint, color } = LOOK[state];
     this.fence.setPosition(site.x, site.y).setTint(tint).setVisible(true);
     this.method.setPosition(site.x + site.slab.x, site.y + site.slab.y).setVisible(true);
-    for (const line of this.lines) line.setVisible(true);
+    // A finished build keeps only its method's lines: the decoys go.
+    for (let i = 0; i < this.lines.length; i++)
+      this.lines[i].setVisible(state !== "built" || site.pieces[i].slot >= 0);
     if (state === "failed") this.word.setText(`ERROR: ${site.error}`);
-    else this.word.setText(state === "built" ? "BUILD SUCCESSFUL" : "SHOVE THE LINES INTO THE RIGHT ORDER");
+    else
+      this.word.setText(
+        state === "built" ? "BUILD SUCCESSFUL" : "SHOVE IN THE 3 LINES THAT BELONG, IN ORDER",
+      );
     this.word.setColor(color).setPosition(site.x + Math.round((SITE.w - this.word.width) / 2), site.y - 14);
   }
 }

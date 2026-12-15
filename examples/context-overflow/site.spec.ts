@@ -8,7 +8,7 @@ const SITE = `${SCENE}.site`;
 const HAKUI = "window.game.player";
 // Hakui's body against a line, and a line's height.
 const BODY = 7;
-const LINE_H = 16;
+const LINE_H = 20;
 
 type Piece = { line: number; x: number; y: number; slot: number };
 
@@ -30,26 +30,32 @@ async function shove(page: Page, [x, y]: [number, number], key: string, done: st
   await page.keyboard.up(key);
 }
 
-/** The autopilot: shoves the lines so that slot i holds line order[i], the middle one first, as it blocks the others. */
+/**
+ * The autopilot: shoves the lines so that slot i holds line order[i], the one below the slots last, as it rises past
+ * the full ones straight into its own.
+ */
 async function build(page: Page, order: readonly number[]) {
-  for (const index of [1, 0, 2]) {
-    const { piece, w, y } = await page.evaluate<{ piece: Piece; w: number; y: number }>(
-      `(() => { const s = ${SITE}, piece = s.pieces[${index}];
-        return { piece: { ...piece }, w: s.pieceW, y: s.slotY(${JSON.stringify(order)}.indexOf(piece.line)) }; })()`,
+  for (const index of [0, 1, 2, 3, 4]) {
+    const { piece, w, y, slotX } = await page.evaluate<{ piece: Piece; w: number; y: number; slotX: number }>(
+      `(() => { const s = ${SITE}, piece = s.pieces[${index}], slot = ${JSON.stringify(order)}.indexOf(piece.line);
+        return { piece: { ...piece }, w: s.pieceW, y: slot < 0 ? NaN : s.slotY(slot), slotX: s.slotX }; })()`,
     );
+    if (Number.isNaN(y)) continue;
     const at = `${SITE}.pieces[${index}]`;
     const middle = piece.x + w / 2;
     if (y > piece.y)
       await shove(page, [middle, piece.y - BODY - 2], "KeyS", `${at}.y > ${y - 3} || ${at}.slot >= 0`);
-    else if (y < piece.y)
+    else
       await shove(
         page,
         [middle, piece.y + LINE_H + BODY + 2],
         "KeyW",
-        `${at}.y < ${y + 3} || ${at}.slot >= 0`,
+        piece.x === slotX ? `${at}.slot >= 0` : `${at}.y < ${y + 3} || ${at}.slot >= 0`,
       );
+    if (piece.x === slotX) continue;
     const now = await page.evaluate<number>(`${at}.y`);
-    await shove(page, [piece.x - BODY - 2, now + LINE_H / 2], "KeyD", `${at}.slot >= 0`);
+    const [x, key] = piece.x < slotX ? [piece.x - BODY - 2, "KeyD"] : [piece.x + w + BODY + 2, "KeyA"];
+    await shove(page, [x as number, now + LINE_H / 2], key as string, `${at}.slot >= 0`);
   }
 }
 
@@ -63,12 +69,12 @@ const shot = (page: Page, path: string) => page.locator("canvas").screenshot({ p
 test("quest 16: the site opens off-screen, and an arrow points to it", async ({ page }, testInfo) => {
   await openSite(page, "react");
   const { dx, dy } = await page.evaluate<{ dx: number; dy: number }>(
-    `({ dx: Math.abs(${SITE}.x + 240 - ${HAKUI}.x), dy: Math.abs(${SITE}.y + 120 - ${HAKUI}.y) })`,
+    `({ dx: Math.abs(${SITE}.x + 370 - ${HAKUI}.x), dy: Math.abs(${SITE}.y + 150 - ${HAKUI}.y) })`,
   );
-  expect(dx >= 480 + 240 || dy >= 270 + 120, `${dx}, ${dy} lies outside the view`).toBe(true);
+  expect(dx >= 480 + 370 || dy >= 270 + 150, `${dx}, ${dy} lies outside the view`).toBe(true);
   await page.waitForFunction(`${SCENE}.builds.pointer.arrow.visible`);
   await shot(page, testInfo.outputPath("quest16-arrow.png"));
-  await page.evaluate(`${HAKUI}.setPosition(${SITE}.x + 20, ${SITE}.y + 80)`);
+  await page.evaluate(`${HAKUI}.setPosition(${SITE}.x + 370, ${SITE}.y + 70)`);
   await page.waitForFunction(`!${SCENE}.builds.pointer.arrow.visible`);
   await page.waitForTimeout(100);
   await shot(page, testInfo.outputPath("quest16-site.png"));
@@ -99,6 +105,15 @@ test("quest 16: the right order builds, and the artifact's bonus and drawback ap
   await page.mouse.move(box.x + (box.width * 935) / 960, box.y + (box.height * 515) / 540);
   await page.waitForTimeout(200);
   await shot(page, testInfo.outputPath("quest16-tooltip.png"));
+});
+
+test("quest 16: a decoy does not compile, and the lines fly back", async ({ page }) => {
+  test.setTimeout(90_000);
+  await openSite(page, "html");
+  await build(page, [0, 1, 4]);
+  expect(await page.evaluate(`${SITE}.error`)).toBe("CANNOT FIND SYMBOL");
+  await page.waitForFunction(`${SITE}.state === "open"`);
+  expect(await page.evaluate(`${SITE}.filled`)).toBe(0);
 });
 
 test("quest 16: a wrong order does not compile and throws the lines back", async ({ page }, testInfo) => {

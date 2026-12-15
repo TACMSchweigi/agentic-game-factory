@@ -1,11 +1,12 @@
 import type Phaser from "phaser";
 import { HEIGHT, WIDTH } from "../design/tokens";
 import { ARTIFACT_IDS } from "../domain/artifacts";
-import { type Blocks, CELL } from "../domain/blocks";
+import { type Blocks, CELL, CLEARING } from "../domain/blocks";
 import { artifactCard, LEAVE_CARD } from "../domain/cards";
 import type { Run } from "../domain/run";
 import { type BuildSite, SITE } from "../domain/site";
 import { SiteView } from "../entities/site";
+import { PRACTICE } from "../systems/practice";
 import { sfx } from "../systems/sound";
 import { Choices } from "../ui/choices";
 import type { UiLayer } from "../ui/layer";
@@ -13,7 +14,10 @@ import { Pointer } from "../ui/pointer";
 
 // The clearing lies wholly outside the view when its centre is this far from Hakui along either axis; half a cell more
 // because it snaps to the grid.
-const OUT = { x: WIDTH / 2 + 1.5 * CELL.w, y: HEIGHT / 2 + 1.5 * CELL.h };
+const OUT = {
+  x: (WIDTH + CLEARING.w + CELL.w) / 2,
+  y: (HEIGHT + CLEARING.h + CELL.h) / 2,
+};
 // "BUILD SUCCESSFUL" stands this long before the artifact's card covers it.
 const CHEER_MS = 700;
 
@@ -41,6 +45,7 @@ export class Builds {
     this.run = run;
     this.site = world.site;
     this.blocks = world.blocks;
+    if (PRACTICE) run.ms = world.site.openAt;
     this.view = new SiteView(scene, world.site);
     this.pointer = new Pointer(scene, layer, "BUILD");
     this.panel = new Choices(

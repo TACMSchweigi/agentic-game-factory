@@ -14,6 +14,7 @@ import { COLOR } from "./tokens";
 export { ARC_RADIUS, BLAST_FRAMES, BLAST_RADIUS, FIELD_FRAMES, VIGNETTE } from "./art/effects";
 export { TILE } from "./art/floor";
 export { DIGIT_W, SWEEP_FRAMES } from "./art/icons";
+export { SHARP } from "./art/pixels";
 
 const HAKUI = [
   "................",

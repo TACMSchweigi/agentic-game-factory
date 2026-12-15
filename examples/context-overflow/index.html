@@ -22,8 +22,9 @@
       canvas {
         display: block;
       }
-      /* Where the canvas shows at least one screen pixel per art pixel (960x540), hard edges keep the pixels sharp. */
-      @media (min-width: 960px) and (min-height: 540px) {
+      /* Hard edges only where the canvas shows at full size (1920x1080) or larger: below that they drop whole rows of
+         pixels, which makes the code on the floor unreadable. */
+      @media (min-width: 1920px) and (min-height: 1080px) {
         canvas {
           image-rendering: pixelated;
         }

@@ -18,6 +18,7 @@ import { DamageNumbers } from "../entities/numbers";
 import { Skills } from "../entities/skills";
 import { Tokens } from "../entities/tokens";
 import { onKey, Steering } from "../systems/keys";
+import { PRACTICE } from "../systems/practice";
 import { loadSave } from "../systems/save";
 import { sfx, toggleMute } from "../systems/sound";
 import { GcBanner } from "../ui/gc";
@@ -141,7 +142,7 @@ export class RunScene extends Phaser.Scene {
     const { run, hakui, enemies } = this;
     run.tick(ms);
     this.walk(time, ms);
-    this.spawnDue(ms);
+    if (!PRACTICE) this.spawnDue(ms);
     const world = this.gc(ms);
     enemies.update(world, hakui.x, hakui.y);
     // System.exit runs on the run clock `ms`, not the enemies' `world`: a GC pause does not stop it.

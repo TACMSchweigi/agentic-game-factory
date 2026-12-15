@@ -1,8 +1,8 @@
 import type Phaser from "phaser";
 import { CODE, SIZES, SLAB } from "../../domain/blocks";
-import { drawText } from "../font";
+import { drawMono } from "../mono";
 import { COLOR } from "../tokens";
-import { canvas } from "./pixels";
+import { sharpCanvas } from "./pixels";
 
 // The person's IntelliJ scheme: Darcula with red comments and blue method calls.
 export const IDE = {
@@ -45,7 +45,7 @@ export function bakeBlocks(scene: Phaser.Scene) {
   CODE.forEach((lines, i) => {
     const { w: width, h: height } = SIZES[i];
     const top = height - SLAB.side;
-    const texture = canvas(scene, `block-${i}`, width + SHADOW, height + SHADOW);
+    const texture = sharpCanvas(scene, `block-${i}`, width + SHADOW, height + SHADOW);
     if (!texture) return;
     const ctx = texture.getContext();
     const fill = (color: string, x: number, y: number, w: number, h: number) => {
@@ -60,25 +60,25 @@ export function bakeBlocks(scene: Phaser.Scene) {
     fill(EDGE, 0, 0, 1, top);
     fill(COLOR.outline, 0, top, width, 1);
     lines.forEach((line, row) => {
-      const y = SLAB.pad + row * SLAB.line;
+      const y = SLAB.pad + (row + 0.5) * SLAB.line;
       ctx.fillStyle = IDE.lineNumber;
       const number = String(row + 1);
-      drawText(ctx, number, SLAB.gutter - 2 - number.length * SLAB.char, y);
-      drawCode(ctx, line, SLAB.gutter + SLAB.pad, y);
+      drawMono(ctx, number, SLAB.gutter - 2 - number.length * SLAB.char, y, SLAB.char);
+      drawCode(ctx, line, SLAB.gutter + SLAB.pad, y, SLAB.char);
     });
     texture.refresh();
   });
 }
 
-/** Draws a line of Java in the IDE's colours, top left at x, y. */
-export function drawCode(ctx: CanvasRenderingContext2D, line: string, x: number, y: number) {
+/** Draws a line of Java in the IDE's colours: its left edge at x, its middle at y, `advance` art px a character. */
+export function drawCode(ctx: CanvasRenderingContext2D, line: string, x: number, y: number, advance: number) {
   for (let at = 0; at < line.length;) {
     for (const [color, pattern] of SYNTAX) {
       pattern.lastIndex = at;
       const word = pattern.exec(line)?.[0];
       if (!word) continue;
       ctx.fillStyle = IDE[color];
-      drawText(ctx, word, x + at * SLAB.char, y);
+      drawMono(ctx, word, x + at * advance, y, advance);
       at += word.length;
       break;
     }

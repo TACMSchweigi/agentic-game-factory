@@ -1,5 +1,5 @@
 import type Phaser from "phaser";
-import { COLOR } from "../tokens";
+import { COLOR, ZOOM } from "../tokens";
 
 // The characters of every character grid, one art pixel each.
 export const PALETTE: Record<string, string> = {
@@ -18,6 +18,17 @@ export function canvas(scene: Phaser.Scene, key: string, width: number, height: 
   if (scene.textures.exists(key)) return undefined;
   return scene.textures.createCanvas(key, width, height) ?? undefined;
 }
+
+/**
+ * A canvas texture with one texel per screen pixel, for code to read. Its context still draws in art px; show it at
+ * scale SHARP.
+ */
+export function sharpCanvas(scene: Phaser.Scene, key: string, width: number, height: number) {
+  const texture = canvas(scene, key, width * ZOOM, height * ZOOM);
+  texture?.getContext().scale(ZOOM, ZOOM);
+  return texture;
+}
+export const SHARP = 1 / ZOOM;
 
 /** A 1-bit sprite in memory: one colour or nothing per art pixel, painted at boot and drawn with fillRect. */
 export class Pixels {

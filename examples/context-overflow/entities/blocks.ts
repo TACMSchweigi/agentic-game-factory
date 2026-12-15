@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { SHARP } from "../design/art";
 import { HEIGHT, WIDTH } from "../design/tokens";
 import { type Blocks, CELL } from "../domain/blocks";
 
@@ -18,7 +19,9 @@ export class BlockSprites {
   constructor(scene: Phaser.Scene, blocks: Blocks) {
     this.blocks = blocks;
     for (let i = 0; i < COLS * ROWS; i++)
-      this.sprites.push(scene.add.image(0, 0, "block-0").setOrigin(0).setDepth(2).setVisible(false));
+      this.sprites.push(
+        scene.add.image(0, 0, "block-0").setOrigin(0).setScale(SHARP).setDepth(2).setVisible(false),
+      );
   }
 
   /** Covers the view centred on x, y. */

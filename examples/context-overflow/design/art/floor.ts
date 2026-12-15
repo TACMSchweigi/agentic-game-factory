@@ -1,12 +1,13 @@
 import type Phaser from "phaser";
-import { drawText } from "../font";
+import { drawMono } from "../mono";
 import { COLOR } from "../tokens";
-import { canvas } from "./pixels";
+import { sharpCanvas } from "./pixels";
 
 // The floor: one tile of legacy Java, repeated without end under the camera. Short snippets at uneven spots, with
 // empty floor between them, so the repeat (every 720x420 art px, about one view) is hard to spot.
 export const TILE = { width: 720, height: 420 };
 const LINE = 8;
+const CHAR = 4;
 
 const SNIPPETS: readonly { x: number; y: number; lines: readonly string[] }[] = [
   {
@@ -44,12 +45,13 @@ const SNIPPETS: readonly { x: number; y: number; lines: readonly string[] }[] = 
 ];
 
 export function bakeFloor(scene: Phaser.Scene) {
-  const texture = canvas(scene, "floor", TILE.width, TILE.height);
+  const texture = sharpCanvas(scene, "floor", TILE.width, TILE.height);
   if (!texture) return;
   const ctx = texture.getContext();
   ctx.fillStyle = COLOR.ide;
   ctx.fillRect(0, 0, TILE.width, TILE.height);
   ctx.fillStyle = COLOR.glyph;
-  for (const { x, y, lines } of SNIPPETS) lines.forEach((line, i) => drawText(ctx, line, x, y + i * LINE));
+  for (const { x, y, lines } of SNIPPETS)
+    lines.forEach((line, i) => drawMono(ctx, line, x, y + (i + 0.5) * LINE, CHAR));
   texture.refresh();
 }
