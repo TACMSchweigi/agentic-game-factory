@@ -118,7 +118,7 @@ Input: keyboard. Works with a coding agent: every day.
   swarm has room on screen. The camera follows the player across an endless tiled floor.
 - **Palette:**
   - Dark IDE background `#1e1f22`.
-  - Faint code glyphs on the floor tiles `#2b2d30`.
+  - Faint code glyphs on the floor tiles `#2b2d30`; solid blocks of code stand on it as raised slabs.
   - Hakui terracotta `#d9774b`.
   - Exceptions in error red `#e05555`.
   - Tokens in Java blue `#5382a1`.
@@ -219,9 +219,11 @@ Input: keyboard. Works with a coding agent: every day.
       domain tests after every edit to `domain/`: it caught a wrong expectation in a test (rot
       starts at 96k in a 120k window) before any browser ran, and went red on every half-done
       step of a change spread over several files.
-- [ ] 15. Code blocks: solid blocks of code, syntax-highlighted in the person's IntelliJ Darcula
-      colours, stand raised above the floor with a shadow and stop Hakui and enemies. Done when: a test walks Hakui into a block and sees it stop at
-      the edge, and a screenshot shows blocks standing out from the floor.
+- [x] 15. Code blocks: solid blocks of code, syntax-highlighted in the person's IntelliJ Darcula
+      colours, stand raised above the floor with a shadow and stop Hakui and enemies. Done when: a
+      test walks Hakui into a block and sees it stop at the edge, and a screenshot shows blocks
+      standing out from the floor. Habit: Autopilot. The scripted walk proves one way around one
+      block; a unit test that walks around every shape from every side covers the rest.
 - [ ] 16. Artifacts: a build quest in a fenced area of the floor holds loose code blocks that Hakui
       shoves slowly by walking into them; slotted in the right order they compile and solve a
       small problem, and the build unlocks an artifact named like a Claude artifact (a React

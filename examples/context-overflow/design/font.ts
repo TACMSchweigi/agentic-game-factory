@@ -53,6 +53,10 @@ const GLYPHS: Record<string, string> = {
   "-": "......xxx......",
   _: "............xxx",
   "/": "..x..x.x.x..x..",
+  "|": ".x..x..x..x..x.",
+  "@": "xxxx.xx.xx...xx",
+  '"': "x.xx.x.........",
+  "?": "xx...x.x.....x.",
 };
 
 export const GLYPH_W = 3;

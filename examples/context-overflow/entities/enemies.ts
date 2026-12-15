@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import type { Blocks } from "../domain/blocks";
 import type { Point } from "../domain/cluster";
 import { ENEMIES, type EnemyKind, pickKind, type Shot } from "../domain/enemies";
 import { sfx } from "../systems/sound";
@@ -45,16 +46,19 @@ export class Enemies {
   // Ms the enemies have been awake: their walk animation stops while a GC pause passes them 0 ms.
   private clock = 0;
   private next = 0;
+  private readonly blocks: Blocks;
   private readonly onKill: (x: number, y: number, tokens: number) => void;
   private readonly onHit: (x: number, y: number, amount: number, crit: boolean) => void;
   private readonly onShoot: (x: number, y: number, shot: Shot) => void;
 
   constructor(
     scene: Phaser.Scene,
+    blocks: Blocks,
     onKill: (x: number, y: number, tokens: number) => void,
     onHit: (x: number, y: number, amount: number, crit: boolean) => void,
     onShoot: (x: number, y: number, shot: Shot) => void,
   ) {
+    this.blocks = blocks;
     this.onKill = onKill;
     this.onHit = onHit;
     this.onShoot = onShoot;
@@ -88,7 +92,7 @@ export class Enemies {
     return -1;
   }
 
-  /** Moves every live enemy toward tx, ty for `ms`, and refreshes `points`. */
+  /** Moves every live enemy toward tx, ty for `ms`, around the blocks in its way, and refreshes `points`. */
   update(ms: number, tx: number, ty: number) {
     this.clock += ms;
     this.crowded = this.count >= HATCH_LIMIT;
@@ -98,18 +102,14 @@ export class Enemies {
     for (let i = 0; i < ENEMY_CAPACITY; i++) {
       if (!this.alive[i]) continue;
       const sprite = this.sprites[i];
-      const dx = tx - sprite.x;
-      const dy = ty - sprite.y;
       const stats = ENEMIES[this.kinds[i]];
       const speed = stats.speed * this.pace[i];
-      const distance = Math.hypot(dx, dy);
+      const distance = Math.hypot(tx - sprite.x, ty - sprite.y);
       // A push faster than the enemy's own walk stops the walk, or the walk would cancel most of the push.
       const pushed = this.knockX[i] || this.knockY[i] ? this.drift(i, ms) : 0;
-      if (pushed < speed && distance > (stats.ranged?.keep ?? 0)) {
-        const step = (speed * ms) / 1000 / (distance || 1);
-        sprite.x += dx * step;
-        sprite.y += dy * step;
-      }
+      if (pushed < speed && distance > (stats.ranged?.keep ?? 0))
+        this.blocks.walk(sprite, tx, ty, (speed * ms) / 1000, stats.radius);
+      else this.blocks.push(sprite, stats.radius);
       sprite.setFrame(Math.floor(this.clock / 200 + i) % 2);
       this.countDown(i, ms, distance);
       this.points[this.count].x = sprite.x;
@@ -206,9 +206,11 @@ export class Enemies {
       const dy = sprite.y - this.targetY;
       const length = Math.hypot(dx, dy);
       // On Hakui's centre there is no side to keep: it steps out to the right.
-      const ux = length ? dx / length : 1;
-      const uy = length ? dy / length : 0;
-      sprite.setPosition(this.targetX + ux * DODGE_GAP, this.targetY + uy * DODGE_GAP);
+      this.land(
+        sprite,
+        length ? (dx / length) * DODGE_GAP : DODGE_GAP,
+        length ? (dy / length) * DODGE_GAP : 0,
+      );
       return false;
     }
     this.hp[i] -= amount;
@@ -221,6 +223,18 @@ export class Enemies {
     sprite.setActive(false).setVisible(false);
     this.onKill(sprite.x, sprite.y, ENEMIES[this.kinds[i]].tokens);
     return true;
+  }
+
+  /**
+   * Puts a dodging enemy at dx, dy from Hakui, or a quarter turn on while a block covers that spot: pushed out of the
+   * block, it could land on Hakui.
+   */
+  private land(sprite: Phaser.GameObjects.Sprite, dx: number, dy: number) {
+    const { targetX: x, targetY: y } = this;
+    if (!this.blocks.covers(x + dx, y + dy)) sprite.setPosition(x + dx, y + dy);
+    else if (!this.blocks.covers(x - dy, y + dx)) sprite.setPosition(x - dy, y + dx);
+    else if (!this.blocks.covers(x - dx, y - dy)) sprite.setPosition(x - dx, y - dy);
+    else sprite.setPosition(x + dy, y - dx);
   }
 
   /** KILL -9: kills every live enemy within halfWidth, halfHeight of x, y through damage(), so each kill counts. */

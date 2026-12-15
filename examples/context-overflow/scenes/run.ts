@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { bake } from "../design/art";
 import { HEIGHT, TEXT, WIDTH, ZOOM } from "../design/tokens";
+import { Blocks } from "../domain/blocks";
 import { Director } from "../domain/director";
 import { type DropKind, hotfixHeal, rollRelease } from "../domain/drops";
 import { gcPaused } from "../domain/gc";
@@ -44,6 +45,7 @@ type Keys = Record<"W" | "A" | "S" | "D" | "UP" | "DOWN" | "LEFT" | "RIGHT", Pha
 export class RunScene extends Phaser.Scene {
   state: RunState = "running";
   run!: Run;
+  blocks!: Blocks;
   hakui!: Hakui;
   enemies!: Enemies;
   tokens!: Tokens;
@@ -78,13 +80,15 @@ export class RunScene extends Phaser.Scene {
     this.run = new Run(loadSave().rules);
     this.director = new Director();
     const layer = new UiLayer(this);
-    this.floor = new Floor(this);
+    this.blocks = new Blocks(Math.floor(Math.random() * 2 ** 32));
+    this.floor = new Floor(this, this.blocks);
     this.tokens = new Tokens(this);
     this.drops = new Drops(this);
     this.numbers = new DamageNumbers(this);
     this.bullets = new Bullets(this);
     this.enemies = new Enemies(
       this,
+      this.blocks,
       (x, y, tokens) => {
         this.run.kill();
         this.tokens.drop(x, y, tokens);
@@ -93,7 +97,7 @@ export class RunScene extends Phaser.Scene {
       (x, y, amount, crit) => this.numbers.show(x, y, amount, crit),
       (x, y, shot) => this.bullets.fire(x, y, this.hakui.x, this.hakui.y, shot),
     );
-    this.hakui = new Hakui(this);
+    this.hakui = new Hakui(this, this.blocks);
     this.exit = new SystemExit(this);
     this.skills = new Skills(this, this.enemies, this.run);
     this.hurtFlash = new HurtFlash(this, layer);
@@ -229,7 +233,7 @@ export class RunScene extends Phaser.Scene {
 
   /**
    * Spawns where a ray from Hakui at `angle` leaves the view, SPAWN_MARGIN outside it. A swarm's `spread` goes along
-   * that edge, so none of it lands on screen.
+   * that edge, so none of it lands on screen. A spot on a block moves on outward: pushed out, it could enter the view.
    */
   private spawnAt(kind: EnemyKind, angle: number, spread: number) {
     const cos = Math.cos(angle);
@@ -238,8 +242,12 @@ export class RunScene extends Phaser.Scene {
     const toTop = (HEIGHT / 2 + SPAWN_MARGIN) / Math.abs(sin);
     const side = (Math.random() - 0.5) * spread;
     const edge = Math.min(toSide, toTop);
-    const x = this.hakui.x + cos * edge + (toSide <= toTop ? 0 : side);
-    const y = this.hakui.y + sin * edge + (toSide <= toTop ? side : 0);
+    let x = this.hakui.x + cos * edge + (toSide <= toTop ? 0 : side);
+    let y = this.hakui.y + sin * edge + (toSide <= toTop ? side : 0);
+    while (this.blocks.covers(x, y)) {
+      x += cos * SPAWN_MARGIN;
+      y += sin * SPAWN_MARGIN;
+    }
     this.enemies.spawn(kind, x, y);
   }
 

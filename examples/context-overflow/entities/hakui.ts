@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { TINT } from "../design/tokens";
+import type { Blocks } from "../domain/blocks";
 import { KNOCK_DECAY_MS } from "./enemies";
 
 // The cursor above Hakui's head blinks like a terminal's: on, then off, this many ms each.
@@ -12,6 +13,9 @@ const FLICKER_MS = 70;
 // The health bar under Hakui, as in Vampire Survivors: as wide as the sprite, just under its feet.
 const BAR = { w: 14, h: 2, y: 10 };
 
+// Its body against a block of code, art px: wider than for contact, so the sprite stops at the edge, not on it.
+const BODY = 7;
+
 /** The player: moves by a direction and a step length, faces where it walks, blinks its cursor, shows its hurt. */
 export class Hakui {
   readonly sprite: Phaser.GameObjects.Sprite;
@@ -22,8 +26,10 @@ export class Hakui {
   private hurtUntil = -Infinity;
   private knockX = 0;
   private knockY = 0;
+  private readonly blocks: Blocks;
 
-  constructor(scene: Phaser.Scene) {
+  constructor(scene: Phaser.Scene, blocks: Blocks) {
+    this.blocks = blocks;
     this.sprite = scene.add.sprite(0, 0, "hakui", 0).setDepth(10);
     const bar = (tint: number) =>
       scene.add
@@ -43,7 +49,7 @@ export class Hakui {
     return this.sprite.y;
   }
 
-  /** Moves `step` art px along dx, dy (each -1, 0 or 1), diagonals at the same speed. */
+  /** Moves `step` art px along dx, dy (each -1, 0 or 1), diagonals at the same speed, as far as a block lets it. */
   move(dx: number, dy: number, step: number, now: number, delta: number) {
     const { sprite } = this;
     if (this.knockX || this.knockY) this.drift(delta);
@@ -54,6 +60,7 @@ export class Hakui {
       if (dx) sprite.flipX = dx < 0;
       this.walkedMs += delta;
     } else this.walkedMs = 0;
+    this.blocks.push(sprite, BODY);
     sprite.setFrame(Math.floor(now / BLINK_MS) % 2);
     sprite.setOrigin(0.5, Math.floor(this.walkedMs / STEP_MS) % 2 ? 0.5625 : 0.5);
     const left = Math.round(sprite.x - BAR.w / 2);

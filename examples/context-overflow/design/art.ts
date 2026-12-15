@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { bakeBlocks } from "./art/blocks";
 import { bakeDrops } from "./art/drops";
 import { bakeEffects } from "./art/effects";
 import { bakeFloor } from "./art/floor";
@@ -45,6 +46,7 @@ export function bake(scene: Phaser.Scene) {
   ]);
   frames(scene, "token", [grid(TOKEN)]);
   bakeFloor(scene);
+  bakeBlocks(scene);
   for (const kind of Object.keys(ENEMY_LOOKS) as EnemyKind[]) bakeEnemy(scene, kind, ENEMY_LOOKS[kind]);
   bakeEnemy(scene, "exit", EXIT_LOOK);
   bakeEffects(scene);
