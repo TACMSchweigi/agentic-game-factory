@@ -90,8 +90,9 @@ test("quest 1: D moves Hakui right across the tiled floor", async ({ page }, tes
 test("quest 2: an idle Hakui crashes within 30 s, and R starts a new run", async ({ page }) => {
   test.setTimeout(120_000);
   await open(page);
-  // With a second skill or Uptime from a level-up, an idle run can outlive 30 s: 3 of 40 crashed at 35 to 38 s.
+  // Luck can carry an idle run past 30 s: a second skill from a level-up to 38 s, a late KILL -9 to 33 s.
   await noLevelUp(page);
+  await page.evaluate(`${SCENE}.drops.roll = () => {}`);
   await play(page, `window.game.state === "crashed" || ${RUN}.seconds > 30`, 100_000);
   expect(await page.evaluate<string>("window.game.state")).toBe("crashed");
   expect((await run(page)).seconds).toBeLessThanOrEqual(30);
