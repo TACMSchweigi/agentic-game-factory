@@ -170,6 +170,8 @@ test("quest 5: Grep, Edit, Bash and Subagent each deal damage, and the HUD shows
   test.setTimeout(90_000);
   await open(page);
   await immortal(page);
+  // Five level-ups onto all four skills can overflow the context window, and play() answers no /compact.
+  await noLevelUp(page);
   await page.evaluate(`for (const id of ["edit", "bash", "subagent"]) {
     const r = ${RUN}; r.choices.length = 0; r.choices.push(id); r.choose(0); }`);
   // A ring of exceptions close around Hakui, again every second of run time, so every skill has targets in reach.
@@ -199,14 +201,11 @@ test("quest 5: Grep, Edit, Bash and Subagent each deal damage, and the HUD shows
 
 test("a hit on an exception shows its damage, and a hit on Hakui turns it red", async ({ page }) => {
   await open(page);
-  const visible = (key: string) =>
-    page.evaluate<number>(
-      `${SCENE}.children.list.filter((o) => o.visible && o.texture?.key === "${key}").length`,
-    );
   // Grep's 10 damage kills an exception in one hit: its number is two digits.
   await page.evaluate(`${SCENE}.enemies.spawn("npe", window.game.player.x + 40, window.game.player.y)`);
-  await page.waitForFunction(`${RUN}.kills > 0`);
-  expect(await visible("digits")).toBeGreaterThanOrEqual(2);
+  // In one look: under load the number has faded by the time of a second call.
+  await page.waitForFunction(`${RUN}.kills > 0 &&
+    ${SCENE}.children.list.filter((o) => o.visible && o.texture?.key === "digits").length >= 2`);
   await page.evaluate(`${RUN}.ranks.grep = 0;
     ${SCENE}.enemies.spawn("npe", window.game.player.x + 4, window.game.player.y)`);
   await page.waitForFunction(`${RUN}.hp < ${RUN}.maxHp`);
@@ -238,18 +237,19 @@ test("Subagent's spun-up drones kill an NPE in one hit and throw the ones beside
   await immortal(page);
   await noLevelUp(page);
   await page.evaluate(`${RUN}.ranks.grep = 0; ${RUN}.ranks.subagent = 1`);
-  // The burst holds at its peak from 600 to 2100 ms in.
-  await page.waitForFunction(`${SCENE}.skills.subagent.burst > 700`);
-  // NPEs at 40 px sit in the drones' reach, those at 50 px only in their shove.
-  await page.evaluate(`(() => { const e = ${SCENE}.enemies, damage = e.damage.bind(e);
+  // The burst holds at its peak from 600 to 2100 ms in: the NPEs come in the same call that sees it, as under load a
+  // second call lands after the peak. Those at 40 px sit in the drones' reach, those at 50 px only in their shove.
+  await page.waitForFunction(`(() => { const { burst } = ${SCENE}.skills.subagent;
+    if (burst < 700 || burst > 1200) return false;
+    const e = ${SCENE}.enemies, damage = e.damage.bind(e);
     window.hits = []; window.outer = [];
     e.damage = (i, amount) => { window.hits.push(amount); return damage(i, amount); };
     const { x, y } = window.game.player;
     for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2;
       e.spawn("npe", x + Math.cos(a) * 40, y + Math.sin(a) * 40);
-      window.outer.push(e.spawn("npe", x + Math.cos(a) * 50, y + Math.sin(a) * 50)); } })()`);
+      window.outer.push(e.spawn("npe", x + Math.cos(a) * 50, y + Math.sin(a) * 50)); } return true; })()`);
   await page.waitForFunction(`window.hits.length >= 2`);
-  const hits = await page.evaluate<number[]>(`window.hits`);
+  const hits = await page.evaluate<number[]>(`window.hits.slice(0, 2)`);
   // A rank 1 drone at its peak deals twice its 5: an NPE's 10 HP.
   expect(Math.min(...hits)).toBeGreaterThanOrEqual(10);
   await page.waitForFunction(

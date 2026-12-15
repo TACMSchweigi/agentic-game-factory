@@ -90,6 +90,11 @@ export const sfx = {
   },
   compact: whoosh,
   hurt: () => tone(300, 0, 0.25, 0.4, SAW),
+  slot: () => tone(660, 0, 0.08, 1.2, SQUARE),
+  buildFailed: () => {
+    tone(220, 0, 0.18, 0.9, SAW);
+    tone(165, 0.18, 0.35, 0.7, SAW);
+  },
   gc: () => tone(220, 0, 0.6, 0.25, SAW),
 };
 

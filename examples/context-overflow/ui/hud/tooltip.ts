@@ -1,8 +1,10 @@
 import type Phaser from "phaser";
 import { COLOR, TEXT, TINT, WIDTH } from "../../design/tokens";
-import { ROT_AT, ROT_CHANCE, type Run } from "../../domain/run";
+import { type ArtifactId, ARTIFACTS } from "../../domain/artifacts";
+import { ROT_AT, ROT_CHANCE } from "../../domain/rot";
+import type { Run } from "../../domain/run";
 import { MAX_RANK, type SkillId, SKILLS, type UpgradeId, UPGRADES } from "../../domain/skills";
-import { skillValues, upgradeNow } from "../../domain/stats";
+import { artifactNow, skillValues, upgradeNow } from "../../domain/stats";
 import { SUMMARIES, SUMMARY_IDS, summaryPercent } from "../../domain/summaries";
 import type { UiLayer } from "../layer";
 import { rect } from "./parts";
@@ -14,15 +16,17 @@ const PAD = 8;
 const LINE_H = 14;
 const BOTTOM = 440;
 
+type Owned = SkillId | UpgradeId | ArtifactId;
+
 /**
- * The tooltip of the pause screen and of a chest's rewards: what a hovered skill or upgrade does now, above the HUD's
+ * The tooltip of the pause screen and of a chest's rewards: what a hovered skill, upgrade or artifact does now, above the HUD's
  * bottom row, or how context works, below the context bar.
  */
 export class Tooltip {
   private readonly plate: Phaser.GameObjects.Image;
   private readonly title: Phaser.GameObjects.Text;
   private readonly body: Phaser.GameObjects.Text;
-  private id: SkillId | UpgradeId | "context" | undefined;
+  private id: Owned | "context" | undefined;
 
   constructor(scene: Phaser.Scene, layer: UiLayer) {
     this.plate = rect(scene, layer, {
@@ -46,13 +50,13 @@ export class Tooltip {
   }
 
   /**
-   * Shows skill or upgrade `id` centred over x. It is called every paused frame, so it builds its texts only when the
+   * Shows skill, upgrade or artifact `id` centred over x. It is called every paused frame, so it builds its texts only when the
    * hovered slot changed: nothing in the run changes while paused, and unpausing hides it.
    */
-  show(run: Run, id: SkillId | UpgradeId, x: number) {
+  show(run: Run, id: Owned, x: number) {
     if (id === this.id) return;
     this.id = id;
-    const [title, lines] = id in SKILLS ? skill(run, id as SkillId) : upgrade(run, id as UpgradeId);
+    const [title, lines] = texts(run, id);
     const left = Math.max(4, Math.min(WIDTH - W - 4, Math.round(x - W / 2)));
     this.place(title, lines, left, (h) => BOTTOM - h);
   }
@@ -83,6 +87,11 @@ export class Tooltip {
   }
 }
 
+function texts(run: Run, id: Owned): [string, string[]] {
+  if (id in SKILLS) return skill(run, id as SkillId);
+  return id in ARTIFACTS ? artifact(id as ArtifactId) : upgrade(run, id as UpgradeId);
+}
+
 const row = (label: string, value: string) => `${label.padEnd(12)}${value}`;
 
 function skill(run: Run, id: SkillId): [string, string[]] {
@@ -97,6 +106,11 @@ function upgrade(run: Run, id: UpgradeId): [string, string[]] {
   const { name, text } = UPGRADES[id];
   const values = upgradeNow(run, id).map(({ label, value }) => row(label, value));
   return [`${name}  X${run.upgrades[id]}`, [text, "", ...values]];
+}
+
+function artifact(id: ArtifactId): [string, string[]] {
+  const { name, text } = ARTIFACTS[id];
+  return [name, [text, "", ...artifactNow(id).map(({ label, value }) => row(label, value))]];
 }
 
 function contextLines(run: Run): string[] {

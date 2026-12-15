@@ -17,3 +17,8 @@ export function seeded(seed: number) {
     return roll;
   };
 }
+
+/** Moves entries of `pool`, each drawn at random, into `out` until it holds `count` or the pool is empty. */
+export function draw<T>(pool: T[], out: T[], count: number, random: () => number) {
+  while (out.length < count && pool.length) out.push(pool.splice(Math.floor(random() * pool.length), 1)[0]);
+}

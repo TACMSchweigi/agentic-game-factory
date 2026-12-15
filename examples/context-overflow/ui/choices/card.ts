@@ -75,7 +75,7 @@ export class Card {
 /** Colours a stat line: an unchanged value plainly, a cost in the context bar's blue, else before and after. */
 function paint(line: Line, stat: Stat, card: CardContent) {
   const same = stat.now === stat.next;
-  const [before, after] = card.loss ? [COLOR.up, COLOR.error] : [COLOR.error, COLOR.up];
+  const [before, after] = card.loss || stat.worse ? [COLOR.up, COLOR.error] : [COLOR.error, COLOR.up];
   line.now.setColor(same || stat.now === "-" ? COLOR.text : stat.cost ? COLOR.token : before);
   // An overflowing context cost shows in the context rot's amber.
   const cost = card.warn ? COLOR.spark : COLOR.token;

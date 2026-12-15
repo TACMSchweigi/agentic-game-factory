@@ -5,7 +5,7 @@ import { COLOR } from "../tokens";
 import { canvas } from "./pixels";
 
 // The person's IntelliJ scheme: Darcula with red comments and blue method calls.
-const IDE = {
+export const IDE = {
   background: "#2b2b2b",
   gutter: "#313335",
   lineNumber: "#606366",
@@ -18,8 +18,8 @@ const IDE = {
   declaration: "#ffc66d",
   call: "#84a4df",
 };
-const EDGE = "#55585a";
-const SIDE = "#3c3f41";
+export const EDGE = "#55585a";
+export const SIDE = "#3c3f41";
 /** The shadow falls this far right and down, art px. */
 const SHADOW = 7;
 
@@ -70,7 +70,8 @@ export function bakeBlocks(scene: Phaser.Scene) {
   });
 }
 
-function drawCode(ctx: CanvasRenderingContext2D, line: string, x: number, y: number) {
+/** Draws a line of Java in the IDE's colours, top left at x, y. */
+export function drawCode(ctx: CanvasRenderingContext2D, line: string, x: number, y: number) {
   for (let at = 0; at < line.length;) {
     for (const [color, pattern] of SYNTAX) {
       pattern.lastIndex = at;

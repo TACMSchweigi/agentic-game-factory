@@ -1,8 +1,12 @@
-import { cooldownFactorAt, type Run, UPTIME } from "./run";
+import { type ArtifactId, ARTIFACTS, type Effect } from "./artifacts";
+import { cooldownFactorAt, type Run, START, UPTIME } from "./run";
 import { type ChoiceId, isSkill, MAX_RANK, SKILLS, type SkillId, type UpgradeId } from "./skills";
 
-/** One line of a card or tooltip: a value before and after a pick; `now` is "-" where there is none yet. */
-export type Stat = { label: string; now: string; next: string; cost?: boolean };
+/**
+ * One line of a card or tooltip: a value before and after a pick; `now` is "-" where there is none yet, and `worse`
+ * marks an artifact's drawback.
+ */
+export type Stat = { label: string; now: string; next: string; cost?: boolean; worse?: boolean };
 
 const POWER: Record<SkillId, { label: string; unit: string }> = {
   grep: { label: "PIERCE", unit: "" },
@@ -74,6 +78,32 @@ function upgradeChanges(run: Run, id: UpgradeId): Stat[] {
     }
   }
 }
+
+const EFFECTS: Record<Effect, { label: string; of: (run: Run) => number }> = {
+  damage: { label: "DAMAGE", of: (run) => run.damageMultiplier },
+  area: { label: "AREA", of: (run) => run.area },
+  rate: { label: "RATE LIMIT", of: (run) => run.cooldownFactor },
+  speed: { label: "MOVE SPEED", of: (run) => run.speed / START.speed },
+  taken: { label: "DAMAGE TAKEN", of: (run) => run.factors.taken },
+  xp: { label: "XP", of: (run) => run.xpFactor },
+};
+
+const signed = (factor: number) => {
+  const change = Math.round((factor - 1) * 100);
+  return `${change > 0 ? "+" : ""}${change}%`;
+};
+
+/** What taking artifact `id` changes: its bonus, then its drawback, each against a run without any bonus. */
+export function artifactChanges(run: Run, id: ArtifactId): Stat[] {
+  return ARTIFACTS[id].effects.map(([effect, factor], k) => {
+    const { label, of } = EFFECTS[effect];
+    return { label, now: signed(of(run)), next: signed(of(run) * factor), worse: k > 0 };
+  });
+}
+
+/** What an owned artifact does, for the pause tooltip. */
+export const artifactNow = (id: ArtifactId) =>
+  ARTIFACTS[id].effects.map(([effect, factor]) => ({ label: EFFECTS[effect].label, value: signed(factor) }));
 
 const px = (value: number) => String(Math.round(value));
 

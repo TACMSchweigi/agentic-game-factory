@@ -1,6 +1,7 @@
+import { type ArtifactId, ARTIFACTS } from "./artifacts";
 import type { Run } from "./run";
 import { type ChoiceId, isSkill, MAX_RANK, SKILLS, type SkillId, UPGRADES } from "./skills";
-import { changes, compare, type Stat } from "./stats";
+import { artifactChanges, changes, compare, type Stat } from "./stats";
 import { SUMMARIES, type SummaryId, summaryPercent } from "./summaries";
 
 /**
@@ -62,3 +63,18 @@ export function summaryCard(run: Run, id: SummaryId): CardContent {
     stats: [{ label: name, now: summaryPercent(id, n), next: summaryPercent(id, n + 1) }],
   };
 }
+
+/** A successful build's card: the artifact's bonus and its drawback. */
+export function artifactCard(run: Run, id: ArtifactId): CardContent {
+  const { name, text } = ARTIFACTS[id];
+  return { name, tag: "NEW ARTIFACT", text, special: "", stats: artifactChanges(run, id) };
+}
+
+/** The card beside it, which declines the artifact. */
+export const LEAVE_CARD: CardContent = {
+  name: "LEAVE IT",
+  tag: "NO ARTIFACT",
+  text: "NO BONUS, NO DRAWBACK",
+  special: "",
+  stats: [],
+};

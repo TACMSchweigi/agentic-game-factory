@@ -46,6 +46,8 @@ export class Choices {
   // The tween moves `slide.offset`; `applied` is the offset the objects stand at now.
   private readonly slide = { offset: 0 };
   private applied = 0;
+  // How far right the cards stand of their places in a row of CARDS, so fewer of them are centred too.
+  private inset = 0;
   private shown = false;
   private count = 0;
   private highlight = 0;
@@ -90,7 +92,10 @@ export class Choices {
     this.title.setText(title);
     this.hint.setText(hint);
     this.count = Math.min(CARDS, cards.length);
+    // A card lays its texts out from its own place in the full row.
+    this.centre(0);
     for (let i = 0; i < this.count; i++) this.cards[i].show(cards[i]);
+    this.centre(((CARDS - this.count) * (CARD_W + GAP)) / 2);
     this.setVisible(true);
     this.select(0);
     if (!from) return;
@@ -127,7 +132,12 @@ export class Choices {
 
   private select(index: number) {
     this.highlight = index;
-    this.outline.x = LEFT + index * (CARD_W + GAP) - OUTLINE + this.applied;
+    this.outline.x = LEFT + this.inset + index * (CARD_W + GAP) - OUTLINE + this.applied;
+  }
+
+  private centre(inset: number) {
+    for (const slot of this.slots) for (const obj of slot) obj.setX(obj.x + inset - this.inset);
+    this.inset = inset;
   }
 
   /** Moves everything that slides to `offset` px from its place, fading it with the distance. */

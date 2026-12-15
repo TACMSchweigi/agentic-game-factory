@@ -8,7 +8,9 @@ import {
   UPGRADE_IDS,
   type UpgradeId,
 } from "./skills";
-import { seeded } from "./random";
+import { type ArtifactId, ARTIFACTS, type Effect } from "./artifacts";
+import { draw, seeded } from "./random";
+import { ROT_AT, rotChanceAt } from "./rot";
 import { NO_RULES, RULE_IDS, ruleBonus, type RuleId, type RuleRanks } from "./rules";
 import { SUMMARY_IDS, summaryBonus, type SummaryId } from "./summaries";
 
@@ -33,11 +35,8 @@ export const pickupAt = (n: number) => START.pickup * 1.4 ** n;
 export const cooldownFactorAt = (n: number) => 0.9 ** n;
 export const UPTIME = { maxHp: 20, heal: 30 } as const;
 
-// The context window in k tokens before context.md; above ROT_AT of it, each shot goes astray, from ROT_CHANCE.from just past it up to
-// ROT_CHANCE.full at a full window.
+// The context window in k tokens before context.md.
 export const MAX_CONTEXT = 100;
-export const ROT_AT = 0.8;
-export const ROT_CHANCE = { from: 0.15, full: 0.4 } as const;
 
 /** One run of Hakui: health, tokens and levels, skill ranks, upgrades, the run clock and the level-up offer. */
 export class Run {
@@ -60,6 +59,16 @@ export class Run {
   readonly choices: ChoiceId[] = [];
   /** Summaries taken on /compact, by kind. */
   readonly summaries: Record<SummaryId, number> = { damage: 0, rate: 0, area: 0, tokens: 0 };
+  /** Artifacts taken this run, in order, and what they multiply together. */
+  readonly artifacts: ArtifactId[] = [];
+  readonly factors: Record<Effect, number> = {
+    damage: 1,
+    area: 1,
+    rate: 1,
+    speed: 1,
+    taken: 1,
+    xp: 1,
+  };
   /** The skills /compact offers to halve, filled by offerCompaction(). */
   readonly compactable: SkillId[] = [];
   /** The summaries /compact offers, filled by offerSummaries(). */
@@ -97,7 +106,7 @@ export class Run {
   }
   /** Move speed after `n` Faster inference picks and performance.md. */
   speedWith(n: number) {
-    return speedAt(n) * (1 + this.rule("performance"));
+    return speedAt(n) * (1 + this.rule("performance")) * this.factors.speed;
   }
   /** Pickup radius after `n` Larger retrieval picks and caching.md. */
   pickupWith(n: number) {
@@ -123,14 +132,20 @@ export class Run {
     return MAX_CONTEXT + this.rule("context");
   }
   get cooldownFactor() {
-    return cooldownFactorAt(this.upgrades.tier) * (1 - summaryBonus("rate", this.summaries.rate));
+    const summary = 1 - summaryBonus("rate", this.summaries.rate);
+    return cooldownFactorAt(this.upgrades.tier) * summary * this.factors.rate;
   }
   get damageMultiplier() {
-    return 1 + summaryBonus("damage", this.summaries.damage) + this.rule("review");
+    return (1 + summaryBonus("damage", this.summaries.damage) + this.rule("review")) * this.factors.damage;
   }
   /** Scales Bash's radius, Edit's blade, the drones' orbit and Grep's beam width. */
   get area() {
-    return 1 + summaryBonus("area", this.summaries.area) + this.rule("scope");
+    return (1 + summaryBonus("area", this.summaries.area) + this.rule("scope")) * this.factors.area;
+  }
+
+  /** Scales the XP of every token. */
+  get xpFactor() {
+    return (1 + summaryBonus("tokens", this.summaries.tokens)) * this.factors.xp;
   }
 
   /** Context the skill ranks take, in k tokens. */
@@ -149,11 +164,9 @@ export class Run {
     return this.context > this.maxContext * ROT_AT;
   }
 
-  /** The chance a shot goes astray now: 0 out of rot, then rising in a line from ROT_CHANCE.from to .full. */
+  /** The chance a shot goes astray now. */
   get rotChance() {
-    if (!this.rotting) return 0;
-    const depth = (this.context - this.maxContext * ROT_AT) / (this.maxContext * (1 - ROT_AT));
-    return ROT_CHANCE.from + (ROT_CHANCE.full - ROT_CHANCE.from) * Math.min(1, depth);
+    return rotChanceAt(this.context, this.maxContext);
   }
 
   /** True when this shot hallucinates, rotChance of the time. */
@@ -198,7 +211,7 @@ export class Run {
    */
   hurt(amount: number) {
     if (this.crashed || this.ms < this.invulnerableUntil) return false;
-    this.hp = Math.max(0, this.hp - amount);
+    this.hp = Math.max(0, this.hp - amount * this.factors.taken);
     this.invulnerableUntil = this.ms + INVULNERABLE_MS;
     if (this.hp === 0 && this.revives > 0) {
       this.revives--;
@@ -228,7 +241,7 @@ export class Run {
 
   /** Adds tokens; every full XP bar is one pending level-up. True when one is pending. */
   collect(tokens: number) {
-    this.xp += tokens * (1 + summaryBonus("tokens", this.summaries.tokens));
+    this.xp += tokens * this.xpFactor;
     while (this.xp >= this.xpToNext) {
       this.xp -= this.xpToNext;
       this.level++;
@@ -244,7 +257,7 @@ export class Run {
   offer(random: () => number, fitting = false) {
     const skills = SKILL_IDS.filter((id) => this.ranks[id] < MAX_RANK && !(fitting && this.overflows(id)));
     this.choices.length = 0;
-    draw([...skills, ...UPGRADE_IDS], this.choices, random);
+    draw([...skills, ...UPGRADE_IDS], this.choices, CHOICES, random);
     return this.choices;
   }
 
@@ -269,7 +282,7 @@ export class Run {
 
   /** Fills `summaryChoices` with three distinct summaries; an offer stands until compact() takes it, so no re-roll. */
   offerSummaries() {
-    if (!this.summaryChoices.length) draw([...SUMMARY_IDS], this.summaryChoices, this.random);
+    if (!this.summaryChoices.length) draw([...SUMMARY_IDS], this.summaryChoices, CHOICES, this.random);
     return this.summaryChoices;
   }
 
@@ -304,6 +317,12 @@ export class Run {
     else this.upgrade(id);
   }
 
+  /** Takes an artifact for the rest of the run. */
+  take(id: ArtifactId) {
+    this.artifacts.push(id);
+    for (const [effect, factor] of ARTIFACTS[id].effects) this.factors[effect] *= factor;
+  }
+
   heal(amount: number) {
     this.hp = Math.min(this.maxHp, this.hp + amount);
   }
@@ -315,9 +334,4 @@ export class Run {
       this.hp = Math.min(this.maxHp, this.hp + UPTIME.heal);
     }
   }
-}
-
-/** Moves up to CHOICES distinct entries of `pool` into `out`, each drawn at random; empties `pool` as it goes. */
-function draw<T>(pool: T[], out: T[], random: () => number) {
-  while (out.length < CHOICES && pool.length) out.push(pool.splice(Math.floor(random() * pool.length), 1)[0]);
 }

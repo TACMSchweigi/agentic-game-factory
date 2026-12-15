@@ -79,6 +79,54 @@ const HEART = [
   "......####......",
   ".......##.......",
 ];
+// The artifact icons: an atom, a page of tags, and boxes joined by lines.
+const ATOM = [
+  "................",
+  "......####......",
+  ".....#....#.....",
+  "..####....####..",
+  ".#...##..##...#.",
+  ".#....#..#....#.",
+  "..#...####...#..",
+  "...#.##ww##.#...",
+  "...#.##ww##.#...",
+  "..#...####...#..",
+  ".#....#..#....#.",
+  ".#...##..##...#.",
+  "..####....####..",
+  ".....#....#.....",
+  "......####......",
+];
+const PAGE = [
+  "................",
+  "..#########.....",
+  "..#########w....",
+  "..#########ww...",
+  "..############..",
+  "..############..",
+  "..###.####.###..",
+  "..##.######.##..",
+  "..#.########.#..",
+  "..##.######.##..",
+  "..###.####.###..",
+  "..############..",
+  "..############..",
+  "..############..",
+];
+const CHART = [
+  "................",
+  ".....######.....",
+  ".....#wwww#.....",
+  ".....######.....",
+  ".......##.......",
+  ".......##.......",
+  "...##########...",
+  "...##......##...",
+  "...##......##...",
+  ".######..######.",
+  ".#wwww#..#wwww#.",
+  ".######..######.",
+];
 
 function shape(rows: readonly string[], color: string) {
   const icon = new Pixels(ICON, ICON);
@@ -91,7 +139,7 @@ function shape(rows: readonly string[], color: string) {
   return icon.outline(COLOR.outline);
 }
 
-/** Bakes the HUD's skill and upgrade icons, the cooldown "sweep", the damage "digits" and the subagent "drone". */
+/** Bakes the HUD's skill, upgrade and artifact icons, the cooldown "sweep", the damage "digits" and the subagent "drone". */
 export function bakeIcons(scene: Phaser.Scene) {
   frames(scene, "icon-grep", [grep()]);
   frames(scene, "icon-edit", [edit()]);
@@ -101,6 +149,9 @@ export function bakeIcons(scene: Phaser.Scene) {
   frames(scene, "icon-retrieval", [shape(MAGNET, COLOR.error)]);
   frames(scene, "icon-tier", [shape(CHEVRONS, COLOR.up)]);
   frames(scene, "icon-uptime", [shape(HEART, COLOR.hakui)]);
+  frames(scene, "icon-react", [shape(ATOM, COLOR.token)]);
+  frames(scene, "icon-html", [shape(PAGE, COLOR.hakui)]);
+  frames(scene, "icon-diagram", [shape(CHART, COLOR.up)]);
   frames(scene, "drone", [drone()]);
   bakeSweep(scene);
   bakeDigits(scene);

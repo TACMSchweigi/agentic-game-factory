@@ -5,6 +5,7 @@ import { bakeEffects } from "./art/effects";
 import { bakeFloor } from "./art/floor";
 import { bakeIcons } from "./art/icons";
 import { canvas, frames, Pixels } from "./art/pixels";
+import { bakeSite } from "./art/site";
 import type { EnemyKind } from "../domain/enemies";
 import { drawText } from "./font";
 import { COLOR } from "./tokens";
@@ -47,6 +48,7 @@ export function bake(scene: Phaser.Scene) {
   frames(scene, "token", [grid(TOKEN)]);
   bakeFloor(scene);
   bakeBlocks(scene);
+  bakeSite(scene);
   for (const kind of Object.keys(ENEMY_LOOKS) as EnemyKind[]) bakeEnemy(scene, kind, ENEMY_LOOKS[kind]);
   bakeEnemy(scene, "exit", EXIT_LOOK);
   bakeEffects(scene);

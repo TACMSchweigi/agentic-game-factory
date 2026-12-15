@@ -72,6 +72,14 @@ Input: keyboard. Works with a coding agent: every day.
   crit deals 2x and its number shows amber, 20/35/55), `context.md` (+20/10/10k context,
   40/60/90) and `retry.md` (a revive per run at half HP with 2 s invulnerability, 40/80). Rank 1
   of all seven costs 170, about 8 runs of 10 to 15 minutes; every rank 800, about 40.
+- **Build site:** once per run, at a random time between minutes 2 and 6, a fenced site opens
+  off-screen and an arrow points to it. In it stand a Java method with 3 empty slots and its 3 lines
+  lying loose. Hakui shoves a line by walking into it, at 40% speed, and it snaps into a slot. With
+  every slot full it compiles: the right order builds, a wrong one shows javac's error and throws
+  the lines back. The swarm keeps coming.
+- **Artifacts:** a build offers one at random, for the rest of the run, take it or leave it: React
+  component (rate limit -25%, move speed -15%), HTML page (area +40%, damage taken +50%) or Diagram
+  (damage +40%, XP -25%). It shows as an icon in the bottom-right corner.
 - **Skills** (ranks 1 to 5, rate limit and context cost per rank):
   - **Grep:** fires a piercing beam at the nearest enemy. Each rank adds pierce and damage.
     Context: 8k per rank.
@@ -94,7 +102,7 @@ Input: keyboard. Works with a coding agent: every day.
   - **IndexOutOfBoundsException:** keeps its distance and shoots straight, non-homing projectiles.
   - **ClassCastException:** hits hard, and dodges the first hit by teleporting closer to Hakui,
     never onto it.
-  - Errors, such as OutOfMemoryError, are elites (quest 17).
+  - Errors, such as OutOfMemoryError, are elites (quest 18).
 - **Spawn director:** spawns enemies just off-screen around the player. Spawn rate and enemy mix
   ramp up with time survived.
 - **GC pause:** about every 90 s, "Stop-the-world" flashes on screen and every enemy freezes for
@@ -224,26 +232,39 @@ Input: keyboard. Works with a coding agent: every day.
       test walks Hakui into a block and sees it stop at the edge, and a screenshot shows blocks
       standing out from the floor. Habit: Autopilot. The scripted walk proves one way around one
       block; a unit test that walks around every shape from every side covers the rest.
-- [ ] 16. Artifacts: a build quest in a fenced area of the floor holds loose code blocks that Hakui
+- [x] 16. Artifacts: a build quest in a fenced area of the floor holds loose code blocks that Hakui
       shoves slowly by walking into them; slotted in the right order they compile and solve a
       small problem, and the build unlocks an artifact named like a Claude artifact (a React
       component, an HTML page, a diagram), each a strong bonus with a drawback. Done when: a test
       shoves the blocks into the right slots, sees the build pass and the artifact's bonus and
-      drawback apply, and a wrong order does not compile.
-- [ ] 17. Elites: now and then a Java `Error` (such as `StackOverflowError`, or `OutOfMemoryError`:
+      drawback apply, and a wrong order does not compile. Habit: Test first. The rules' tests drove
+      the shoving for every order of every puzzle before anything was drawn, so the browser tests
+      had only the wiring left to prove.
+- [ ] 17. The wild build site: at a random time between minutes 10 and 16 a second site opens, an
+      unfinished algorithm (such as a binary search or a bubble sort) with 4 to 7 parts missing. Its
+      build offers the owned artifact upgraded to its wild values (React component: rate limit -40%,
+      move speed -30%; HTML page: area +80%, damage taken doubled; Diagram: damage +80%, XP -50%), a
+      second artifact at its mild values, or neither; without an artifact, only a mild one. A failed
+      build is punished with one of three at random, so it never pays to fail on purpose: the build
+      log takes 15k context (30k at most, never past full) until a build succeeds, every line in a
+      wrong slot bursts out as 3 exceptions, CheckedExceptions among them, or the pipeline blocks
+      every skill for 3 s. Done when: a test builds it and sees the owned artifact at its wild
+      values, a test takes a second mild one, and a test fails it once per punishment and sees each
+      one apply.
+- [ ] 18. Elites: now and then a Java `Error` (such as `StackOverflowError`, or `OutOfMemoryError`:
       large, slow, a lot of HP) walks in among the exceptions, larger and far tougher, and drops a
       RELEASE chest when it dies, the only source of chests. Done when: a test kills an elite and sees a RELEASE drop where it died, and
       a test of 1000 normal kills sees none.
-- [ ] 18. +1 PROJECTILE joins the summaries: rare, once per run. Grep fires a second beam at the
+- [ ] 19. +1 PROJECTILE joins the summaries: rare, once per run. Grep fires a second beam at the
       next enemy, Edit swipes a second time behind Hakui, Bash blasts the next-densest cluster and
       Subagent gains a drone. Done when: a test per skill sees the extra projectile hit, and a test
       of 1000 summary offers sees +1 PROJECTILE rarely and never after it was taken.
-- [ ] 19. Evolutions through /compact: two skills at rank 5 merge into a new skill at rank 1, with
+- [ ] 20. Evolutions through /compact: two skills at rank 5 merge into a new skill at rank 1, with
       a higher context cost per rank than either, yet less context at rank 5 than the two together
       (for example Grep 5 + Edit 5 = 90k into one skill at 20k plus 14k per rank, 76k at rank 5).
       Done when: a test with two rank 5 skills sees the merge offered on /compact, takes it and
       sees both skills gone, the new skill at rank 1 and context reduced.
-- [ ] 20. Late-game pressure: past minute 5 nothing scales today, so a run at 15:29 with Faster
+- [ ] 21. Late-game pressure: past minute 5 nothing scales today, so a run at 15:29 with Faster
       inference x7 (243 px/s, four times an NPE) outran every enemy. Enemy HP, speed and spawn
       density keep rising with time survived, Faster inference stops at a cap below the fastest
       enemy, and after minute 10 a HYPER phase speeds up every enemy and the spawns. GC pauses come
@@ -251,16 +272,16 @@ Input: keyboard. Works with a coding agent: every day.
       heals every enemy to full HP. Done when: a test sees enemy HP and speed at minute 15 above
       minute 5, a test sees move speed stop at its cap, a test sees a wounded enemy at full HP
       after a full GC, and an idle Hakui at minute 15 crashes within 10 s.
-- [ ] 21. GC collects garbage: each GC pause merges the tokens on the field into fewer, bigger
+- [ ] 22. GC collects garbage: each GC pause merges the tokens on the field into fewer, bigger
       ones, each worth the XP of the tokens it took in. Done when: a test lays out many small
       tokens, reaches a GC pause and sees fewer tokens on the field with the same total XP.
-- [ ] 22. Attack patterns that add up: from set minutes of a run (picked with quest 20's scaling),
+- [ ] 23. Attack patterns that add up: from set minutes of a run (picked with quest 21's scaling),
       an enemy kind gains further attacks beside its first. First: IndexOutOfBoundsException fires
       three shots at once, one straight at Hakui, one aimed ahead along Hakui's direction of travel,
       and one that flies to a point behind Hakui, turns homing about halfway there and homes for a
       few seconds. Done when: a test past that minute sees each volley hold the three shots, the
       second land where a moving Hakui was headed and the third turn towards Hakui after it starts
       homing.
-- [ ] 23. Background music, synthesized in code like the sounds, looping during a run; M mutes it
+- [ ] 24. Background music, synthesized in code like the sounds, looping during a run; M mutes it
       with the sounds. Done when: a test sees the music start with the first key press and M
       silence it.

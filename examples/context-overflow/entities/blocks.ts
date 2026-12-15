@@ -6,12 +6,14 @@ import { type Blocks, CELL } from "../domain/blocks";
 const COLS = Math.ceil(WIDTH / CELL.w) + 1;
 const ROWS = Math.ceil(HEIGHT / CELL.h) + 1;
 
-/** Shows the blocks of code in the cells under the view: one sprite per cell, laid out again when the view enters new cells. */
+/** Shows the blocks of code in the cells under the view: one sprite per cell, laid out again when the view enters new cells or
+ * a build site clears some. */
 export class BlockSprites {
   readonly sprites: Phaser.GameObjects.Image[] = [];
   private readonly blocks: Blocks;
   private col = NaN;
   private row = NaN;
+  private clearing: Blocks["clearing"];
 
   constructor(scene: Phaser.Scene, blocks: Blocks) {
     this.blocks = blocks;
@@ -23,7 +25,9 @@ export class BlockSprites {
   follow(x: number, y: number) {
     const col = Math.floor((x - WIDTH / 2) / CELL.w);
     const row = Math.floor((y - HEIGHT / 2) / CELL.h);
-    if (col === this.col && row === this.row) return;
+    const { clearing } = this.blocks;
+    if (col === this.col && row === this.row && clearing === this.clearing) return;
+    this.clearing = clearing;
     this.col = col;
     this.row = row;
     for (let i = 0; i < this.sprites.length; i++) {

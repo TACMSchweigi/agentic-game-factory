@@ -1,0 +1,127 @@
+import { expect, type Page, test } from "@playwright/test";
+
+test.describe.configure({ mode: "parallel" });
+
+const SCENE = "window.game.run";
+const RUN = `${SCENE}.run`;
+const SITE = `${SCENE}.site`;
+const HAKUI = "window.game.player";
+// Hakui's body against a line, and a line's height.
+const BODY = 7;
+const LINE_H = 16;
+
+type Piece = { line: number; x: number; y: number; slot: number };
+
+/** A quiet run (Hakui cannot die, no skill fires, no one spawns) that has just reached the site's opening time. */
+async function openSite(page: Page, artifact: string) {
+  await page.goto("/examples/context-overflow/");
+  await page.waitForFunction(`${RUN} && window.game.state === "running"`);
+  await page.evaluate(`(() => { const s = ${SCENE}, r = s.run; r.hp = r.maxHp = 1e9; r.ranks.grep = 0;
+    s.spawnDue = () => {}; s.enemies.alive.fill(0); s.enemies.sprites.forEach((e) => e.setVisible(false));
+    s.builds.artifact = "${artifact}"; r.ms = s.site.openAt; })()`);
+  await page.waitForFunction(`${SITE}.state === "open"`);
+}
+
+/** Holds `key` with Hakui at x, y until `done`. */
+async function shove(page: Page, [x, y]: [number, number], key: string, done: string) {
+  await page.evaluate(`${HAKUI}.setPosition(${x}, ${y})`);
+  await page.keyboard.down(key);
+  await page.waitForFunction(done, undefined, { timeout: 20_000 });
+  await page.keyboard.up(key);
+}
+
+/** The autopilot: shoves the lines so that slot i holds line order[i], the middle one first, as it blocks the others. */
+async function build(page: Page, order: readonly number[]) {
+  for (const index of [1, 0, 2]) {
+    const { piece, w, y } = await page.evaluate<{ piece: Piece; w: number; y: number }>(
+      `(() => { const s = ${SITE}, piece = s.pieces[${index}];
+        return { piece: { ...piece }, w: s.pieceW, y: s.slotY(${JSON.stringify(order)}.indexOf(piece.line)) }; })()`,
+    );
+    const at = `${SITE}.pieces[${index}]`;
+    const middle = piece.x + w / 2;
+    if (y > piece.y)
+      await shove(page, [middle, piece.y - BODY - 2], "KeyS", `${at}.y > ${y - 3} || ${at}.slot >= 0`);
+    else if (y < piece.y)
+      await shove(
+        page,
+        [middle, piece.y + LINE_H + BODY + 2],
+        "KeyW",
+        `${at}.y < ${y + 3} || ${at}.slot >= 0`,
+      );
+    const now = await page.evaluate<number>(`${at}.y`);
+    await shove(page, [piece.x - BODY - 2, now + LINE_H / 2], "KeyD", `${at}.slot >= 0`);
+  }
+}
+
+const numbers = (page: Page) =>
+  page.evaluate<{ cooldown: number; speed: number; owned: number }>(
+    `({ cooldown: ${RUN}.cooldown("grep"), speed: ${RUN}.speed, owned: ${RUN}.artifacts.length })`,
+  );
+
+const shot = (page: Page, path: string) => page.locator("canvas").screenshot({ path });
+
+test("quest 16: the site opens off-screen, and an arrow points to it", async ({ page }, testInfo) => {
+  await openSite(page, "react");
+  const { dx, dy } = await page.evaluate<{ dx: number; dy: number }>(
+    `({ dx: Math.abs(${SITE}.x + 240 - ${HAKUI}.x), dy: Math.abs(${SITE}.y + 120 - ${HAKUI}.y) })`,
+  );
+  expect(dx >= 480 + 240 || dy >= 270 + 120, `${dx}, ${dy} lies outside the view`).toBe(true);
+  await page.waitForFunction(`${SCENE}.builds.pointer.arrow.visible`);
+  await shot(page, testInfo.outputPath("quest16-arrow.png"));
+  await page.evaluate(`${HAKUI}.setPosition(${SITE}.x + 20, ${SITE}.y + 80)`);
+  await page.waitForFunction(`!${SCENE}.builds.pointer.arrow.visible`);
+  await page.waitForTimeout(100);
+  await shot(page, testInfo.outputPath("quest16-site.png"));
+});
+
+test("quest 16: the right order builds, and the artifact's bonus and drawback apply", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(90_000);
+  await openSite(page, "react");
+  const before = await numbers(page);
+  await build(page, [0, 1, 2]);
+  expect(await page.evaluate(`${SITE}.state`)).toBe("built");
+  await shot(page, testInfo.outputPath("quest16-built.png"));
+  await page.waitForFunction(`window.game.state === "artifact"`);
+  await page.waitForTimeout(100);
+  await shot(page, testInfo.outputPath("quest16-card.png"));
+  expect((await numbers(page)).owned, "nothing applies before the pick").toBe(0);
+  await page.keyboard.press("Digit1");
+  await page.waitForFunction(`window.game.state === "running"`);
+  const after = await numbers(page);
+  expect(after.cooldown).toBeCloseTo(before.cooldown * 0.75);
+  expect(after.speed).toBeCloseTo(before.speed * 0.85);
+  await page.waitForTimeout(1000);
+  expect(await page.evaluate("window.game.state"), "the card comes once").toBe("running");
+  await page.keyboard.press("Escape");
+  const box = (await page.locator("canvas").boundingBox())!;
+  await page.mouse.move(box.x + (box.width * 935) / 960, box.y + (box.height * 515) / 540);
+  await page.waitForTimeout(200);
+  await shot(page, testInfo.outputPath("quest16-tooltip.png"));
+});
+
+test("quest 16: a wrong order does not compile and throws the lines back", async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  await openSite(page, "html");
+  await build(page, [0, 2, 1]);
+  expect(await page.evaluate(`${SITE}.state`)).toBe("failed");
+  await page.waitForTimeout(200);
+  await shot(page, testInfo.outputPath("quest16-failed.png"));
+  await page.waitForFunction(`${SITE}.state === "open"`);
+  expect(
+    await page.evaluate(`${SITE}.pieces.every((p) => p.slot < 0 && p.x === p.homeX && p.y === p.homeY)`),
+  ).toBe(true);
+  expect(await page.evaluate("window.game.state")).toBe("running");
+  expect((await numbers(page)).owned).toBe(0);
+});
+
+test("quest 16: leaving the artifact changes nothing", async ({ page }) => {
+  await openSite(page, "diagram");
+  const before = await numbers(page);
+  await page.evaluate(`${SITE}.state = "built"`);
+  await page.waitForFunction(`window.game.state === "artifact"`);
+  await page.keyboard.press("Digit2");
+  await page.waitForFunction(`window.game.state === "running"`);
+  expect(await numbers(page)).toEqual(before);
+});

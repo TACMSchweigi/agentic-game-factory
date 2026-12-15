@@ -1,12 +1,13 @@
 import Phaser from "phaser";
 import { bake } from "../design/art";
-import { HEIGHT, TEXT, WIDTH, ZOOM } from "../design/tokens";
+import { HEIGHT, WIDTH, ZOOM } from "../design/tokens";
 import { Blocks } from "../domain/blocks";
 import { Director } from "../domain/director";
 import { type DropKind, hotfixHeal, rollRelease } from "../domain/drops";
 import { gcPaused } from "../domain/gc";
 import { ENEMIES, type EnemyKind, spawnKind } from "../domain/enemies";
 import { Run, STUN } from "../domain/run";
+import { BuildSite } from "../domain/site";
 import { Bullets } from "../entities/bullets";
 import { Drops } from "../entities/drops";
 import { Enemies } from "../entities/enemies";
@@ -16,18 +17,21 @@ import { Hakui } from "../entities/hakui";
 import { DamageNumbers } from "../entities/numbers";
 import { Skills } from "../entities/skills";
 import { Tokens } from "../entities/tokens";
-import { onKey } from "../systems/keys";
+import { onKey, Steering } from "../systems/keys";
 import { loadSave } from "../systems/save";
 import { sfx, toggleMute } from "../systems/sound";
 import { GcBanner } from "../ui/gc";
 import { Hud } from "../ui/hud";
 import { HurtFlash } from "../ui/hurt";
 import { UiLayer } from "../ui/layer";
+import { pausedText } from "../ui/paused";
 import { ReleasePanel } from "../ui/release";
 import { Between } from "./between";
+import { Builds } from "./builds";
 import { Picks } from "./picks";
 
-export type RunState = "running" | "levelup" | "compact" | "release" | "paused" | "crashed" | "rules";
+export type RunState =
+  "running" | "levelup" | "compact" | "release" | "artifact" | "paused" | "crashed" | "rules";
 
 // A frame longer than this, after a stall or a hidden tab, plays as this long, so nothing jumps through a swarm.
 const MAX_FRAME_MS = 50;
@@ -39,13 +43,13 @@ const HAKUI_RADIUS = 5;
 // A swarm comes in from one direction, spread over this many art px.
 const SWARM_SPREAD = 60;
 
-type Keys = Record<"W" | "A" | "S" | "D" | "UP" | "DOWN" | "LEFT" | "RIGHT", Phaser.Input.Keyboard.Key>;
-
 /** One run: Hakui on the endless floor, the run's rules in `run`, the screen's state in `state`. */
 export class RunScene extends Phaser.Scene {
   state: RunState = "running";
   run!: Run;
   blocks!: Blocks;
+  site!: BuildSite;
+  builds!: Builds;
   hakui!: Hakui;
   enemies!: Enemies;
   tokens!: Tokens;
@@ -63,7 +67,7 @@ export class RunScene extends Phaser.Scene {
   private director!: Director;
   private readonly due = { singles: 0, swarm: 0 };
   private floor!: Floor;
-  private keys!: Keys;
+  private steering!: Steering;
   private paused!: Phaser.GameObjects.Text;
   // Hakui's last move direction: Edit swipes this way.
   private faceX = 1;
@@ -81,6 +85,7 @@ export class RunScene extends Phaser.Scene {
     this.director = new Director();
     const layer = new UiLayer(this);
     this.blocks = new Blocks(Math.floor(Math.random() * 2 ** 32));
+    this.site = new BuildSite(Math.random);
     this.floor = new Floor(this, this.blocks);
     this.tokens = new Tokens(this);
     this.drops = new Drops(this);
@@ -97,12 +102,13 @@ export class RunScene extends Phaser.Scene {
       (x, y, amount, crit) => this.numbers.show(x, y, amount, crit),
       (x, y, shot) => this.bullets.fire(x, y, this.hakui.x, this.hakui.y, shot),
     );
-    this.hakui = new Hakui(this, this.blocks);
+    this.hakui = new Hakui(this, this.blocks, this.site);
     this.exit = new SystemExit(this);
     this.skills = new Skills(this, this.enemies, this.run);
     this.hurtFlash = new HurtFlash(this, layer);
     this.hud = new Hud(this, layer);
     this.picks = new Picks(this, layer, this.run, (state) => (this.state = state));
+    this.builds = new Builds(this, layer, this.run, this, () => this.resume());
     this.between = new Between(this, layer, (state) => (this.state = state));
     this.gcBanner = new GcBanner(this, layer);
     // After the level-up panel: an Enter that closes the chest and opens a level-up reaches the level-up's key
@@ -117,20 +123,9 @@ export class RunScene extends Phaser.Scene {
       },
       () => this.closeRelease(),
     );
-    this.paused = layer.ui(
-      this.add
-        // High up: the tooltips open above the bottom row and reach to the middle of the screen.
-        .text(WIDTH / 2, 130, "PAUSED\n\nHOVER A SKILL OR UPGRADE\nFOR DETAILS", {
-          ...TEXT,
-          align: "center",
-        })
-        .setOrigin(0.5)
-        .setScale(2)
-        .setDepth(100)
-        .setVisible(false),
-    );
+    this.paused = pausedText(this, layer);
     this.cameras.main.setZoom(ZOOM).startFollow(this.hakui.sprite, true);
-    this.keys = this.input.keyboard!.addKeys("W,A,S,D,UP,DOWN,LEFT,RIGHT") as Keys;
+    this.steering = new Steering(this);
     onKey(this, "keydown-ESC", () => this.togglePause());
     onKey(this, "keydown-M", toggleMute);
   }
@@ -141,17 +136,7 @@ export class RunScene extends Phaser.Scene {
     this.hakui.health(this.run.hp / this.run.maxHp);
     this.hurtFlash.update(Math.min(delta, MAX_FRAME_MS));
     this.release.update(Math.min(delta, MAX_FRAME_MS));
-    if (this.state !== "running") {
-      // A crash keeps the fatal hit's red; a panel or the pause shows Hakui steady, not frozen mid-blink.
-      if (this.state !== "crashed") this.hakui.showHurt(Infinity);
-      this.gcBanner.update(false, 0);
-      const pointer = this.input.activePointer;
-      const x = pointer.x / ZOOM;
-      const y = pointer.y / ZOOM;
-      if (this.state === "paused") this.hud.hover(this.run, x, y);
-      else if (this.state === "release") this.hud.hover(this.run, x, y, this.release.at(x, y));
-      return;
-    }
+    if (this.state !== "running") return this.standStill();
     const ms = Math.min(delta, MAX_FRAME_MS);
     const { run, hakui, enemies } = this;
     run.tick(ms);
@@ -175,9 +160,24 @@ export class RunScene extends Phaser.Scene {
     // A chest opened this frame shows first; its level-ups wait for it to close.
     if (collected) sfx.pickup();
     if (collected && run.collect(collected) && this.state === "running") this.picks.offer();
+    // Last, so a chest or a level-up of this frame shows first: the artifact waits until the world runs again.
+    if (this.builds.update(ms, hakui.x, hakui.y) && this.state === "running")
+      this.state = this.builds.offer();
     enemies.cull(hakui.x, hakui.y, CULL_DISTANCE);
     this.drops.cull(hakui.x, hakui.y, CULL_DISTANCE);
     this.floor.follow(hakui.x, hakui.y);
+  }
+
+  /** A frame of a panel, the pause or the crash screen: the world stands, the HUD explains what the mouse is on. */
+  private standStill() {
+    // A crash keeps the fatal hit's red; a panel or the pause shows Hakui steady, not frozen mid-blink.
+    if (this.state !== "crashed") this.hakui.showHurt(Infinity);
+    this.gcBanner.update(false, 0);
+    const pointer = this.input.activePointer;
+    const x = pointer.x / ZOOM;
+    const y = pointer.y / ZOOM;
+    if (this.state === "paused") this.hud.hover(this.run, x, y);
+    else if (this.state === "release") this.hud.hover(this.run, x, y, this.release.at(x, y));
   }
 
   /** The ms the enemies and their shots move this frame: 0 in a GC pause, which never stops Hakui. */
@@ -209,9 +209,7 @@ export class RunScene extends Phaser.Scene {
 
   private walk(time: number, ms: number) {
     if (this.run.stunned) return this.hakui.move(0, 0, 0, time, ms);
-    const { keys } = this;
-    const dx = Number(keys.D.isDown || keys.RIGHT.isDown) - Number(keys.A.isDown || keys.LEFT.isDown);
-    const dy = Number(keys.S.isDown || keys.DOWN.isDown) - Number(keys.W.isDown || keys.UP.isDown);
+    const { dx, dy } = this.steering;
     if (dx || dy) {
       this.faceX = dx;
       this.faceY = dy;
@@ -267,6 +265,11 @@ export class RunScene extends Phaser.Scene {
   private closeRelease() {
     this.release.hide();
     this.hud.hideTooltip();
+    this.resume();
+  }
+
+  /** Back to the run, or to the level-ups earned while a chest or an artifact's card was open. */
+  private resume() {
     if (this.run.pending > 0) this.picks.offer();
     else this.state = "running";
   }
