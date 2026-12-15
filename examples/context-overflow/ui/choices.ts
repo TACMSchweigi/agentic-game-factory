@@ -164,7 +164,7 @@ export class Choices {
       slot.push(obj);
       return this.add(obj);
     };
-    own(scene.add.image(x, TOP, "pixel").setOrigin(0).setScale(CARD_W, CARD_H).setTint(TINT.glyph));
+    own(scene.add.image(x, TOP, "pixel").setOrigin(0).setScale(CARD_W, CARD_H).setTint(TINT.panel));
     own(scene.add.text(x + PAD, TOP + PAD, String(i + 1), { ...TEXT, color: COLOR.hakui }).setScale(2));
     return new Card(scene, x, TOP, own);
   }

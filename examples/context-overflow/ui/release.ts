@@ -216,7 +216,7 @@ export class ReleasePanel {
   private reel(scene: Phaser.Scene, layer: UiLayer): Reel {
     return {
       plate: this.add(
-        rect(scene, layer, { x: 0, y: 0, w: REEL, h: REEL, tint: TINT.glyph, depth: DEPTH + 2 }),
+        rect(scene, layer, { x: 0, y: 0, w: REEL, h: REEL, tint: TINT.panel, depth: DEPTH + 2 }),
       ),
       icon: this.add(layer.ui(scene.add.image(0, 0, ICONS[0]).setDepth(DEPTH + 3))),
       label: this.add(

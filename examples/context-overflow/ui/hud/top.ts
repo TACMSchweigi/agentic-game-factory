@@ -40,11 +40,11 @@ export class TopBar {
     this.xpFill = rect(scene, layer, { x: 0, y: 0, w: 0, h: XP_H, tint: TINT.token, depth: DEPTH + 1 });
     const plate = { tint: TINT.outline, depth: DEPTH, alpha: PLATE_ALPHA };
     rect(scene, layer, { ...plate, x: 0, y: ROW_Y, w: ROW_W, h: 2 * ROW_H });
-    rect(scene, layer, { ...CTX_BAR, tint: TINT.glyph, depth: DEPTH + 1 });
+    rect(scene, layer, { ...CTX_BAR, tint: TINT.panel, depth: DEPTH + 1 });
     this.ctxFill = rect(scene, layer, { ...CTX_BAR, tint: TINT.token, depth: DEPTH + 2 });
     label(scene, layer, PAD + 2, CTX_Y + 3, DEPTH + 3).setText("CTX");
     this.ctx = label(scene, layer, HP_TEXT_X, CTX_Y + 3, DEPTH + 3);
-    rect(scene, layer, { ...HP_BAR, tint: TINT.glyph, depth: DEPTH + 1 });
+    rect(scene, layer, { ...HP_BAR, tint: TINT.panel, depth: DEPTH + 1 });
     this.hpFill = rect(scene, layer, { ...HP_BAR, tint: TINT.error, depth: DEPTH + 2 });
     this.level = label(scene, layer, PAD + 2, TEXT_Y, DEPTH + 3);
     this.hp = label(scene, layer, HP_TEXT_X, TEXT_Y, DEPTH + 3);

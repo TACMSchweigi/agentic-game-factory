@@ -91,7 +91,7 @@ function slot(scene: Phaser.Scene, layer: UiLayer, id: SkillId): Slot {
       y: PIP.y,
       w: PIP.w,
       h: PIP.h,
-      tint: TINT.glyph,
+      tint: TINT.panel,
       depth: DEPTH + 1,
     });
     pips.push(pip.setVisible(false));
@@ -116,5 +116,5 @@ function slot(scene: Phaser.Scene, layer: UiLayer, id: SkillId): Slot {
 
 /** Lights one pip per rank in Hakui's colour. */
 function showRank(s: Slot, rank: number) {
-  for (let p = 0; p < MAX_RANK; p++) s.pips[p].setTint(p < rank ? TINT.hakui : TINT.glyph);
+  for (let p = 0; p < MAX_RANK; p++) s.pips[p].setTint(p < rank ? TINT.hakui : TINT.panel);
 }

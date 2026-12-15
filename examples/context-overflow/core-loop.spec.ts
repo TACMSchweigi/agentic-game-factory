@@ -37,15 +37,10 @@ async function open(page: Page) {
 }
 
 /**
- * Plays until the page-side expression `until` holds, picking a level-up option whenever one is offered: a level-up
- * stops the run clock until a pick. `pick` chooses the option's index from the offer (default: option 1).
+ * Plays until the page-side expression `until` holds, picking option 1 whenever a level-up is offered: a level-up
+ * stops the run clock until a pick.
  */
-async function play(
-  page: Page,
-  until: string,
-  timeout = 60_000,
-  pick: (choices: string[]) => number = () => 0,
-) {
+async function play(page: Page, until: string, timeout = 60_000) {
   const deadline = Date.now() + timeout;
   for (;;) {
     const handle = await page.waitForFunction(
@@ -54,8 +49,8 @@ async function play(
       { timeout: Math.max(1, deadline - Date.now()) },
     );
     if ((await handle.jsonValue()) === "done") return;
-    const { choices, pending } = await run(page);
-    await page.keyboard.press(`Digit${pick(choices) + 1}`);
+    const { pending } = await run(page);
+    await page.keyboard.press("Digit1");
     await page.waitForFunction(`window.game.state !== "levelup" || ${RUN}.pending < ${pending}`, undefined, {
       timeout: Math.max(1, deadline - Date.now()),
     });
@@ -95,13 +90,9 @@ test("quest 1: D moves Hakui right across the tiled floor", async ({ page }, tes
 test("quest 2: an idle Hakui crashes within 30 s, and R starts a new run", async ({ page }) => {
   test.setTimeout(120_000);
   await open(page);
-  // Uptime heals and raises max HP, which would only delay the crash this test waits for.
-  const notUptime = (choices: string[]) =>
-    Math.max(
-      0,
-      choices.findIndex((id) => id !== "uptime"),
-    );
-  await play(page, `window.game.state === "crashed" || ${RUN}.seconds > 30`, 100_000, notUptime);
+  // With a second skill or Uptime from a level-up, an idle run can outlive 30 s: 3 of 40 crashed at 35 to 38 s.
+  await noLevelUp(page);
+  await play(page, `window.game.state === "crashed" || ${RUN}.seconds > 30`, 100_000);
   expect(await page.evaluate<string>("window.game.state")).toBe("crashed");
   expect((await run(page)).seconds).toBeLessThanOrEqual(30);
   await page.keyboard.press("KeyR");

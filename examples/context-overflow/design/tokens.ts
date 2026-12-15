@@ -12,7 +12,9 @@ export const ZOOM = SCREEN_W / WIDTH;
 export const COLOR = {
   ide: "#1e1f22",
   // The floor's code: legible when looked at, and still far darker than anything that stands on it.
-  glyph: "#42454b",
+  code: "#42454b",
+  // Cards, reels and the empty part of the HUD's bars.
+  panel: "#2b2d30",
   hakui: "#d9774b",
   hakuiLight: "#e8956c",
   hakuiDark: "#a9532f",

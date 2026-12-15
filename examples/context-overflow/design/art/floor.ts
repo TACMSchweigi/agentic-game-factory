@@ -50,7 +50,7 @@ export function bakeFloor(scene: Phaser.Scene) {
   const ctx = texture.getContext();
   ctx.fillStyle = COLOR.ide;
   ctx.fillRect(0, 0, TILE.width, TILE.height);
-  ctx.fillStyle = COLOR.glyph;
+  ctx.fillStyle = COLOR.code;
   for (const { x, y, lines } of SNIPPETS)
     lines.forEach((line, i) => drawMono(ctx, line, x, y + (i + 0.5) * LINE, CHAR));
   texture.refresh();
