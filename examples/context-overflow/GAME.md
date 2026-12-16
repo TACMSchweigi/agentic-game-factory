@@ -78,7 +78,7 @@ Input: keyboard. Works with a coding agent: every day.
   line by walking into it, diagonally too, at 40% speed. The first line in takes slot 1, wherever it
   comes from, the next one slot 2. With every slot full it compiles: the right lines in the right
   order build, anything else shows javac's error or a failed test and throws the lines back. Standing
-  2.5 s on the RESET pad in the fence's corner sends them home without a build. The swarm keeps
+  1.5 s on the RESET pad in the fence's corner sends them home without a build. The swarm keeps
   coming.
 - **Artifacts:** a build offers one at random, for the rest of the run, take it or leave it: React
   component (rate limit -25%, move speed -15%), HTML page (area +40%, damage taken +50%) or Diagram
@@ -244,7 +244,8 @@ Input: keyboard. Works with a coding agent: every day.
       every order of every puzzle before anything was drawn; the browser tests prove only the
       wiring.
 - [ ] 17. The wild build site: at a random time between minutes 10 and 16 a second site opens, an
-      unfinished algorithm (such as a binary search or a bubble sort) with 4 to 7 parts missing. Its
+      unfinished algorithm (such as a binary search or a bubble sort) with 4 to 7 parts missing.
+      Hakui shoves its parts at 60% speed instead of 40%, since there are more of them. Its
       build offers the owned artifact upgraded to its wild values (React component: rate limit -40%,
       move speed -30%; HTML page: area +80%, damage taken doubled; Diagram: damage +80%, XP -50%), a
       second artifact at its mild values, or neither; without an artifact, only a mild one. A failed

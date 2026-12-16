@@ -12,7 +12,7 @@ export const METHOD = { indent: 14, top: 22, pitch: 26, pad: 8, h: 118 } as cons
 /** The site opens at a random run time between these, ms. */
 export const OPENS = { from: 120_000, to: 360_000 } as const;
 /** The pad in the fence's top left corner: `ms` on it send every line home. */
-export const RESET = { x: 10, y: 10, w: 48, h: 24, ms: 2500 } as const;
+export const RESET = { x: 10, y: 10, w: 48, h: 24, ms: 1500 } as const;
 // Hakui's pace while it shoves a line, as a share of its speed.
 const SHOVE = 0.4;
 const SLOTS = 3;

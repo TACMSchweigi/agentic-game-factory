@@ -109,7 +109,7 @@ test("quest 16: the right order builds, and the artifact's bonus and drawback ap
   await shot(page, testInfo.outputPath("quest16-tooltip.png"));
 });
 
-test("quest 16: a line shoved diagonally goes into slot 1, and 2.5 s on the pad reset it", async ({
+test("quest 16: a line shoved diagonally goes into slot 1, and 1.5 s on the pad reset it", async ({
   page,
 }, testInfo) => {
   await openSite(page, "html");
@@ -122,8 +122,9 @@ test("quest 16: a line shoved diagonally goes into slot 1, and 2.5 s on the pad 
   await page.keyboard.up("KeyS");
   await page.waitForFunction(`${at}.slot === 0 && ${at}.y === ${SITE}.slotY(0)`);
   await page.keyboard.up("KeyD");
-  await page.evaluate(`${HAKUI}.setPosition(${SITE}.x + 34, ${SITE}.y + 22)`);
-  await page.waitForFunction(`${SITE}.resetting > 0.5`);
+  // Watched from inside the page: on a busy machine a second call arrives after the reset.
+  await page.evaluate(`new Promise((seen) => { ${HAKUI}.setPosition(${SITE}.x + 34, ${SITE}.y + 22);
+    const look = () => ${SITE}.resetting > 0.5 ? seen() : requestAnimationFrame(look); look(); })`);
   await shot(page, testInfo.outputPath("quest16-reset.png"));
   await page.waitForFunction(`${SITE}.filled === 0 && ${SITE}.state === "open"`);
   expect(await page.evaluate(`[${at}.x, ${at}.y]`)).toEqual([first.x, first.y]);

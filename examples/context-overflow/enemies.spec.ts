@@ -27,16 +27,26 @@ test("quest 10: an AbstractFactoryFactory spawns NullPointerExceptions", async (
 
 test("quest 10: a CheckedException's hit pushes Hakui back and stuns it", async ({ page }) => {
   await quiet(page);
-  const x = await page.evaluate<number>("window.game.player.x");
   await page.keyboard.down("KeyD");
-  await page.evaluate(`${SCENE}.enemies.spawn("checked", window.game.player.x + 12, window.game.player.y)`);
-  await page.waitForFunction(`${RUN}.stunned`);
-  await page.waitForTimeout(250);
-  const pushed = await page.evaluate<number>("window.game.player.x");
+  // Watched from inside the page: on a busy machine a second call arrives after the stun.
+  const { x, pushed, stunned, later } = await page.evaluate<{
+    x: number;
+    pushed: number;
+    stunned: boolean;
+    later: number;
+  }>(`(async () => { const r = ${RUN}, p = window.game.player;
+    const until = (done) => new Promise((ok) => { const look = () => done() ? ok() : requestAnimationFrame(look); look(); });
+    const x = p.x;
+    ${SCENE}.enemies.spawn("checked", x + 12, p.y);
+    await until(() => r.stunned);
+    const hit = r.ms;
+    await until(() => r.ms >= hit + 250);
+    const pushed = p.x, stunned = r.stunned;
+    await until(() => r.ms >= hit + 400);
+    return { x, pushed, stunned, later: p.x }; })()`);
   expect(pushed).toBeLessThan(x);
-  expect(await page.evaluate<boolean>(`${RUN}.stunned`)).toBe(true);
-  await page.waitForTimeout(150);
-  expect(await page.evaluate<number>("window.game.player.x")).toBeLessThanOrEqual(pushed + 1);
+  expect(stunned).toBe(true);
+  expect(later).toBeLessThanOrEqual(pushed + 1);
   await page.keyboard.up("KeyD");
 });
 

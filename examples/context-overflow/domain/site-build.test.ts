@@ -85,11 +85,11 @@ describe("the slots", () => {
 describe("the reset pad", () => {
   const on = (site: BuildSite) => [site.x + RESET.x + RESET.w / 2, site.y + RESET.y + RESET.h / 2] as const;
 
-  it("sends every line home after 2.5 s on it, without an error", () => {
+  it("sends every line home after 1.5 s on it, without an error", () => {
     const site = opened();
     const before = layout(site);
     build(site, [2, 4]);
-    expect(site.stand(...on(site), 2400)).toBe(false);
+    expect(site.stand(...on(site), 1400)).toBe(false);
     expect(site.stand(...on(site), 100)).toBe(true);
     expect([site.state, site.error]).toEqual(["reset", ""]);
     wait(site, 400);
@@ -102,9 +102,9 @@ describe("the reset pad", () => {
   it("starts over when Hakui steps off", () => {
     const site = opened();
     build(site, [2]);
-    site.stand(...on(site), 2400);
+    site.stand(...on(site), 1400);
     site.stand(site.x + SITE.w / 2, site.y + 40, 16);
-    expect(site.stand(...on(site), 2400)).toBe(false);
+    expect(site.stand(...on(site), 1400)).toBe(false);
   });
 
   it("does nothing while every line lies at home", () => {
