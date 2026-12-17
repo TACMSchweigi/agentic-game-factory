@@ -57,7 +57,7 @@ Input: keyboard. Works with a coding agent: every day.
     it opens **/compact**, which counts the pick as taken (Grep 4 > 5 shows as rank 5): halve the
     ranks (rounded down) of one of the three skills taking the most context, then pick 1 of 3 random **summaries**, kept for the run: DAMAGE +8%, RATE LIMIT -6%,
     AREA +10% (Bash radius, Edit blade, drone orbit, Grep beam width) or TOKENS +10% XP. A summary
-    picked again adds 90% of its last step. Now and then (5%, once per run) the rare +1 PROJECTILE takes a
+    picked again adds 90% of its last step. Rarely (5%, once per run) +1 PROJECTILE takes a
     summary's place: a second Grep beam at the next enemy, an Edit swipe behind Hakui, a Bash blast on the
     next-densest cluster and one more drone, for 15% less damage. Then the card applies, or /compact repeats while it
     still overflows. Esc steps back a screen. RELEASE chests roll only picks that fit. On the
@@ -283,10 +283,12 @@ Input: keyboard. Works with a coding agent: every day.
       a test of 1000 normal kills sees none. Habit: A skill of your own. The `add-enemy` skill named
       elites from the start but not where an attack of their own belongs; a bot that reacts late then
       showed that walking copies, not dashes, landed most hits.
-- [ ] 19. +1 PROJECTILE joins the summaries: rare, once per run. Grep fires a second beam at the
+- [x] 19. +1 PROJECTILE joins the summaries: rare, once per run. Grep fires a second beam at the
       next enemy, Edit swipes a second time behind Hakui, Bash blasts the next-densest cluster and
       Subagent gains a drone. Done when: a test per skill sees the extra projectile hit, and a test
-      of 1000 summary offers sees +1 PROJECTILE rarely and never after it was taken.
+      of 1000 summary offers sees +1 PROJECTILE rarely and never after it was taken. Habit: Test first.
+      The browser tests still failed once the code was written: they play the last build, which
+      predated it.
 - [ ] 20. Evolutions through /compact: two skills at rank 5 merge into a new skill at rank 1, with
       a higher context cost per rank than either, yet less context at rank 5 than the two together
       (for example Grep 5 + Edit 5 = 90k into one skill at 20k plus 14k per rank, 76k at rank 5).
