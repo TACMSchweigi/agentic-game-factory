@@ -143,6 +143,9 @@ test("quest 18: a StackOverflowError dashes past where Hakui stood when it aimed
   await quiet(page);
   const i = await spawn(page, "soe", 150);
   const phase = `${SCENE}.elites.recursion.charges[${i}].phase`;
+  // It aims soon: after its longest walk it would stand on Hakui, with no side to dash to.
+  await page.waitForFunction(`!${ENEMIES}.fresh[${i}]`);
+  await page.evaluate(`${SCENE}.elites.recursion.charges[${i}].left = 100`);
   await page.waitForFunction(`${phase} === "aim"`);
   const aimed = await page.evaluate<number>(`${ENEMIES}.sprites[${i}].x`);
   await page.waitForFunction(`${phase} === "walk"`);
@@ -199,5 +202,21 @@ for (const [where, dx, hurt] of [
     await page.waitForFunction(`!${ENEMIES}.fresh[${i}]`);
     await page.evaluate(`${RUN}.hp = ${RUN}.maxHp = 1000; ${SCENE}.elites.leak.heap.untilDump = 1200`);
     await page.waitForFunction(`${SCENE}.elites.leak.heap.untilDump > 5000`);
+    expect(await page.evaluate<number>(`${RUN}.hp`)).toBe(1000 - hurt);
+  });
+
+for (const [what, moves, hurt] of [
+  ["hits a Hakui that stays", false, 20],
+  ["misses a Hakui that walks off", true, 0],
+] as const)
+  test(`quest 18: a heap dump's aftershock ${what}`, async ({ page }) => {
+    await quiet(page);
+    const i = await spawn(page, "oom", 160);
+    await page.waitForFunction(`!${ENEMIES}.fresh[${i}]`);
+    await page.evaluate(`${RUN}.hp = ${RUN}.maxHp = 1000; ${SCENE}.elites.leak.heap.untilDump = 100`);
+    await page.waitForFunction(`${SCENE}.elites.leak.heap.untilShock > 0`);
+    if (moves) await page.keyboard.down("KeyA");
+    await page.waitForFunction(`${SCENE}.elites.leak.heap.untilShock === 0`);
+    await page.keyboard.up("KeyA");
     expect(await page.evaluate<number>(`${RUN}.hp`)).toBe(1000 - hurt);
   });

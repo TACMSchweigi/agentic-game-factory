@@ -6,8 +6,8 @@
  */
 export const CHARGE = {
   walk: 2000,
-  aim: 900,
-  again: 600,
+  aim: 600,
+  again: 350,
   dash: 800,
   px: 200,
   rounds: 4,

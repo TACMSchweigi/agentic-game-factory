@@ -4,6 +4,8 @@
 export const LEAK = { reach: 120, sip: 500, meals: 30, heal: 10, swell: 0.3 } as const;
 /** Every `every` ms a circle of `radius`, which filled for the last `warn` ms, bursts. */
 export const DUMP = { every: 6000, warn: 1200, radius: 90, damage: 20 } as const;
+/** The dump's aftershock: with Hakui within `range`, a second circle fills for `warn` ms where Hakui stood at the dump. */
+export const AFTERSHOCK = { range: 400, warn: 1000, radius: 60, damage: 20 } as const;
 
 export class Heap {
   /** XP of the tokens it ate, which it leaves when it dies. */
@@ -11,9 +13,11 @@ export class Heap {
   private meals = 0;
   private untilMeal = 0;
   private untilDump: number = DUMP.every;
+  // Ms until the aftershock bursts, or 0 without one.
+  private untilShock = 0;
 
   reset() {
-    this.xp = this.meals = this.untilMeal = 0;
+    this.xp = this.meals = this.untilMeal = this.untilShock = 0;
     this.untilDump = DUMP.every;
   }
 
@@ -24,6 +28,23 @@ export class Heap {
     if (this.untilDump > 0) return false;
     this.untilDump += DUMP.every;
     return true;
+  }
+
+  /** Starts an aftershock. */
+  shock() {
+    this.untilShock = AFTERSHOCK.warn;
+  }
+
+  /** Advances the aftershock by `ms`; whether it bursts now. */
+  tickShock(ms: number) {
+    if (!this.untilShock) return false;
+    this.untilShock = Math.max(0, this.untilShock - ms);
+    return this.untilShock === 0;
+  }
+
+  /** How full the aftershock's circle is, 0 (none) to 1. */
+  get shockWarning() {
+    return this.untilShock ? Math.max(0.01, 1 - this.untilShock / AFTERSHOCK.warn) : 0;
   }
 
   get hungry() {

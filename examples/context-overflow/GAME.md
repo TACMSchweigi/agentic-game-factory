@@ -122,7 +122,8 @@ Input: keyboard. Works with a coding agent: every day.
     which one to fight first is the fight. No single hit skips a split.
   - **OutOfMemoryError** (from 5:00): slow and huge. It eats tokens within 120 px, one every 0.5 s and 30
     at most, heals 10 HP and swells with each, and leaves all it ate when it dies. Every 6 s a 90 px
-    circle fills around it for 1.2 s and bursts for 20 damage.
+    circle fills around it for 1.2 s and bursts for 20 damage. Then an aftershock follows within 400 px: a
+    60 px circle fills for 1 s where Hakui stood at the burst, and bursts for 20 more.
 - **Spawn director:** spawns enemies just off-screen around the player. Spawn rate and enemy mix
   ramp up with time survived.
 - **GC pause:** about every 90 s, "Stop-the-world" flashes on screen and every enemy freezes for
@@ -274,10 +275,12 @@ Input: keyboard. Works with a coding agent: every day.
       one apply. Habit: Git save points. The rules got their own commit before anything was drawn;
       running every order through the JDK found a second right answer in the bubble sort, which the
       game would have punished.
-- [ ] 18. Elites: now and then a Java `Error` (such as `StackOverflowError`, or `OutOfMemoryError`:
+- [x] 18. Elites: now and then a Java `Error` (such as `StackOverflowError`, or `OutOfMemoryError`:
       large, slow, a lot of HP) walks in among the exceptions, larger and far tougher, and drops a
       RELEASE chest when it dies, the only source of chests. Done when: a test kills an elite and sees a RELEASE drop where it died, and
-      a test of 1000 normal kills sees none.
+      a test of 1000 normal kills sees none. Habit: A skill of your own. The `add-enemy` skill named
+      elites from the start but not where an attack of their own belongs; a bot that reacts late then
+      showed that walking copies, not dashes, landed most hits.
 - [ ] 19. +1 PROJECTILE joins the summaries: rare, once per run. Grep fires a second beam at the
       next enemy, Edit swipes a second time behind Hakui, Bash blasts the next-densest cluster and
       Subagent gains a drone. Done when: a test per skill sees the extra projectile hit, and a test

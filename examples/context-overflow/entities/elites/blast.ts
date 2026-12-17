@@ -10,7 +10,7 @@ const SHARD_MS = 900;
 const SPEED = { min: 90, max: 260 };
 const COLORS = [TINT.flash, TINT.spark, TINT.hakuiLight, TINT.error, TINT.token];
 
-/** A heap dump: the circle that warns of it, the explosion, and the bytes it throws out. */
+/** An explosion reaching `radius` art px: the circle that warns of it, its blast, and the bytes it throws out. */
 export class HeapBlast {
   private readonly ring: Phaser.GameObjects.Image;
   private readonly disc: Phaser.GameObjects.Image;
@@ -19,11 +19,14 @@ export class HeapBlast {
   private readonly vx = new Float32Array(SHARDS);
   private readonly vy = new Float32Array(SHARDS);
   private age = Infinity;
+  private readonly radius: number;
 
-  constructor(scene: Phaser.Scene) {
-    this.ring = scene.add.image(0, 0, "dump-ring").setDepth(3).setVisible(false);
+  constructor(scene: Phaser.Scene, radius: number) {
+    this.radius = radius;
+    const scale = radius / DUMP.radius;
+    this.ring = scene.add.image(0, 0, "dump-ring").setScale(scale).setDepth(3).setVisible(false);
     this.disc = scene.add.image(0, 0, "dump-disc").setDepth(3).setAlpha(0.5).setVisible(false);
-    this.blast = scene.add.image(0, 0, "dump", 0).setDepth(8).setVisible(false);
+    this.blast = scene.add.image(0, 0, "dump", 0).setScale(scale).setDepth(8).setVisible(false);
     for (let n = 0; n < SHARDS; n++)
       this.shards.push(
         scene.add
@@ -39,7 +42,7 @@ export class HeapBlast {
     this.ring.setPosition(x, y).setVisible(share > 0);
     this.disc
       .setPosition(x, y)
-      .setScale(share)
+      .setScale((share * this.radius) / DUMP.radius)
       .setVisible(share > 0);
   }
 
@@ -72,6 +75,6 @@ export class HeapBlast {
 
   /** Whether x, y lies inside the circle last shown. */
   reaches(x: number, y: number) {
-    return (this.ring.x - x) ** 2 + (this.ring.y - y) ** 2 <= DUMP.radius ** 2;
+    return (this.ring.x - x) ** 2 + (this.ring.y - y) ** 2 <= this.radius ** 2;
   }
 }

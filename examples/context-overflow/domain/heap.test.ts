@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DUMP, Heap, LEAK } from "./heap";
+import { AFTERSHOCK, DUMP, Heap, LEAK } from "./heap";
 
 describe("an OutOfMemoryError's heap", () => {
   it("eats at most one token per sip and 30 in all, so it heals 300 HP at most", () => {
@@ -31,5 +31,17 @@ describe("an OutOfMemoryError's heap", () => {
       expect(warned).toBeGreaterThanOrEqual(DUMP.warn - 50);
       expect(warned).toBeLessThanOrEqual(DUMP.warn);
     }
+  });
+
+  it("bursts an aftershock once, after its warning, and none unless one was started", () => {
+    const heap = new Heap();
+    expect([heap.tickShock(50), heap.shockWarning]).toEqual([false, 0]);
+    heap.shock();
+    const bursts: number[] = [];
+    for (let ms = 50; ms < 3000; ms += 50) {
+      expect(heap.shockWarning > 0).toBe(ms <= AFTERSHOCK.warn);
+      if (heap.tickShock(50)) bursts.push(ms);
+    }
+    expect(bursts).toEqual([AFTERSHOCK.warn]);
   });
 });
