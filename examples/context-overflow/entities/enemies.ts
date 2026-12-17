@@ -13,6 +13,14 @@ const HATCH_LIMIT = ENEMY_CAPACITY - 100;
 const DODGE_GAP = 24;
 // A hit paints the enemy white this long.
 const FLASH_MS = 80;
+
+/** What the scene does about the enemies; `leave` puts an outrun elite's sprite back near Hakui. */
+type Events = {
+  readonly kill: (x: number, y: number, kind: EnemyKind) => void;
+  readonly hit: (x: number, y: number, amount: number, crit: boolean) => void;
+  readonly shoot: (x: number, y: number, shot: Shot) => void;
+  readonly leave: (sprite: Point) => void;
+};
 // A push's speed falls off by e every this many ms: a push of v px/s carries an enemy walking at w px/s about
 // (v - w) * 0.15 px, since the enemy walks again once the push is slower than its walk.
 export const KNOCK_DECAY_MS = 150;
@@ -29,6 +37,8 @@ export class Enemies {
   readonly points: Point[] = [];
   readonly slot = new Int16Array(ENEMY_CAPACITY);
   count = 0;
+  /** Elites alive now. */
+  elites = 0;
   /** Whether last frame's live enemies reached HATCH_LIMIT: `count` is rebuilt during the walk, so a factory reads this. */
   private crowded = false;
   private readonly pace = new Float32Array(ENEMY_CAPACITY);
@@ -47,21 +57,11 @@ export class Enemies {
   private clock = 0;
   private next = 0;
   private readonly blocks: Blocks;
-  private readonly onKill: (x: number, y: number, tokens: number) => void;
-  private readonly onHit: (x: number, y: number, amount: number, crit: boolean) => void;
-  private readonly onShoot: (x: number, y: number, shot: Shot) => void;
+  private readonly events: Events;
 
-  constructor(
-    scene: Phaser.Scene,
-    blocks: Blocks,
-    onKill: (x: number, y: number, tokens: number) => void,
-    onHit: (x: number, y: number, amount: number, crit: boolean) => void,
-    onShoot: (x: number, y: number, shot: Shot) => void,
-  ) {
+  constructor(scene: Phaser.Scene, blocks: Blocks, events: Events) {
     this.blocks = blocks;
-    this.onKill = onKill;
-    this.onHit = onHit;
-    this.onShoot = onShoot;
+    this.events = events;
     for (let i = 0; i < ENEMY_CAPACITY; i++) {
       this.sprites.push(scene.add.sprite(0, 0, "npe", 0).setDepth(5).setActive(false).setVisible(false));
       this.kinds.push("npe");
@@ -82,6 +82,7 @@ export class Enemies {
       this.kinds[i] = kind;
       const stats = ENEMIES[kind];
       this.hp[i] = stats.hp;
+      if (stats.elite) this.elites++;
       if (this.flash[i]) this.unflash(i);
       this.timer[i] = stats.hatch?.every ?? stats.ranged?.every ?? 0;
       this.dodge[i] = stats.dodges ? 1 : 0;
@@ -164,7 +165,7 @@ export class Enemies {
     const { x, y } = this.sprites[i];
     if (ranged) {
       this.timer[i] += ranged.every;
-      if (distance <= ranged.range) this.onShoot(x, y, ranged);
+      if (distance <= ranged.range) this.events.shoot(x, y, ranged);
       return;
     }
     const { every, count, mix } = hatch!;
@@ -217,11 +218,12 @@ export class Enemies {
     this.flash[i] = FLASH_MS;
     sprite.setTintMode(Phaser.TintModes.FILL);
     sfx.hit();
-    this.onHit(sprite.x, sprite.y, amount, crit);
+    this.events.hit(sprite.x, sprite.y, amount, crit);
     if (this.hp[i] > 0) return false;
     this.alive[i] = 0;
     sprite.setActive(false).setVisible(false);
-    this.onKill(sprite.x, sprite.y, ENEMIES[this.kinds[i]].tokens);
+    if (ENEMIES[this.kinds[i]].elite) this.elites--;
+    this.events.kill(sprite.x, sprite.y, this.kinds[i]);
     return true;
   }
 
@@ -253,10 +255,11 @@ export class Enemies {
 
   /**
    * Pushes live enemy `i` straight away from x, y at `speed` px/s, unless a faster push is already under way: a weak
-   * hit never cancels a strong one.
+   * hit never cancels a strong one. Nothing pushes an elite.
    */
   knock(i: number, x: number, y: number, speed: number) {
-    if (!this.alive[i] || speed * speed <= this.knockX[i] ** 2 + this.knockY[i] ** 2) return;
+    if (!this.alive[i] || ENEMIES[this.kinds[i]].elite) return;
+    if (speed * speed <= this.knockX[i] ** 2 + this.knockY[i] ** 2) return;
     const dx = this.sprites[i].x - x;
     const dy = this.sprites[i].y - y;
     const length = Math.hypot(dx, dy) || 1;
@@ -285,11 +288,15 @@ export class Enemies {
     return left;
   }
 
-  /** Removes every enemy farther than `range` from x, y, so a pool slot left behind comes back. */
+  /** Removes every enemy farther than `range` from x, y, so a pool slot left behind comes back; an elite returns. */
   cull(x: number, y: number, range: number) {
     const r2 = range * range;
     for (let i = 0; i < ENEMY_CAPACITY; i++)
       if (this.alive[i] && (this.sprites[i].x - x) ** 2 + (this.sprites[i].y - y) ** 2 > r2) {
+        if (ENEMIES[this.kinds[i]].elite) {
+          this.events.leave(this.sprites[i]);
+          continue;
+        }
         this.alive[i] = 0;
         this.sprites[i].setActive(false).setVisible(false);
       }

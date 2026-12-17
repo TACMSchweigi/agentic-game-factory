@@ -46,7 +46,7 @@ test("quest 14: critical.md's crit deals double damage", async ({ page }) => {
   await page.waitForFunction(`${RUN} && window.game.state === "running"`);
   expect(await page.evaluate(`${RUN}.critChance`)).toBeCloseTo(0.15);
   // Every roll a crit, no spawns but one NullPointerException in Grep's reach.
-  await page.evaluate(`(() => { const s = ${SCENE}; s.run.random = () => 0; s.spawnDue = () => {};
+  await page.evaluate(`(() => { const s = ${SCENE}; s.run.random = () => 0; s.spawner.update = () => {};
     s.enemies.spawn("npe", s.hakui.x + 60, s.hakui.y); })()`);
   await page.waitForFunction(`${RUN}.dealt.grep > 0`);
   const [dealt, damage] = await page.evaluate<number[]>(`[${RUN}.dealt.grep, ${RUN}.damage("grep")]`);

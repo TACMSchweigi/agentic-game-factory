@@ -12,7 +12,7 @@ describe("drops", () => {
 
   it("drops each kind at most once per its cooldown, however many kills", () => {
     const last = neverDropped();
-    const counts = { hotfix: 0, pull: 0, kill: 0, release: 0 };
+    const counts = { hotfix: 0, pull: 0, kill: 0 };
     // 10,000 kills in one minute, every one a lucky roll for one of the three kinds.
     for (let n = 0; n < 10_000; n++) {
       const lucky = [0, DROP_CHANCE.hotfix, DROP_CHANCE.hotfix + DROP_CHANCE.pull][n % 3];

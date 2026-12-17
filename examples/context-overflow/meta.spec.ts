@@ -49,7 +49,7 @@ test("quest 13: at 30:00 System.exit hunts Hakui down through a GC pause and pay
   await open(page);
   // Hakui cannot die from anything else, and the director sends no one.
   await page.evaluate(`(() => { const s = ${SCENE}, r = s.run; r.hp = r.maxHp = 1e9; r.ranks.grep = 0;
-    s.spawnDue = () => {}; r.ms = 1800 * 1000 - 500; })()`);
+    s.spawner.update = () => {}; r.ms = 1800 * 1000 - 500; })()`);
   await page.waitForFunction(`window.game.state === "crashed"`, undefined, { timeout: 10_000 });
   // 30:00 starts a GC pause; a System.exit frozen by it would arrive about 1.5 s later.
   expect(await page.evaluate<number>(`${RUN}.seconds`)).toBeLessThan(1802.5);
@@ -61,7 +61,7 @@ test("quest 13: no build outruns System.exit", async ({ page }) => {
   await open(page);
   // Faster inference x12: 430 px/s, beyond System.exit's start speed.
   await page.evaluate(`(() => { const s = ${SCENE}, r = s.run; r.hp = r.maxHp = 1e9; r.ranks.grep = 0;
-    r.upgrades.inference = 12; s.spawnDue = () => {}; r.ms = 1800 * 1000; })()`);
+    r.upgrades.inference = 12; s.spawner.update = () => {}; r.ms = 1800 * 1000; })()`);
   await page.keyboard.down("KeyD");
   await page.waitForFunction(`window.game.state === "crashed"`, undefined, { timeout: 15_000 });
   await page.keyboard.up("KeyD");

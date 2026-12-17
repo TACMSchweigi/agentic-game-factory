@@ -19,7 +19,7 @@ export async function openSite(page: Page, artifact: string, kind: "mild" | "wil
   await page.goto("/examples/context-overflow/");
   await page.waitForFunction(`${RUN} && window.game.state === "running"`);
   await page.evaluate(`(() => { const s = ${SCENE}, r = s.run; r.hp = r.maxHp = 1e9; r.ranks.grep = 0;
-    s.spawnDue = () => {}; s.enemies.alive.fill(0); s.enemies.sprites.forEach((e) => e.setVisible(false));
+    s.spawner.update = () => {}; s.enemies.alive.fill(0); s.enemies.sprites.forEach((e) => e.setVisible(false));
     s.builds.order.sort((a, b) => (b === "${artifact}") - (a === "${artifact}"));
     r.ms = ${kind === "wild" ? "s.builds.wild" : "s.site"}.openAt; })()`);
   await page.waitForFunction(`${SITE}.kind.name === "${kind}" && ${SITE}.state === "open"`);

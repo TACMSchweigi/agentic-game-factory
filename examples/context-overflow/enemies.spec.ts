@@ -13,7 +13,7 @@ async function quiet(page: Page) {
   await page.goto("/examples/context-overflow/");
   await page.waitForFunction(`${RUN} && window.game.state === "running"`);
   await page.evaluate(`(() => { const s = ${SCENE}, r = s.run; r.hp = r.maxHp = 1e9; r.ranks.grep = 0;
-    s.spawnDue = () => {}; const e = s.enemies; for (let i = 0; i < e.alive.length; i++) e.alive[i] = 0;
+    s.spawner.update = () => {}; const e = s.enemies; for (let i = 0; i < e.alive.length; i++) e.alive[i] = 0;
     const spawn = e.spawn.bind(e); window.spawned = 0;
     e.spawn = (kind, x, y) => { if (kind === "npe") window.spawned++; return spawn(kind, x, y); }; })()`);
 }

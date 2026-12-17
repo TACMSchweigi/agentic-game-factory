@@ -16,7 +16,7 @@ async function besideBlock(page: Page, gap: number) {
   await page.goto("/examples/context-overflow/");
   await page.waitForFunction(`${RUN} && window.game.state === "running"`);
   return page.evaluate<Block>(`(() => { const s = ${SCENE}, r = s.run; r.hp = r.maxHp = 1e9; r.ranks.grep = 0;
-    s.spawnDue = () => {}; s.enemies.alive.fill(0); s.enemies.sprites.forEach((e) => e.setVisible(false));
+    s.spawner.update = () => {}; s.enemies.alive.fill(0); s.enemies.sprites.forEach((e) => e.setVisible(false));
     let block; for (let x = 480; !block; x += 320) block = s.blocks.at(x, 100);
     ${HAKUI}.setPosition(block.x - ${gap}, block.y + block.h / 2);
     return { ...block }; })()`);

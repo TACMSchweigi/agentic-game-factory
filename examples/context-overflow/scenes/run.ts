@@ -2,14 +2,14 @@ import Phaser from "phaser";
 import { bake } from "../design/art";
 import { HEIGHT, WIDTH, ZOOM } from "../design/tokens";
 import { Blocks } from "../domain/blocks";
-import { Director } from "../domain/director";
 import { type DropKind, hotfixHeal, rollRelease } from "../domain/drops";
 import { gcPaused } from "../domain/gc";
-import { ENEMIES, type EnemyKind, spawnKind } from "../domain/enemies";
+import { ENEMIES, type EnemyKind } from "../domain/enemies";
 import { Run, STUN } from "../domain/run";
 import { BuildSite } from "../domain/site";
 import { Bullets } from "../entities/bullets";
 import { Drops } from "../entities/drops";
+import { Elites } from "../entities/elites";
 import { Enemies } from "../entities/enemies";
 import { SystemExit } from "../entities/exit";
 import { Floor } from "../entities/floor";
@@ -30,19 +30,19 @@ import { ReleasePanel } from "../ui/release";
 import { Between } from "./between";
 import { Builds } from "./builds";
 import { Picks } from "./picks";
+import { Spawner } from "./spawner";
 
 export type RunState =
   "running" | "levelup" | "compact" | "release" | "artifact" | "paused" | "crashed" | "rules";
 
 // A frame longer than this, after a stall or a hidden tab, plays as this long, so nothing jumps through a swarm.
 const MAX_FRAME_MS = 50;
-// Enemies arrive this far outside the view's edge, and leave the pool once this far from Hakui.
-const SPAWN_MARGIN = 16;
+// Enemies leave the pool once this far from Hakui.
 const CULL_DISTANCE = Math.hypot(WIDTH, HEIGHT);
 // Hakui's body for contact, art px.
 const HAKUI_RADIUS = 5;
-// A swarm comes in from one direction, spread over this many art px.
-const SWARM_SPREAD = 60;
+// Outrun elites come back spread over this many art px, so a family of them does not stack.
+const RETURN_SPREAD = 200;
 
 /** One run: Hakui on the endless floor, the run's rules in `run`, the screen's state in `state`. */
 export class RunScene extends Phaser.Scene {
@@ -53,6 +53,8 @@ export class RunScene extends Phaser.Scene {
   builds!: Builds;
   hakui!: Hakui;
   enemies!: Enemies;
+  elites!: Elites;
+  spawner!: Spawner;
   tokens!: Tokens;
   drops!: Drops;
   release!: ReleasePanel;
@@ -65,8 +67,6 @@ export class RunScene extends Phaser.Scene {
   private hud!: Hud;
   private picks!: Picks;
   private gcBanner!: GcBanner;
-  private director!: Director;
-  private readonly due = { singles: 0, swarm: 0 };
   private floor!: Floor;
   private steering!: Steering;
   private paused!: Phaser.GameObjects.Text;
@@ -83,7 +83,6 @@ export class RunScene extends Phaser.Scene {
     this.state = "running";
     [this.faceX, this.faceY] = [1, 0];
     this.run = new Run(loadSave().rules);
-    this.director = new Director();
     const layer = new UiLayer(this);
     this.blocks = new Blocks(Math.floor(Math.random() * 2 ** 32));
     this.site = new BuildSite(Math.random);
@@ -92,18 +91,15 @@ export class RunScene extends Phaser.Scene {
     this.drops = new Drops(this);
     this.numbers = new DamageNumbers(this);
     this.bullets = new Bullets(this);
-    this.enemies = new Enemies(
-      this,
-      this.blocks,
-      (x, y, tokens) => {
-        this.run.kill();
-        this.tokens.drop(x, y, tokens);
-        this.drops.roll(x, y, this.run.ms);
-      },
-      (x, y, amount, crit) => this.numbers.show(x, y, amount, crit),
-      (x, y, shot) => this.bullets.fire(x, y, this.hakui.x, this.hakui.y, shot),
-    );
+    this.enemies = new Enemies(this, this.blocks, {
+      kill: (x, y, kind) => this.killed(x, y, kind),
+      hit: (x, y, amount, crit) => this.numbers.show(x, y, amount, crit),
+      shoot: (x, y, shot) => this.bullets.fire(x, y, this.hakui.x, this.hakui.y, shot),
+      leave: (sprite) => this.spawner.place(sprite, Math.atan2(this.faceY, this.faceX), RETURN_SPREAD),
+    });
+    this.elites = new Elites(this, this.enemies);
     this.hakui = new Hakui(this, this);
+    this.spawner = new Spawner(this.enemies, this.blocks, this.hakui);
     this.exit = new SystemExit(this);
     this.skills = new Skills(this, this.enemies, this.run);
     this.hurtFlash = new HurtFlash(this, layer);
@@ -142,9 +138,10 @@ export class RunScene extends Phaser.Scene {
     const { run, hakui, enemies } = this;
     run.tick(ms);
     this.walk(time, ms);
-    if (!PRACTICE) this.spawnDue(ms);
+    if (!PRACTICE) this.spawner.update(ms, run.seconds);
     const world = this.gc(ms);
     enemies.update(world, hakui.x, hakui.y);
+    this.elites.update();
     // System.exit runs on the run clock `ms`, not the enemies' `world`: a GC pause does not stop it.
     if (this.exit.update(ms, run.seconds, hakui.x, hakui.y, HAKUI_RADIUS)) {
       run.exit();
@@ -218,36 +215,12 @@ export class RunScene extends Phaser.Scene {
     this.hakui.move(dx, dy, (this.run.speed * ms) / 1000, time, ms);
   }
 
-  private spawnDue(ms: number) {
-    const { singles, swarm } = this.director.tick(ms, this.run.seconds, this.due);
-    for (let i = 0; i < singles; i++) {
-      const kind = spawnKind(this.run.seconds, Math.random());
-      const at = Math.random() * Math.PI * 2;
-      this.spawnAt(kind, at, 0);
-      if (Math.random() < (ENEMIES[kind].pair ?? 0)) this.spawnAt(kind, at, SWARM_SPREAD);
-    }
-    const angle = Math.random() * Math.PI * 2;
-    for (let i = 0; i < swarm; i++) this.spawnAt("npe", angle, SWARM_SPREAD);
-  }
-
-  /**
-   * Spawns where a ray from Hakui at `angle` leaves the view, SPAWN_MARGIN outside it. A swarm's `spread` goes along
-   * that edge, so none of it lands on screen. A spot on a block moves on outward: pushed out, it could enter the view.
-   */
-  private spawnAt(kind: EnemyKind, angle: number, spread: number) {
-    const cos = Math.cos(angle);
-    const sin = Math.sin(angle);
-    const toSide = (WIDTH / 2 + SPAWN_MARGIN) / Math.abs(cos);
-    const toTop = (HEIGHT / 2 + SPAWN_MARGIN) / Math.abs(sin);
-    const side = (Math.random() - 0.5) * spread;
-    const edge = Math.min(toSide, toTop);
-    let x = this.hakui.x + cos * edge + (toSide <= toTop ? 0 : side);
-    let y = this.hakui.y + sin * edge + (toSide <= toTop ? side : 0);
-    while (this.blocks.covers(x, y)) {
-      x += cos * SPAWN_MARGIN;
-      y += sin * SPAWN_MARGIN;
-    }
-    this.enemies.spawn(kind, x, y);
+  private killed(x: number, y: number, kind: EnemyKind) {
+    const { tokens, elite } = ENEMIES[kind];
+    this.run.kill();
+    this.tokens.drop(x, y, tokens);
+    if (!elite) this.drops.roll(x, y, this.run.ms);
+    else if (!this.enemies.elites) this.drops.drop("release", x, y);
   }
 
   private pickUp(item: DropKind) {

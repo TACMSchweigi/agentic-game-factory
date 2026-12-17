@@ -1,7 +1,8 @@
 // The exceptions that swarm Hakui and when they come. Speeds in art px per second, Hakui runs at START.speed.
+import type { EliteKind } from "./elites";
 import { START } from "./run";
 
-export type EnemyKind = "npe" | "runtime" | "checked" | "factory" | "ioob" | "classcast";
+export type EnemyKind = "npe" | "runtime" | "checked" | "factory" | "ioob" | "classcast" | EliteKind;
 
 /** A ranged kind stops `keep` px from Hakui and every `every` ms, with Hakui within `range` px, fires a straight shot. */
 export type Shot = { every: number; keep: number; range: number; speed: number; damage: number };
@@ -13,7 +14,8 @@ type Share = { kind: EnemyKind; share: number; from?: number };
  * `radius`: contact and hit radius, art px. `stuns`: a hit knocks Hakui back and stuns it. `hatch`: spawns `count`
  * enemies around itself every `every` ms, each of a kind rolled on `mix`. `pair`: a single spawn brings a second one
  * this often. `ranged`: see Shot. `dodges`: the first hit does no harm and teleports it next to Hakui. A kind has
- * `hatch` or `ranged`, never both: they share one timer.
+ * `hatch` or `ranged`, never both: they share one timer. `elite`: nothing pushes it, it comes back when outrun, and the
+ * last elite alive leaves a RELEASE chest.
  */
 export type EnemyStats = {
   hp: number;
@@ -26,6 +28,7 @@ export type EnemyStats = {
   pair?: number;
   ranged?: Shot;
   dodges?: true;
+  elite?: true;
 };
 
 export const ENEMIES: Record<EnemyKind, EnemyStats> = {
@@ -57,6 +60,8 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     ranged: { every: 2500, keep: 110, range: 220, speed: START.speed, damage: 7 },
   },
   classcast: { hp: 25, speed: 70, damage: 14, tokens: 4, radius: 7, dodges: true },
+  soe: { hp: 160, speed: 70, damage: 12, tokens: 5, radius: 12, elite: true },
+  oom: { hp: 1000, speed: 26, damage: 20, tokens: 40, radius: 17, elite: true },
 };
 
 /** Seconds between two single spawns: one every 0.7 s at the start, down to 0.15 s after five minutes. */
