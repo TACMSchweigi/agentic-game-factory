@@ -28,8 +28,9 @@ export type Piece = {
 };
 
 /**
- * A fenced build site: a Java method with empty slots, and its lines lying loose among decoys. Hakui shoves lines in,
- * which fill the slots from the top; the right ones in the right order build, any others fail and fly home.
+ * A fenced build site: a Java method with empty slots, and its lines lying loose, a mild one's among decoys. Hakui
+ * shoves lines in, which fill the slots from the top; the right ones in the right order build, any others fail and fly
+ * home.
  * Nothing is solid until it opens.
  */
 export class BuildSite {
@@ -195,8 +196,8 @@ export class BuildSite {
   }
 }
 
-// With up to 8 loose lines javac's own error would say too little: how many slots are wrong narrows the order down.
+// With up to 7 loose lines javac's own error would say too little: how many slots are wrong narrows the order down.
 function wildError(order: readonly number[]) {
   const wrong = wrongLines(order);
-  return wrong ? `BUILD FAILED: ${wrong} ${wrong === 1 ? "LINE" : "LINES"} IN THE WRONG SLOT` : undefined;
+  return wrong ? `BUILD FAILED: ${wrong} LINES IN THE WRONG SLOT` : undefined;
 }

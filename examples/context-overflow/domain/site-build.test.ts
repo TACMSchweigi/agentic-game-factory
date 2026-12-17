@@ -70,18 +70,20 @@ describe("a wild build", () => {
     }
   });
 
-  it("counts the lines in a wrong slot, a decoy too, then puts them back for another try", () => {
+  it("counts the lines in a wrong slot, then puts them back for another try", () => {
     for (const roll of ROLLS) {
       const site = opened(roll, WILD);
       const before = layout(site);
       const right = inOrder(site);
-      const decoy = right.length;
       for (const [order, wrong] of [
-        [[1, 0, ...right.slice(2)], "2 LINES"],
-        [[decoy, ...right.slice(1)], "1 LINE"],
+        [[1, 0, ...right.slice(2)], 2],
+        [[1, 2, 0, ...right.slice(3)], 3],
       ] as const) {
         build(site, order);
-        expect([site.state, site.error]).toEqual(["failed", `BUILD FAILED: ${wrong} IN THE WRONG SLOT`]);
+        expect([site.state, site.error]).toEqual([
+          "failed",
+          `BUILD FAILED: ${wrong} LINES IN THE WRONG SLOT`,
+        ]);
         wait(site, 3000);
         expect(layout(site)).toEqual(before);
       }

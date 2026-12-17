@@ -68,7 +68,7 @@ describe("shoving", () => {
     const [piece] = site.pieces;
     const from = piece.x;
     site.shove({ x: from - RADIUS + 2, y: piece.y + PIECE_H / 2 }, RADIUS, 2, 0);
-    expect(piece.x - from).toBeCloseTo(1.2);
+    expect(piece.x - from).toBeCloseTo(1.5);
   });
 
   it("never moves a line for a body that does not walk", () => {
@@ -155,7 +155,7 @@ describe("the puzzles", () => {
       }
   });
 
-  it("have a slot per line: 3 and two decoys, wild 4 to 7 and one decoy", () => {
+  it("have a slot per line: 3 and two decoys, wild 4 to 7 and none", () => {
     const sizes = (puzzles: typeof PUZZLES) =>
       puzzles.map(({ code, lines, decoys }) => {
         expect(code.filter((row) => row === null)).toHaveLength(lines.length);
@@ -163,10 +163,10 @@ describe("the puzzles", () => {
       });
     expect(sizes(PUZZLES)).toEqual(PUZZLES.map(() => [3, 2]));
     expect(sizes(WILD_PUZZLES)).toEqual([
-      [4, 1],
-      [5, 1],
-      [6, 1],
-      [7, 1],
+      [4, 0],
+      [5, 0],
+      [6, 0],
+      [7, 0],
     ]);
   });
 

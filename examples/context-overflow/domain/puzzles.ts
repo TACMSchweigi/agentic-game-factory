@@ -3,7 +3,7 @@ export const SLOT = null;
 
 /**
  * A Java method with lines missing: its `code` row by row, with a SLOT for each of `lines`, which go in from the top.
- * The decoys look right and some of them compile, but with any of them the method does the wrong thing.
+ * A mild site's decoys look right and some of them compile, but with any of them the method does the wrong thing.
  */
 export type Puzzle = {
   name: string;
@@ -48,7 +48,7 @@ export const WILD_PUZZLES: readonly Puzzle[] = [
     name: "gcd",
     code: ["int gcd(int a, int b) {", "  while (b != 0) {", SLOT, SLOT, SLOT, "  }", SLOT, "}"],
     lines: ["int rest = a % b;", "a = b;", "b = rest;", "return a;"],
-    decoys: ["b = a % b;"],
+    decoys: [],
   },
   {
     name: "find",
@@ -71,7 +71,7 @@ export const WILD_PUZZLES: readonly Puzzle[] = [
       "else hi = mid - 1;",
       "return -1;",
     ],
-    decoys: ["else hi = mid;"],
+    decoys: [],
   },
   {
     name: "sort",
@@ -84,7 +84,7 @@ export const WILD_PUZZLES: readonly Puzzle[] = [
       "a[i] = a[i - 1];",
       "a[i - 1] = t;",
     ],
-    decoys: ["a[i - 1] = a[i];"],
+    decoys: [],
   },
   {
     name: "reverse",
@@ -98,7 +98,7 @@ export const WILD_PUZZLES: readonly Puzzle[] = [
       "head = next;",
       "return prev;",
     ],
-    decoys: ["return head;"],
+    decoys: [],
   },
 ];
 

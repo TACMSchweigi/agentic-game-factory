@@ -77,12 +77,12 @@ export class SiteView {
     for (let i = 0; i < this.lines.length; i++)
       this.lines[i].setVisible(state !== "built" || site.pieces[i].slot >= 0);
     if (state === "failed") this.word.setText(site.error);
-    else
-      this.word.setText(
-        state === "built"
-          ? "BUILD SUCCESSFUL"
-          : `SHOVE IN THE ${site.puzzle.lines.length} LINES THAT BELONG, FIRST LINE FIRST`,
-      );
+    else if (state === "built") this.word.setText("BUILD SUCCESSFUL");
+    else {
+      const { lines, decoys } = site.puzzle;
+      const which = decoys.length ? `THE ${lines.length} LINES THAT BELONG` : `ALL ${lines.length} LINES`;
+      this.word.setText(`SHOVE IN ${which}, FIRST LINE FIRST`);
+    }
     this.word.setColor(color).setX(site.x + Math.round((site.kind.w - this.word.width) / 2));
   }
 }

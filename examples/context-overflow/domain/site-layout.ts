@@ -42,13 +42,13 @@ export const MILD: SiteKind = {
   puzzles: PUZZLES,
 };
 
-/** More lines to shove, so a faster pace, and a longer error, which also names the punishment. */
+/** More lines to shove amid a later swarm, so a faster pace, and a longer error, which also names the punishment. */
 export const WILD: SiteKind = {
   name: "wild",
   w: 840,
   h: 320,
   opens: { from: 600_000, to: 960_000 },
-  shove: 0.6,
+  shove: 0.75,
   errorMs: 2200,
   puzzles: WILD_PUZZLES,
 };

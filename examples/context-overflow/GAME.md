@@ -82,7 +82,7 @@ Input: keyboard. Works with a coding agent: every day.
   coming.
 - **Wild build site:** at a random time between minutes 10 and 16 a second site takes the first one's
   place, built or not, once that is off-screen: an unfinished algorithm with 4 to 7 parts missing and
-  one decoy among them. Hakui shoves at 60% speed. A failed build says how many lines are in a wrong
+  no decoys. Hakui shoves at 75% speed. A failed build says how many lines are in a wrong
   slot and punishes with one of three at random: the build log takes 15k context (30k at most) until a
   build succeeds, every wrong line bursts out as 2 NullPointerExceptions and a CheckedException, or
   the pipeline blocks every skill for 3 s. A build offers the owned artifact at its wild values, a
@@ -156,7 +156,7 @@ Input: keyboard. Works with a coding agent: every day.
 - Plugins as talents.
 - Other worlds and their language-themed enemies (JS, C, Rust, Python).
 - Bosses, a run timer or win condition (for example "CI green" at minute 10).
-- Touch controls, settings, online leaderboard.
+- Touch controls, online leaderboard.
 
 ## Quests
 
@@ -251,9 +251,9 @@ Input: keyboard. Works with a coding agent: every day.
       drawback apply, and a wrong order does not compile. Habit: Test first. The rules' tests shoved
       every order of every puzzle before anything was drawn; the browser tests prove only the
       wiring.
-- [ ] 17. The wild build site: at a random time between minutes 10 and 16 a second site opens, an
+- [x] 17. The wild build site: at a random time between minutes 10 and 16 a second site opens, an
       unfinished algorithm (such as a binary search or a bubble sort) with 4 to 7 parts missing.
-      Hakui shoves its parts at 60% speed instead of 40%, since there are more of them. Its
+      Hakui shoves its parts at 75% speed instead of 40%, since there are more of them. Its
       build offers the owned artifact upgraded to its wild values (React component: rate limit -40%,
       move speed -30%; HTML page: area +80%, damage taken doubled; Diagram: damage +80%, XP -50%), a
       second artifact at its mild values, or neither; without an artifact, only a mild one. A failed
@@ -262,7 +262,9 @@ Input: keyboard. Works with a coding agent: every day.
       wrong slot bursts out as 3 exceptions, CheckedExceptions among them, or the pipeline blocks
       every skill for 3 s. Done when: a test builds it and sees the owned artifact at its wild
       values, a test takes a second mild one, and a test fails it once per punishment and sees each
-      one apply.
+      one apply. Habit: Git save points. The rules got their own commit before anything was drawn;
+      running every order through the JDK found a second right answer in the bubble sort, which the
+      game would have punished.
 - [ ] 18. Elites: now and then a Java `Error` (such as `StackOverflowError`, or `OutOfMemoryError`:
       large, slow, a lot of HP) walks in among the exceptions, larger and far tougher, and drops a
       RELEASE chest when it dies, the only source of chests. Done when: a test kills an elite and sees a RELEASE drop where it died, and
@@ -297,3 +299,9 @@ Input: keyboard. Works with a coding agent: every day.
 - [ ] 24. Background music, synthesized in code like the sounds, looping during a run; M mutes it
       with the sounds. Done when: a test sees the music start with the first key press and M
       silence it.
+- [ ] 25. Start screen: the game opens on a title with START, RULES (`.rules/`, until now only
+      reachable after a crash) and SETTINGS, worked with the keyboard like the other screens. The
+      settings hold the sound and music volume and whatever else the plan finds common and useful,
+      such as fullscreen, and are saved in `localStorage`. The crash and pause screens lead back to
+      it. Done when: a test starts a run from the title, a test buys a rule from the title and sees
+      it apply in the next run, and a test changes a volume and finds it kept after a reload.
