@@ -36,7 +36,7 @@ export class ArtifactSlot {
   }
 
   update(run: Run) {
-    const id = run.artifacts[0];
+    const id = run.artifacts.owned[0];
     if (id === this.shown) return;
     this.shown = id;
     this.icon.setTexture(`icon-${id}`).setVisible(true);

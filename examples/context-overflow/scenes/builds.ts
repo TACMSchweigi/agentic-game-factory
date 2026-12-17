@@ -4,7 +4,7 @@ import { ARTIFACT_IDS } from "../domain/artifacts";
 import { type Blocks, CELL, CLEARING } from "../domain/blocks";
 import { artifactCard, LEAVE_CARD } from "../domain/cards";
 import type { Run } from "../domain/run";
-import { type BuildSite, SITE } from "../domain/site";
+import type { BuildSite } from "../domain/site";
 import { SiteView } from "../entities/site";
 import { PRACTICE } from "../systems/practice";
 import { sfx } from "../systems/sound";
@@ -53,7 +53,7 @@ export class Builds {
       layer,
       (index) => {
         this.settled = true;
-        if (index === 0) run.take(this.artifact);
+        if (index === 0) run.artifacts.take(this.artifact);
         this.panel.hide();
         onDone();
       },
@@ -76,7 +76,7 @@ export class Builds {
     if (site.state === "built") {
       this.pointer.hide();
       this.cheer -= ms;
-    } else this.pointer.point(site.x + SITE.w / 2 - x, site.y + SITE.h / 2 - y, run.ms);
+    } else this.pointer.point(site.x + site.kind.w / 2 - x, site.y + site.kind.h / 2 - y, run.ms);
     return site.state === "built" && this.cheer <= 0 && !this.settled;
   }
 

@@ -84,7 +84,7 @@ const EFFECTS: Record<Effect, { label: string; of: (run: Run) => number }> = {
   area: { label: "AREA", of: (run) => run.area },
   rate: { label: "RATE LIMIT", of: (run) => run.cooldownFactor },
   speed: { label: "MOVE SPEED", of: (run) => run.speed / START.speed },
-  taken: { label: "DAMAGE TAKEN", of: (run) => run.factors.taken },
+  taken: { label: "DAMAGE TAKEN", of: (run) => run.artifacts.factors.taken },
   xp: { label: "XP", of: (run) => run.xpFactor },
 };
 
@@ -95,15 +95,18 @@ const signed = (factor: number) => {
 
 /** What taking artifact `id` changes: its bonus, then its drawback, each against a run without any bonus. */
 export function artifactChanges(run: Run, id: ArtifactId): Stat[] {
-  return ARTIFACTS[id].effects.map(([effect, factor], k) => {
+  return run.artifacts.gains(id).map(([effect, factor], k) => {
     const { label, of } = EFFECTS[effect];
     return { label, now: signed(of(run)), next: signed(of(run) * factor), worse: k > 0 };
   });
 }
 
 /** What an owned artifact does, for the pause tooltip. */
-export const artifactNow = (id: ArtifactId) =>
-  ARTIFACTS[id].effects.map(([effect, factor]) => ({ label: EFFECTS[effect].label, value: signed(factor) }));
+export const artifactNow = (run: Run, id: ArtifactId) =>
+  ARTIFACTS[id].effects.map(([effect, mild, wild]) => ({
+    label: EFFECTS[effect].label,
+    value: signed(run.artifacts.wild === id ? wild : mild),
+  }));
 
 const px = (value: number) => String(Math.round(value));
 

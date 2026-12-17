@@ -64,17 +64,18 @@ export function summaryCard(run: Run, id: SummaryId): CardContent {
   };
 }
 
-/** A successful build's card: the artifact's bonus and its drawback. */
+/** A successful build's card: the artifact's bonus and its drawback, an owned one's going wild. */
 export function artifactCard(run: Run, id: ArtifactId): CardContent {
   const { name, text } = ARTIFACTS[id];
-  return { name, tag: "NEW ARTIFACT", text, special: "", stats: artifactChanges(run, id) };
+  const tag = run.artifacts.owned.includes(id) ? "MILD > WILD" : "NEW ARTIFACT";
+  return { name, tag, text, special: "", stats: artifactChanges(run, id) };
 }
 
-/** The card beside it, which declines the artifact. */
+/** The last card, which declines every artifact. */
 export const LEAVE_CARD: CardContent = {
   name: "LEAVE IT",
-  tag: "NO ARTIFACT",
-  text: "NO BONUS, NO DRAWBACK",
+  tag: "NO CHANGE",
+  text: "NO NEW BONUS, NO NEW DRAWBACK",
   special: "",
   stats: [],
 };

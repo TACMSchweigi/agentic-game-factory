@@ -1,36 +1,47 @@
 import { describe, expect, it } from "vitest";
 import { Blocks, CELL } from "./blocks";
-import { PUZZLES } from "./puzzles";
+import { PUZZLES, WILD_PUZZLES } from "./puzzles";
 import { opened, RADIUS, ROLLS, walk } from "./site.autopilot";
-import { BuildSite, OPENS, PIECE_H, SITE } from "./site";
+import { BuildSite } from "./site";
+import { MILD, PIECE_H, WILD } from "./site-layout";
+
+const KINDS = [MILD, WILD];
 
 describe("when and where a site opens", () => {
   it("opens once, between minutes 2 and 6", () => {
-    expect(new BuildSite(() => 0).openAt).toBe(OPENS.from);
-    expect(new BuildSite(() => 0.5).openAt).toBe(4 * 60_000);
-    expect([OPENS.from, OPENS.to]).toEqual([2 * 60_000, 6 * 60_000]);
+    expect([0, 0.5, 1 - 1e-9].map((roll) => new BuildSite(() => roll).openAt / 60_000)).toEqual([
+      2,
+      4,
+      expect.closeTo(6),
+    ]);
+  });
+
+  it("opens wild between minutes 10 and 16", () => {
+    const at = [0, 1 - 1e-9].map((roll) => new BuildSite(() => roll, WILD).openAt / 60_000);
+    expect(at).toEqual([10, expect.closeTo(16)]);
   });
 
   it("keeps blocks of code out of the fence, with room to walk around it", () => {
-    for (let seed = 0; seed < 50; seed++) {
-      const blocks = new Blocks(seed);
-      const site = opened();
-      blocks.clear(site.x + SITE.w / 2, site.y + SITE.h / 2);
-      for (let x = site.x - 40; x <= site.x + SITE.w + 40; x += CELL.w / 8)
-        for (let y = site.y - 40; y <= site.y + SITE.h + 40; y += CELL.h / 8)
+    for (let i = 0; i < 100; i++) {
+      const kind = KINDS[i % 2];
+      const blocks = new Blocks(i >> 1);
+      const site = opened(0, kind);
+      blocks.clear(site.x + kind.w / 2, site.y + kind.h / 2);
+      for (let x = site.x - 40; x <= site.x + kind.w + 40; x += CELL.w / 8)
+        for (let y = site.y - 40; y <= site.y + kind.h + 40; y += CELL.h / 8)
           expect(blocks.covers(x, y)).toBe(false);
     }
   });
 
   it("leaves Hakui room around every loose line", () => {
-    for (const roll of ROLLS) {
-      const site = opened(roll);
+    for (const [kind, roll] of KINDS.flatMap((each) => ROLLS.map((at) => [each, at] as const))) {
+      const site = opened(roll, kind);
       const { pieces } = site;
       for (const a of pieces) {
         expect(a.x - site.x).toBeGreaterThan(2 * RADIUS);
-        expect(site.x + SITE.w - a.x - a.w).toBeGreaterThan(2 * RADIUS);
+        expect(site.x + kind.w - a.x - a.w).toBeGreaterThan(2 * RADIUS);
         expect(a.y - site.y).toBeGreaterThan(2 * RADIUS);
-        expect(site.y + SITE.h - a.y - a.h).toBeGreaterThan(2 * RADIUS);
+        expect(site.y + kind.h - a.y - a.h).toBeGreaterThan(2 * RADIUS);
         const apart = pieces
           .filter((b) => b !== a)
           .map((b) => Math.max(b.x - a.x - a.w, a.x - b.x - b.w, b.y - a.y - a.h, a.y - b.y - b.h));
@@ -50,6 +61,14 @@ describe("shoving", () => {
     site.shove(body, RADIUS, 2, 0);
     expect(piece.x - from).toBeCloseTo(0.8);
     expect(body.x).toBeCloseTo(piece.x - RADIUS);
+  });
+
+  it("goes faster on a wild site, which has more lines", () => {
+    const site = opened(0, WILD);
+    const [piece] = site.pieces;
+    const from = piece.x;
+    site.shove({ x: from - RADIUS + 2, y: piece.y + PIECE_H / 2 }, RADIUS, 2, 0);
+    expect(piece.x - from).toBeCloseTo(1.2);
   });
 
   it("never moves a line for a body that does not walk", () => {
@@ -106,9 +125,9 @@ describe("the space around a shoved line", () => {
         };
         walk(site, body, [dx, dy], () => false);
         expect(piece.x - site.x).toBeGreaterThanOrEqual(2 * RADIUS);
-        expect(site.x + SITE.w - piece.x - piece.w).toBeGreaterThanOrEqual(2 * RADIUS);
+        expect(site.x + MILD.w - piece.x - piece.w).toBeGreaterThanOrEqual(2 * RADIUS);
         expect(piece.y - site.y).toBeGreaterThanOrEqual(2 * RADIUS);
-        expect(site.y + SITE.h - piece.y - PIECE_H).toBeGreaterThanOrEqual(2 * RADIUS);
+        expect(site.y + MILD.h - piece.y - PIECE_H).toBeGreaterThanOrEqual(2 * RADIUS);
       }
     }
   });
@@ -125,10 +144,33 @@ describe("the space around a shoved line", () => {
 
 describe("the puzzles", () => {
   it("keep every line short enough for the site, and no decoy stands out by its length", () => {
-    for (const { lines, decoys } of PUZZLES) {
-      const longest = Math.max(...lines.map((line) => line.length));
-      expect(longest).toBeLessThanOrEqual(32);
-      for (const decoy of decoys) expect(decoy.length).toBeLessThanOrEqual(longest);
-    }
+    for (const [puzzles, most] of [
+      [PUZZLES, 32],
+      [WILD_PUZZLES, 36],
+    ] as const)
+      for (const { lines, decoys } of puzzles) {
+        const longest = Math.max(...lines.map((line) => line.length));
+        expect(longest).toBeLessThanOrEqual(most);
+        for (const decoy of decoys) expect(decoy.length).toBeLessThanOrEqual(longest);
+      }
+  });
+
+  it("have a slot per line: 3 and two decoys, wild 4 to 7 and one decoy", () => {
+    const sizes = (puzzles: typeof PUZZLES) =>
+      puzzles.map(({ code, lines, decoys }) => {
+        expect(code.filter((row) => row === null)).toHaveLength(lines.length);
+        return [lines.length, decoys.length];
+      });
+    expect(sizes(PUZZLES)).toEqual(PUZZLES.map(() => [3, 2]));
+    expect(sizes(WILD_PUZZLES)).toEqual([
+      [4, 1],
+      [5, 1],
+      [6, 1],
+      [7, 1],
+    ]);
+  });
+
+  it("leave room for a wild build's two lines of words above the method", () => {
+    for (const roll of ROLLS) expect(opened(roll, WILD).slab.y).toBeGreaterThanOrEqual(34);
   });
 });

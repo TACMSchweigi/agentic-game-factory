@@ -8,7 +8,7 @@ import {
   UPGRADE_IDS,
   type UpgradeId,
 } from "./skills";
-import { type ArtifactId, ARTIFACTS, type Effect } from "./artifacts";
+import { Artifacts } from "./artifacts";
 import { draw, seeded } from "./random";
 import { ROT_AT, rotChanceAt } from "./rot";
 import { NO_RULES, RULE_IDS, ruleBonus, type RuleId, type RuleRanks } from "./rules";
@@ -59,16 +59,9 @@ export class Run {
   readonly choices: ChoiceId[] = [];
   /** Summaries taken on /compact, by kind. */
   readonly summaries: Record<SummaryId, number> = { damage: 0, rate: 0, area: 0, tokens: 0 };
-  /** Artifacts taken this run, in order, and what they multiply together. */
-  readonly artifacts: ArtifactId[] = [];
-  readonly factors: Record<Effect, number> = {
-    damage: 1,
-    area: 1,
-    rate: 1,
-    speed: 1,
-    taken: 1,
-    xp: 1,
-  };
+  readonly artifacts = new Artifacts();
+  /** Context a failed wild build's log takes until a build succeeds, in k tokens. */
+  log = 0;
   /** The skills /compact offers to halve, filled by offerCompaction(). */
   readonly compactable: SkillId[] = [];
   /** The summaries /compact offers, filled by offerSummaries(). */
@@ -106,7 +99,7 @@ export class Run {
   }
   /** Move speed after `n` Faster inference picks and performance.md. */
   speedWith(n: number) {
-    return speedAt(n) * (1 + this.rule("performance")) * this.factors.speed;
+    return speedAt(n) * (1 + this.rule("performance")) * this.artifacts.factors.speed;
   }
   /** Pickup radius after `n` Larger retrieval picks and caching.md. */
   pickupWith(n: number) {
@@ -133,24 +126,27 @@ export class Run {
   }
   get cooldownFactor() {
     const summary = 1 - summaryBonus("rate", this.summaries.rate);
-    return cooldownFactorAt(this.upgrades.tier) * summary * this.factors.rate;
+    return cooldownFactorAt(this.upgrades.tier) * summary * this.artifacts.factors.rate;
   }
   get damageMultiplier() {
-    return (1 + summaryBonus("damage", this.summaries.damage) + this.rule("review")) * this.factors.damage;
+    return (
+      (1 + summaryBonus("damage", this.summaries.damage) + this.rule("review")) *
+      this.artifacts.factors.damage
+    );
   }
   /** Scales Bash's radius, Edit's blade, the drones' orbit and Grep's beam width. */
   get area() {
-    return (1 + summaryBonus("area", this.summaries.area) + this.rule("scope")) * this.factors.area;
+    return (1 + summaryBonus("area", this.summaries.area) + this.rule("scope")) * this.artifacts.factors.area;
   }
 
   /** Scales the XP of every token. */
   get xpFactor() {
-    return (1 + summaryBonus("tokens", this.summaries.tokens)) * this.factors.xp;
+    return (1 + summaryBonus("tokens", this.summaries.tokens)) * this.artifacts.factors.xp;
   }
 
-  /** Context the skill ranks take, in k tokens. */
+  /** Context the skill ranks and the build log take, in k tokens. */
   get context() {
-    let k = 0;
+    let k = this.log;
     for (const id of SKILL_IDS) k += this.ranks[id] * SKILLS[id].context;
     return k;
   }
@@ -211,7 +207,7 @@ export class Run {
    */
   hurt(amount: number) {
     if (this.crashed || this.ms < this.invulnerableUntil) return false;
-    this.hp = Math.max(0, this.hp - amount * this.factors.taken);
+    this.hp = Math.max(0, this.hp - amount * this.artifacts.factors.taken);
     this.invulnerableUntil = this.ms + INVULNERABLE_MS;
     if (this.hp === 0 && this.revives > 0) {
       this.revives--;
@@ -315,12 +311,6 @@ export class Run {
   grant(id: ChoiceId) {
     if (isSkill(id)) this.ranks[id]++;
     else this.upgrade(id);
-  }
-
-  /** Takes an artifact for the rest of the run. */
-  take(id: ArtifactId) {
-    this.artifacts.push(id);
-    for (const [effect, factor] of ARTIFACTS[id].effects) this.factors[effect] *= factor;
   }
 
   heal(amount: number) {

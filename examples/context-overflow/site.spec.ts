@@ -63,7 +63,7 @@ async function build(page: Page, order: readonly number[]) {
 
 const numbers = (page: Page) =>
   page.evaluate<{ cooldown: number; speed: number; owned: number }>(
-    `({ cooldown: ${RUN}.cooldown("grep"), speed: ${RUN}.speed, owned: ${RUN}.artifacts.length })`,
+    `({ cooldown: ${RUN}.cooldown("grep"), speed: ${RUN}.speed, owned: ${RUN}.artifacts.owned.length })`,
   );
 
 const shot = (page: Page, path: string) => page.locator("canvas").screenshot({ path });

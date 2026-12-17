@@ -1,13 +1,14 @@
 // What the site's unit tests share: a body that walks into the loose lines as Hakui does.
 import { PUZZLES } from "./puzzles";
-import { BuildSite, type Piece, PIECE_H } from "./site";
+import { BuildSite, type Piece } from "./site";
+import { MILD, PIECE_H } from "./site-layout";
 
 export const RADIUS = 7;
 /** One roll per puzzle, which also lays the lines out in another order each. */
 export const ROLLS = PUZZLES.map((_, i) => (i + 0.5) / PUZZLES.length);
 
-export function opened(roll = 0) {
-  const site = new BuildSite(() => roll);
+export function opened(roll = 0, kind = MILD) {
+  const site = new BuildSite(() => roll, kind);
   site.open(1000, 600);
   return site;
 }
@@ -27,9 +28,12 @@ export function walk(
   return done();
 }
 
-/** Shoves `piece` into the slots: the one below them straight up, any other level with the middle one, then sideways. */
+/**
+ * Shoves `piece` into the slots: a mild site's one below them straight up, any other level with the middle one, then
+ * sideways; a wild site's straight sideways.
+ */
 export function deliver(site: BuildSite, piece: Piece) {
-  const target = site.slotY(1);
+  const target = site.kind === MILD ? site.slotY(1) : piece.y;
   const below = piece.x === site.slotX;
   const down = piece.y < target ? 1 : -1;
   const behind = {

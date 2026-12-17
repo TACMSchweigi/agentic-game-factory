@@ -89,7 +89,7 @@ export class Tooltip {
 
 function texts(run: Run, id: Owned): [string, string[]] {
   if (id in SKILLS) return skill(run, id as SkillId);
-  return id in ARTIFACTS ? artifact(id as ArtifactId) : upgrade(run, id as UpgradeId);
+  return id in ARTIFACTS ? artifact(run, id as ArtifactId) : upgrade(run, id as UpgradeId);
 }
 
 const row = (label: string, value: string) => `${label.padEnd(12)}${value}`;
@@ -108,9 +108,10 @@ function upgrade(run: Run, id: UpgradeId): [string, string[]] {
   return [`${name}  X${run.upgrades[id]}`, [text, "", ...values]];
 }
 
-function artifact(id: ArtifactId): [string, string[]] {
+function artifact(run: Run, id: ArtifactId): [string, string[]] {
   const { name, text } = ARTIFACTS[id];
-  return [name, [text, "", ...artifactNow(id).map(({ label, value }) => row(label, value))]];
+  const title = run.artifacts.wild === id ? `${name}  WILD` : name;
+  return [title, [text, "", ...artifactNow(run, id).map(({ label, value }) => row(label, value))]];
 }
 
 function contextLines(run: Run): string[] {
@@ -122,6 +123,7 @@ function contextLines(run: Run): string[] {
     "EVERY SKILL RANK TAKES CONTEXT.",
     `OVER ${max * ROT_AT}K: CONTEXT ROT, ${ROT_CHANCE.from * 100}% OF SHOTS GO ASTRAY, ${ROT_CHANCE.full * 100}% AT ${max}K.`,
     `NOW: ${Math.round(run.rotChance * 100)}%.`,
+    ...(run.log ? [`BUILD LOG: ${run.log}K UNTIL A BUILD SUCCEEDS.`] : []),
     `PAST ${max}K: /COMPACT HALVES A SKILL FOR A SUMMARY.`,
     ...(taken.length ? ["", "SUMMARIES", ...taken] : []),
   ];

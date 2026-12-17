@@ -1,7 +1,8 @@
 import type Phaser from "phaser";
 import { SHARP } from "../design/art";
 import { COLOR, TEXT, TINT } from "../design/tokens";
-import { type BuildSite, RESET, SITE } from "../domain/site";
+import type { BuildSite } from "../domain/site";
+import { RESET } from "../domain/site-layout";
 
 const LOOK = {
   waiting: { tint: TINT.spark, color: COLOR.spark },
@@ -31,10 +32,10 @@ export class SiteView {
     this.site = site;
     const image = (key: string, depth: number) =>
       scene.add.image(0, 0, key).setOrigin(0).setDepth(depth).setVisible(false);
-    this.fence = image("fence", -5);
-    this.method = image(`method-${site.puzzle}`, 1).setScale(SHARP);
+    this.fence = image(`fence-${site.kind.name}`, -5);
+    this.method = image(`method-${site.puzzle.name}`, 1).setScale(SHARP);
     for (const { line } of site.pieces)
-      this.lines.push(image(`line-${site.puzzle}-${line}`, 3).setScale(SHARP));
+      this.lines.push(image(`line-${site.puzzle.name}-${line}`, 3).setScale(SHARP));
     this.word = scene.add.text(0, 0, "", TEXT).setDepth(4);
     this.resetFill = image("pixel", -4).setTint(TINT.hakuiDark);
     this.reset = scene.add.text(0, 0, "RESET", TEXT).setDepth(-3).setVisible(false);
@@ -67,9 +68,13 @@ export class SiteView {
     if (state === "failed") this.word.setText(site.error);
     else
       this.word.setText(
-        state === "built" ? "BUILD SUCCESSFUL" : "SHOVE IN THE 3 LINES THAT BELONG, FIRST LINE FIRST",
+        state === "built"
+          ? "BUILD SUCCESSFUL"
+          : `SHOVE IN THE ${site.puzzle.lines.length} LINES THAT BELONG, FIRST LINE FIRST`,
       );
     // Inside the fence: above it, the HUD's clock would cover it while Hakui is at the lower lines.
-    this.word.setColor(color).setPosition(site.x + Math.round((SITE.w - this.word.width) / 2), site.y + 18);
+    this.word
+      .setColor(color)
+      .setPosition(site.x + Math.round((site.kind.w - this.word.width) / 2), site.y + 18);
   }
 }

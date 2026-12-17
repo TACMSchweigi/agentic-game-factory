@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { buildError, PUZZLES } from "./puzzles";
+import { buildError } from "./puzzles";
 import { build, deliver, opened, RADIUS, ROLLS, wait, walk } from "./site.autopilot";
-import { type BuildSite, METHOD, PIECE_H, RESET, SITE } from "./site";
+import type { BuildSite } from "./site";
+import { MILD, PIECE_H, RESET, WILD } from "./site-layout";
 
 const LOOSE = [0, 1, 2, 3, 4];
 // Every wrong way to fill the three slots from the three lines and two decoys.
@@ -9,7 +10,7 @@ const WRONG = LOOSE.flatMap((a) => LOOSE.flatMap((b) => LOOSE.map((c) => [a, b, 
   (order) => new Set(order).size === 3 && order.join() !== "0,1,2",
 );
 
-const bottomEdge = (site: BuildSite) => site.y + site.slab.y + METHOD.h - 1;
+const bottomEdge = (site: BuildSite) => site.y + site.slab.y + site.slab.h - 1;
 const layout = (site: BuildSite) => site.pieces.map(({ x, y, slot }) => ({ x, y, slot }));
 
 describe("compiling", () => {
@@ -28,7 +29,7 @@ describe("compiling", () => {
         const before = site.pieces.map(({ x, y }) => ({ x, y }));
         build(site, order);
         expect(site.state).toBe("failed");
-        expect(site.error).toBe(buildError(PUZZLES[site.puzzle], order));
+        expect(site.error).toBe(buildError(site.puzzle, order));
         wait(site, 3000);
         expect(site.state).toBe("open");
         expect(site.pieces.map(({ x, y }) => ({ x, y }))).toEqual(before);
@@ -55,6 +56,38 @@ describe("compiling", () => {
     const site = opened();
     deliver(site, site.pieces[0]);
     expect(site.state).toBe("open");
+  });
+});
+
+describe("a wild build", () => {
+  const inOrder = (site: BuildSite) => site.puzzle.lines.map((_, line) => line);
+
+  it("succeeds in the right order, wherever each line lies", () => {
+    for (const roll of ROLLS) {
+      const site = opened(roll, WILD);
+      build(site, inOrder(site));
+      expect(site.state).toBe("built");
+    }
+  });
+
+  it("counts the lines in a wrong slot, a decoy too, then puts them back for another try", () => {
+    for (const roll of ROLLS) {
+      const site = opened(roll, WILD);
+      const before = layout(site);
+      const right = inOrder(site);
+      const decoy = right.length;
+      for (const [order, wrong] of [
+        [[1, 0, ...right.slice(2)], "2 LINES"],
+        [[decoy, ...right.slice(1)], "1 LINE"],
+      ] as const) {
+        build(site, order);
+        expect([site.state, site.error]).toEqual(["failed", `BUILD FAILED: ${wrong} IN THE WRONG SLOT`]);
+        wait(site, 3000);
+        expect(layout(site)).toEqual(before);
+      }
+      build(site, right);
+      expect(site.state).toBe("built");
+    }
   });
 });
 
@@ -103,7 +136,7 @@ describe("the reset pad", () => {
     const site = opened();
     build(site, [2]);
     site.stand(...on(site), 1400);
-    site.stand(site.x + SITE.w / 2, site.y + 40, 16);
+    site.stand(site.x + MILD.w / 2, site.y + 40, 16);
     expect(site.stand(...on(site), 1400)).toBe(false);
   });
 
@@ -114,8 +147,8 @@ describe("the reset pad", () => {
   });
 
   it("lies clear of where Hakui stands to shove a line from home", () => {
-    for (const roll of ROLLS) {
-      const site = opened(roll);
+    for (const [kind, roll] of [MILD, WILD].flatMap((each) => ROLLS.map((at) => [each, at] as const))) {
+      const site = opened(roll, kind);
       for (const { x, y } of site.pieces) {
         expect(y - RADIUS).toBeGreaterThan(site.y + RESET.y + RESET.h);
         expect(x).toBeGreaterThan(site.x + 2 * RADIUS);
