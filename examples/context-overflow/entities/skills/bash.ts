@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { BLAST_FRAMES, BLAST_RADIUS, FIELD_FRAMES } from "../../design/art";
-import { densest, distance2 } from "../../domain/cluster";
+import { densest, distance2, type Point } from "../../domain/cluster";
 import type { Run } from "../../domain/run";
 import { MAX_RANK } from "../../domain/skills";
 import type { Enemies } from "../enemies";
@@ -16,7 +16,7 @@ const TICK_MS = 300;
 const FIELD_DAMAGE = 0.3;
 const FLICKER_MS = 120;
 const FADE_MS = 500;
-const FIELDS = 2;
+const FIELDS = 3;
 
 /** Bash: an explosion on the densest cluster in range, hitting every enemy within its radius. */
 export class Bash {
@@ -25,7 +25,10 @@ export class Bash {
   private readonly frame = new Int8Array(BLASTS);
   private readonly from = { x: 0, y: 0 };
   private readonly target = { x: 0, y: 0 };
+  // The points the second blast may aim at: the live enemies the first one spared.
+  private readonly spared: Point[] = [];
   private next = 0;
+  private sparedCount = 0;
   private blasts = 0;
   private readonly fields: Phaser.GameObjects.Image[] = [];
   private readonly fieldAge = new Float32Array(FIELDS);
@@ -53,22 +56,35 @@ export class Bash {
 
   /**
    * Blasts the densest cluster within range of x, y; false when it hit nothing, which keeps Bash ready: `points` is
-   * this frame's, so Grep or Edit may have killed the whole cluster before Bash fires.
+   * this frame's, so Grep or Edit may have killed the whole cluster before Bash fires. With +1 PROJECTILE, a second
+   * blast hits the densest cluster outside the first.
    */
   fire(x: number, y: number) {
-    const { enemies } = this;
-    const radius = this.run.power("bash");
     this.from.x = x;
     this.from.y = y;
-    const k = densest(enemies.points, enemies.count, this.from, RANGE, radius);
+    if (!this.blast(this.enemies.points, this.enemies.count)) return false;
+    if (this.run.projectile) this.blast(this.spared, this.sparedCount);
+    return true;
+  }
+
+  /** Blasts the densest cluster among the first `count` of `points`; false when it hit nothing. */
+  private blast(points: readonly Point[], count: number) {
+    const { enemies } = this;
+    const radius = this.run.power("bash");
+    const k = densest(points, count, this.from, RANGE, radius);
     if (k < 0) return false;
     const astray = this.run.astray();
-    const centre = astray ? this.stray(x, y) : enemies.points[k];
+    const centre = astray ? this.stray(this.from.x, this.from.y) : points[k];
     const r2 = radius * radius;
     let hits = 0;
+    this.sparedCount = 0;
     for (let n = 0; n < enemies.count; n++) {
       const i = enemies.slot[n];
-      if (!enemies.alive[i] || distance2(enemies.points[n], centre) > r2) continue;
+      if (!enemies.alive[i]) continue;
+      if (distance2(enemies.points[n], centre) > r2) {
+        this.spared[this.sparedCount++] = enemies.points[n];
+        continue;
+      }
       this.hit(i, 1);
       hits++;
     }

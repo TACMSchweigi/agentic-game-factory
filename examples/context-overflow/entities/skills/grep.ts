@@ -1,5 +1,5 @@
 import type Phaser from "phaser";
-import { HEIGHT, TINT, WIDTH } from "../../design/tokens";
+import { TINT } from "../../design/tokens";
 import { alongBeam } from "../../domain/geometry";
 import type { Run } from "../../domain/run";
 import { MAX_RANK } from "../../domain/skills";
@@ -21,6 +21,8 @@ export class Grep {
   // Enemies the beam touches, as indices into enemies.points, and their distance along the beam.
   private readonly hits = new Int16Array(ENEMY_CAPACITY);
   private readonly along = new Float32Array(ENEMY_CAPACITY);
+  // Pool slots this shot has hit: its second beam passes them by.
+  private readonly struck = new Uint8Array(ENEMY_CAPACITY);
   private next = 0;
   // Ms until the echo fires; -1 while none is pending.
   private echo = -1;
@@ -48,7 +50,7 @@ export class Grep {
   }
 
   /**
-   * Fires at the nearest enemy in range and on screen (the camera centres on x, y); false when there is none. At rank 5
+   * Fires at the nearest enemy in range and on screen; false when there is none. At rank 5
    * the shot fires again ECHO_MS later.
    */
   fire(x: number, y: number) {
@@ -72,9 +74,17 @@ export class Grep {
     }
   }
 
+  /** One beam, and with +1 PROJECTILE a second at the nearest enemy the first did not hit; false without a target. */
   private shoot(x: number, y: number) {
+    this.struck.fill(0);
+    if (!this.beam(x, y)) return false;
+    if (this.run.projectile) this.beam(x, y);
+    return true;
+  }
+
+  private beam(x: number, y: number) {
     const { enemies } = this;
-    const target = enemies.nearest(x, y, RANGE, WIDTH / 2, HEIGHT / 2);
+    const target = enemies.nearest(x, y, RANGE, this.struck);
     if (target < 0) return false;
     const sprite = enemies.sprites[target];
     const length = Math.hypot(sprite.x - x, sprite.y - y);
@@ -88,14 +98,14 @@ export class Grep {
     return true;
   }
 
-  /** Fills `hits` and `along` with the live enemies the beam touches; their number. */
+  /** Fills `hits` and `along` with the live enemies the beam touches and may hit; their number. */
   private collect() {
     const { enemies } = this;
     const { area } = this.run;
     let found = 0;
     for (let k = 0; k < enemies.count; k++) {
       const i = enemies.slot[k];
-      if (!enemies.alive[i]) continue;
+      if (!enemies.alive[i] || this.struck[i]) continue;
       const t = alongBeam(
         enemies.points[k],
         this.from,
@@ -117,7 +127,9 @@ export class Grep {
       let best = 0;
       for (let c = 1; c < found; c++) if (this.along[c] < this.along[best]) best = c;
       this.along[best] = Infinity;
-      this.hit(this.enemies.slot[this.hits[best]]);
+      const i = this.enemies.slot[this.hits[best]];
+      this.struck[i] = 1;
+      this.hit(i);
     }
   }
 

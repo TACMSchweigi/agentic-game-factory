@@ -9,9 +9,11 @@ const asked = import.meta.env.DEV ? new URLSearchParams(location.search).get("pr
 /**
  * The dev server's `?practice`: no enemies, and the build site opens at once; `?practice=wild` opens the wild one, with
  * an artifact to upgrade; `?practice=soe` and `?practice=oom` send only that elite, again and again, to a Hakui with the
- * picks of a run in which it first comes. A built game drops it, as such a run would earn merged PRs for nothing.
+ * picks of a run in which it first comes; `?practice=projectile` starts a normal run with every skill and +1 PROJECTILE.
+ * A built game drops it, as such a run would earn merged PRs for nothing.
  */
-export const PRACTICE = asked === null ? undefined : (KINDS.find((kind) => kind === asked) ?? "mild");
+export const PRACTICE =
+  asked === null || asked === "projectile" ? undefined : (KINDS.find((kind) => kind === asked) ?? "mild");
 /** The elite to practise against. */
 export const PRACTICE_ELITE = PRACTICE === "soe" || PRACTICE === "oom" ? PRACTICE : undefined;
 
@@ -25,8 +27,12 @@ const PICKS: Record<EliteKind, readonly ChoiceId[]> = {
   ],
 };
 
-/** Gives `run` the picks for the elite to practise against. */
+/** Gives `run` the picks for the elite to practise against, or for +1 PROJECTILE. */
 export function prepare(run: Run) {
+  if (asked === "projectile") {
+    Object.assign(run.ranks, { grep: 2, edit: 2, bash: 1, subagent: 1 });
+    run.summaries.projectile = 1;
+  }
   if (!PRACTICE_ELITE) return;
   for (const id of PICKS[PRACTICE_ELITE]) run.grant(id);
   run.level += PICKS[PRACTICE_ELITE].length;

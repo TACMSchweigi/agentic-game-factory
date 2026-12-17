@@ -57,7 +57,9 @@ Input: keyboard. Works with a coding agent: every day.
     it opens **/compact**, which counts the pick as taken (Grep 4 > 5 shows as rank 5): halve the
     ranks (rounded down) of one of the three skills taking the most context, then pick 1 of 3 random **summaries**, kept for the run: DAMAGE +8%, RATE LIMIT -6%,
     AREA +10% (Bash radius, Edit blade, drone orbit, Grep beam width) or TOKENS +10% XP. A summary
-    picked again adds 90% of its last step. Then the card applies, or /compact repeats while it
+    picked again adds 90% of its last step. Now and then (5%, once per run) the rare +1 PROJECTILE takes a
+    summary's place: a second Grep beam at the next enemy, an Edit swipe behind Hakui, a Bash blast on the
+    next-densest cluster and one more drone, for 15% less damage. Then the card applies, or /compact repeats while it
     still overflows. Esc steps back a screen. RELEASE chests roll only picks that fit. On the
     pause screen, the context bar's tooltip explains context and lists the summaries taken.
 - **HP.** Enemies deal damage on contact, followed by a short invulnerability window.

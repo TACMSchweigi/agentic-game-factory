@@ -4,7 +4,8 @@ import type { Run } from "../../domain/run";
 import { MAX_RANK } from "../../domain/skills";
 import type { Enemies } from "../enemies";
 
-const DRONES = 5;
+// Rank 5 and +1 PROJECTILE.
+const DRONES = 6;
 const ORBIT_RADIUS = 30;
 // At SPIN_PEAK the orbit widens by this much, so the spun-up drones reach the ring of enemies around Hakui.
 const ORBIT_WIDEN = 8;

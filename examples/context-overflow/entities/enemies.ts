@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { HEIGHT, WIDTH } from "../design/tokens";
 import type { Blocks } from "../domain/blocks";
 import type { Point } from "../domain/cluster";
 import { ENEMIES, type EnemyKind, pickKind, type Shot } from "../domain/enemies";
@@ -192,18 +193,18 @@ export class Enemies {
   }
 
   /**
-   * Pool index of the live enemy nearest to x, y within `range` and inside the box of halfWidth, halfHeight around
-   * x, y, or -1: Grep shoots only what the player can see.
+   * Pool index of the live enemy nearest to x, y within `range` that `skip` does not mark, or -1; only those on
+   * screen, which the camera centres on x, y: Grep shoots only what the player can see.
    */
-  nearest(x: number, y: number, range: number, halfWidth: number, halfHeight: number) {
+  nearest(x: number, y: number, range: number, skip: Uint8Array) {
     let best = -1;
     let bestD2 = range * range;
     for (let i = 0; i < ENEMY_CAPACITY; i++) {
-      if (!this.alive[i]) continue;
+      if (!this.alive[i] || skip[i]) continue;
       const dx = this.sprites[i].x - x;
       const dy = this.sprites[i].y - y;
       const d2 = dx * dx + dy * dy;
-      if (d2 > bestD2 || Math.abs(dx) > halfWidth || Math.abs(dy) > halfHeight) continue;
+      if (d2 > bestD2 || Math.abs(dx) > WIDTH / 2 || Math.abs(dy) > HEIGHT / 2) continue;
       best = i;
       bestD2 = d2;
     }

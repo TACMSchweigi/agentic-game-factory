@@ -1,6 +1,7 @@
 import { type ArtifactId, ARTIFACTS, type Effect } from "./artifacts";
 import { cooldownFactorAt, type Run, START, UPTIME } from "./run";
 import { type ChoiceId, isSkill, MAX_RANK, SKILLS, type SkillId, type UpgradeId } from "./skills";
+import { PROJECTILE } from "./summaries";
 
 /**
  * One line of a card or tooltip: a value before and after a pick; `now` is "-" where there is none yet, and `worse`
@@ -99,6 +100,15 @@ export function artifactChanges(run: Run, id: ArtifactId): Stat[] {
     const { label, of } = EFFECTS[effect];
     return { label, now: signed(of(run)), next: signed(of(run) * factor), worse: k > 0 };
   });
+}
+
+/** What taking +1 PROJECTILE changes: a shot more for every skill, for less damage. */
+export function projectileChanges(run: Run): Stat[] {
+  const damage = run.damageMultiplier;
+  return [
+    { label: "PROJECTILES", now: "+0", next: "+1" },
+    { label: "DAMAGE", now: signed(damage), next: signed(damage * PROJECTILE.damage), worse: true },
+  ];
 }
 
 /** What an owned artifact does, for the pause tooltip. */

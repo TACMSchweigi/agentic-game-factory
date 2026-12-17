@@ -172,6 +172,36 @@ describe("compact", () => {
   });
 });
 
+describe("+1 PROJECTILE", () => {
+  it("is offered rarely, and never once taken", () => {
+    const run = new Run();
+    run.seed(7);
+    const offers = () => {
+      let offered = 0;
+      for (let k = 0; k < 1000; k++) {
+        const offer = [...run.offerSummaries()];
+        expect(new Set(offer).size).toBe(3);
+        if (offer.includes("projectile")) offered++;
+        run.summaryChoices.length = 0;
+      }
+      return offered;
+    };
+    const rare = offers();
+    expect(rare).toBeGreaterThan(25);
+    expect(rare).toBeLessThan(80);
+    run.compact("grep", "projectile");
+    expect(offers()).toBe(0);
+  });
+
+  it("costs 15% damage and gives Subagent a drone", () => {
+    const run = new Run();
+    run.summaries.projectile = 1;
+    expect(run.damage("grep")).toBeCloseTo(SKILLS.grep.damage[0] * 0.85);
+    expect(run.powerAt("subagent", 5)).toBe(6);
+    expect(run.power("grep")).toBe(SKILLS.grep.power[0]);
+  });
+});
+
 describe("held pick", () => {
   it("counts a held pick on /compact: Grep 4 picked to 5 and halved ends at 2, the pick used up", () => {
     const run = new Run();

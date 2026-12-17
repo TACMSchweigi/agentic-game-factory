@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Run } from "./run";
-import { changes } from "./stats";
+import { changes, projectileChanges } from "./stats";
 
 describe("changes", () => {
   it("shows a new skill's rank 1 values with nothing before them", () => {
@@ -28,6 +28,15 @@ describe("changes", () => {
     expect(changes(run, "uptime")).toEqual([
       { label: "MAX HP", now: "60", next: "80" },
       { label: "HP", now: "50", next: "80" },
+    ]);
+  });
+
+  it("shows +1 PROJECTILE's extra shot and its damage loss, on top of the run's damage", () => {
+    const run = new Run();
+    run.summaries.damage = 1;
+    expect(projectileChanges(run)).toEqual([
+      { label: "PROJECTILES", now: "+0", next: "+1" },
+      { label: "DAMAGE", now: "+8%", next: "-8%", worse: true },
     ]);
   });
 });

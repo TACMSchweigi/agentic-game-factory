@@ -1,8 +1,8 @@
 import { type ArtifactId, ARTIFACTS } from "./artifacts";
 import type { Run } from "./run";
 import { type ChoiceId, isSkill, MAX_RANK, SKILLS, type SkillId, UPGRADES } from "./skills";
-import { artifactChanges, changes, compare, type Stat } from "./stats";
-import { SUMMARIES, type SummaryId, summaryPercent } from "./summaries";
+import { artifactChanges, changes, compare, projectileChanges, type Stat } from "./stats";
+import { PROJECTILE, SUMMARIES, type SummaryId, summaryPercent } from "./summaries";
 
 /**
  * What one card of the pick panel shows; `warn` marks a pick that overflows the context window and draws its context
@@ -53,6 +53,10 @@ export function compactCard(run: Run, id: SkillId): CardContent {
 
 /** A summary card: the bonus so far against the bonus after one more pick. */
 export function summaryCard(run: Run, id: SummaryId): CardContent {
+  if (id === "projectile") {
+    const { name, text } = PROJECTILE;
+    return { name, tag: "RARE SUMMARY", text, special: "", stats: projectileChanges(run) };
+  }
   const n = run.summaries[id];
   const { name, text } = SUMMARIES[id];
   return {

@@ -40,16 +40,30 @@ export class Edit {
       this.sprites.push(scene.add.image(0, 0, TEXTURES[0]).setDepth(7).setVisible(false));
   }
 
-  /** Swipes toward faceX, faceY, at rank 5 every ALL_WAYS_EVERY-th time all four ways; always fires. */
+  /**
+   * Swipes toward faceX, faceY, with +1 PROJECTILE also behind Hakui, at rank 5 every ALL_WAYS_EVERY-th time all four
+   * ways instead; always fires.
+   */
   fire(x: number, y: number, faceX: number, faceY: number) {
-    const { enemies, run } = this;
-    const length = Math.hypot(faceX, faceY);
+    const { run } = this;
+    const allWays = run.ranks.edit === MAX_RANK && ++this.swipes % ALL_WAYS_EVERY === 0;
     this.centre.x = x;
     this.centre.y = y;
-    this.facing.x = length ? faceX / length : 1;
-    this.facing.y = length ? faceY / length : 0;
+    this.age = 0;
+    this.shown = 0;
+    this.swipe(faceX, faceY, allWays);
+    if (run.projectile && !allWays) this.swipe(-faceX, -faceY, false);
+    for (let w = this.shown; w < WAYS; w++) this.sprites[w].setVisible(false);
+    return true;
+  }
+
+  private swipe(faceX: number, faceY: number, allWays: boolean) {
+    const { enemies, run } = this;
+    const { x, y } = this.centre;
+    const length = Math.hypot(faceX, faceY);
+    this.facing.x = faceX / length;
+    this.facing.y = faceY / length;
     if (run.astray()) run.stray(this.facing);
-    const allWays = run.ranks.edit === MAX_RANK && ++this.swipes % ALL_WAYS_EVERY === 0;
     const arc = allWays ? 360 : run.power("edit");
     const blade = ARC_RADIUS * (allWays ? WIDE : 1) * run.area;
     for (let k = 0; k < enemies.count; k++) {
@@ -60,8 +74,7 @@ export class Edit {
       if (inSector(point, this.centre, this.facing, reach, arc)) this.hit(i);
       enemies.knock(i, x, y, KNOCK);
     }
-    this.show(x, y, allWays);
-    return true;
+    this.show(allWays);
   }
 
   /** Fades the swipe, which stays centred on Hakui. */
@@ -74,18 +87,17 @@ export class Edit {
     }
   }
 
-  private show(x: number, y: number, allWays: boolean) {
+  private show(allWays: boolean) {
     const rotation = Math.atan2(this.facing.y, this.facing.x);
     const texture = TEXTURES[this.run.ranks.edit - 1];
-    this.age = 0;
-    this.shown = allWays ? WAYS : 1;
-    for (let w = 0; w < WAYS; w++)
-      this.sprites[w]
+    const ways = allWays ? WAYS : 1;
+    for (let w = 0; w < ways; w++)
+      this.sprites[this.shown++]
         .setTexture(texture)
-        .setPosition(x, y)
+        .setPosition(this.centre.x, this.centre.y)
         .setRotation(rotation + (w * Math.PI * 2) / WAYS)
         .setScale((allWays ? WIDE : 1) * this.run.area)
         .setAlpha(1)
-        .setVisible(w < this.shown);
+        .setVisible(true);
   }
 }

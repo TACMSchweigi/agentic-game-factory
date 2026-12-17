@@ -5,7 +5,7 @@ import { ROT_AT, ROT_CHANCE } from "../../domain/rot";
 import type { Run } from "../../domain/run";
 import { MAX_RANK, type SkillId, SKILLS, type UpgradeId, UPGRADES } from "../../domain/skills";
 import { artifactNow, skillValues, upgradeNow } from "../../domain/stats";
-import { SUMMARIES, SUMMARY_IDS, summaryPercent } from "../../domain/summaries";
+import { PROJECTILE, SUMMARIES, SUMMARY_IDS, summaryPercent } from "../../domain/summaries";
 import type { UiLayer } from "../layer";
 import { rect } from "./parts";
 
@@ -118,6 +118,7 @@ function contextLines(run: Run): string[] {
   const taken = SUMMARY_IDS.filter((id) => run.summaries[id]).map((id) =>
     row(SUMMARIES[id].name, summaryPercent(id, run.summaries[id])),
   );
+  if (run.projectile) taken.push(`${PROJECTILE.name}, DAMAGE -${Math.round((1 - PROJECTILE.damage) * 100)}%`);
   const max = run.maxContext;
   return [
     "EVERY SKILL RANK TAKES CONTEXT.",

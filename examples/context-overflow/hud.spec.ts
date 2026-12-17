@@ -82,7 +82,7 @@ test("on the pause screen, hovering the context bar explains context and lists t
   page,
 }) => {
   await open(page);
-  await page.evaluate(`${RUN}.summaries.damage = 2`);
+  await page.evaluate(`${RUN}.summaries.damage = 2; ${RUN}.summaries.projectile = 1`);
   await page.keyboard.press("Escape");
   await page.waitForFunction(`window.game.state === "paused"`);
   // The context row sits under the HP row in the top-left corner.
@@ -93,5 +93,8 @@ test("on the pause screen, hovering the context bar explains context and lists t
   // Two DAMAGE summaries: 8% and 90% of it.
   await page.waitForFunction(
     `${SCENE}.children.list.some((o) => o.visible && o.text?.includes("DAMAGE      +15%"))`,
+  );
+  await page.waitForFunction(
+    `${SCENE}.children.list.some((o) => o.visible && o.text?.includes("+1 PROJECTILE, DAMAGE -15%"))`,
   );
 });

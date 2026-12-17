@@ -12,7 +12,7 @@ import { Artifacts } from "./artifacts";
 import { draw, seeded } from "./random";
 import { ROT_AT, rotChanceAt } from "./rot";
 import { NO_RULES, RULE_IDS, ruleBonus, type RuleId, type RuleRanks } from "./rules";
-import { SUMMARY_IDS, summaryBonus, type SummaryId } from "./summaries";
+import { NO_SUMMARIES, PROJECTILE, SUMMARY_IDS, summaryBonus, type SummaryId } from "./summaries";
 
 // Hakui is fast and fragile: a swarm of NullPointerExceptions (6 damage each) crashes an idle Hakui within 30 s.
 export const START = { hp: 60, speed: 110, pickup: 40 } as const;
@@ -58,7 +58,7 @@ export class Run {
   /** The current offer, filled by offer(). */
   readonly choices: ChoiceId[] = [];
   /** Summaries taken on /compact, by kind. */
-  readonly summaries: Record<SummaryId, number> = { damage: 0, rate: 0, area: 0, tokens: 0 };
+  readonly summaries = { ...NO_SUMMARIES };
   readonly artifacts = new Artifacts();
   /** Context a failed wild build's log takes until a build succeeds, in k tokens. */
   log = 0;
@@ -130,9 +130,14 @@ export class Run {
   }
   get damageMultiplier() {
     return (
+      (this.projectile ? PROJECTILE.damage : 1) *
       (1 + summaryBonus("damage", this.summaries.damage) + this.rule("review")) *
       this.artifacts.factors.damage
     );
+  }
+  /** Whether +1 PROJECTILE was taken: every skill fires once more. */
+  get projectile() {
+    return this.summaries.projectile > 0;
   }
   /** Scales Bash's radius, Edit's blade, the drones' orbit and Grep's beam width. */
   get area() {
@@ -192,8 +197,9 @@ export class Run {
   damageAt(skill: SkillId, rank: number) {
     return SKILLS[skill].damage[rank - 1] * this.damageMultiplier;
   }
-  /** A skill's power at `rank`; Bash's is a radius, so AREA widens it. */
+  /** A skill's power at `rank`; Bash's is a radius, so AREA widens it; Subagent's extra projectile is a drone. */
   powerAt(skill: SkillId, rank: number) {
+    if (skill === "subagent" && this.projectile) return SKILLS.subagent.power[rank - 1] + 1;
     return SKILLS[skill].power[rank - 1] * (skill === "bash" ? this.area : 1);
   }
 
@@ -276,9 +282,15 @@ export class Run {
     return this.compactable;
   }
 
-  /** Fills `summaryChoices` with three distinct summaries; an offer stands until compact() takes it, so no re-roll. */
+  /**
+   * Fills `summaryChoices` with three distinct summaries, +1 PROJECTILE now and then in place of the last; an offer
+   * stands until compact() takes it, so no re-roll.
+   */
   offerSummaries() {
-    if (!this.summaryChoices.length) draw([...SUMMARY_IDS], this.summaryChoices, CHOICES, this.random);
+    if (this.summaryChoices.length) return this.summaryChoices;
+    draw([...SUMMARY_IDS], this.summaryChoices, CHOICES, this.random);
+    if (!this.projectile && this.random() < PROJECTILE.chance)
+      this.summaryChoices[CHOICES - 1] = "projectile";
     return this.summaryChoices;
   }
 
