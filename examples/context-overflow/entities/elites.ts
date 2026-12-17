@@ -53,7 +53,7 @@ export class Elites {
       enemies.fresh[i] = 0;
       if (shown < BARS) this.showBar(shown++, i);
     }
-    recursion.spread(ms);
+    recursion.spread(ms, x, y);
     for (let b = shown; b < this.shown; b++) {
       this.bars[b].track.setVisible(false);
       this.bars[b].fill.setVisible(false);

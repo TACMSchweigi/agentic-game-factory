@@ -67,7 +67,7 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
   // 600 damage kills the whole family: 40 HP between two splits, for 1, 2, 4 and 8 of them.
   soe: {
     hp: 160,
-    speed: 70,
+    speed: 55,
     damage: 12,
     tokens: 5,
     radius: 12,

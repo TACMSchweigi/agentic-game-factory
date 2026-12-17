@@ -14,7 +14,7 @@ Paths are relative to `examples/context-overflow/`.
 3. Where it spawns: a `MIX` row for the director's single spawns, a row in a factory's `hatch.mix`, or, for an elite
    (`elite: true`), `eliteKind` in `domain/elites.ts`.
 4. `design/art.ts`: its `ENEMY_LOOKS` row, `w` at least 4 x the glyph's length + 3. A character missing from
-   `GLYPHS` in `design/font.ts` draws nothing: add it there.
+   `GLYPHS` in `design/font.ts` draws nothing: add it there. An elite gets its own drawing in `design/art/elites.ts`.
 5. `entities/enemies.ts`: a new behaviour's per-slot state is a typed-array field of `ENEMY_CAPACITY`, set from
    the kind's `ENEMIES` row in `spawn()`. An elite's attack goes elsewhere: its timing as a pure class in `domain/`, its
    sprites and movement in a file of `entities/elites/`, called from `entities/elites.ts`; its tests in `elites.spec.ts`.

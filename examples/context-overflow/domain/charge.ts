@@ -1,11 +1,14 @@
 // A StackOverflowError's recursive charge: round n dashes n times; after the last round the stack overflows.
 
-/** Ms of each phase and px of a dash; `aim` shows the first dash of a round, `again` each one after it. */
+/**
+ * Ms of each phase and px of a dash; `aim` shows the first dash of a round, `again` each one after it. A dash runs at
+ * 250 px/s, so Hakui at 110 px/s can leave the lanes of several copies at once.
+ */
 export const CHARGE = {
-  walk: 1500,
-  aim: 600,
-  again: 350,
-  dash: 450,
+  walk: 2000,
+  aim: 900,
+  again: 600,
+  dash: 800,
   px: 200,
   rounds: 4,
   dazed: 2500,

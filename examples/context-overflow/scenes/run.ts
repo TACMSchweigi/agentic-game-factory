@@ -18,6 +18,7 @@ import { DamageNumbers } from "../entities/numbers";
 import { Skills } from "../entities/skills";
 import { Tokens } from "../entities/tokens";
 import { onKey, Steering } from "../systems/keys";
+import { prepare } from "../systems/practice";
 import { loadSave } from "../systems/save";
 import { sfx, toggleMute } from "../systems/sound";
 import { GcBanner } from "../ui/gc";
@@ -82,6 +83,7 @@ export class RunScene extends Phaser.Scene {
     this.state = "running";
     [this.faceX, this.faceY] = [1, 0];
     this.run = new Run(loadSave().rules);
+    prepare(this.run);
     const layer = new UiLayer(this);
     this.blocks = new Blocks(Math.floor(Math.random() * 2 ** 32));
     this.site = new BuildSite(Math.random);

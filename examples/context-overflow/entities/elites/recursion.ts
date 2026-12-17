@@ -70,28 +70,33 @@ export class Recursion {
     if (charge.phase === "aim") this.aim(i);
   }
 
-  /** Moves the walking copies apart; call once every copy acted. */
-  spread(ms: number) {
-    const { sprites } = this.enemies;
-    for (let a = 1; a < this.count; a++)
-      for (let b = 0; b < a; b++) {
-        const one = sprites[this.family[a]];
-        const two = sprites[this.family[b]];
-        const dx = one.x - two.x;
-        const dy = one.y - two.y;
-        const distance = Math.hypot(dx, dy) || 1;
-        if (distance >= GAP) continue;
-        const step = ((SPREAD * ms) / 1000) * (1 - distance / GAP);
-        this.step(a, (dx / distance) * step, (dy / distance) * step);
-        this.step(b, (-dx / distance) * step, (-dy / distance) * step);
-      }
+  /** Moves the walking copies apart, with Hakui at x, y; call once every copy acted. */
+  spread(ms: number, x: number, y: number) {
+    for (let n = 0; n < this.count; n++)
+      if (this.charges[this.family[n]].phase === "walk") this.part(this.family[n], ms, x, y);
   }
 
-  private step(n: number, dx: number, dy: number) {
-    const i = this.family[n];
-    if (this.charges[i].phase !== "walk") return;
-    this.enemies.sprites[i].x += dx;
-    this.enemies.sprites[i].y += dy;
+  /** Moves copy `i` away from the ones closer than GAP, never toward Hakui: shoved there, it would outrun Hakui. */
+  private part(i: number, ms: number, x: number, y: number) {
+    const { sprites } = this.enemies;
+    const sprite = sprites[i];
+    let dx = 0;
+    let dy = 0;
+    for (let n = 0; n < this.count; n++) {
+      const other = sprites[this.family[n]];
+      const distance = Math.hypot(sprite.x - other.x, sprite.y - other.y);
+      if (!distance || distance >= GAP) continue;
+      const share = (1 - distance / GAP) / distance;
+      dx += (sprite.x - other.x) * share;
+      dy += (sprite.y - other.y) * share;
+    }
+    const hx = x - sprite.x;
+    const hy = y - sprite.y;
+    const toward = Math.max(0, (dx * hx + dy * hy) / (hx * hx + hy * hy || 1));
+    dx -= hx * toward;
+    dy -= hy * toward;
+    const step = (SPREAD * ms) / 1000 / Math.max(1, Math.hypot(dx, dy));
+    sprite.setPosition(sprite.x + dx * step, sprite.y + dy * step);
   }
 
   private enter(i: number, phase: Charge["phase"]) {

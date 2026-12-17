@@ -151,7 +151,7 @@ Input: keyboard. Works with a coding agent: every day.
   - Exceptions in error red `#e05555`.
   - Tokens in Java blue `#5382a1`.
   - HUD text `#bcbec4`.
-- **Sprites:** 16x16, with enemies up to 32x32 and elites up to 40x34. Everything is drawn in code as character grids
+- **Sprites:** 16x16, with enemies up to 32x32 and elites up to 46x40. Everything is drawn in code as character grids
   baked into textures at boot. Enemies show their glyphs (`NPE`, `RT`, `!`, `{F}`, `IOB`, `(T)`, `SOE`, `OOM`), System.exit a pale
   `EXIT`.
 - **Sound:** synthesized in code, as in the example: pickup blip, hit tick, level-up chime,
