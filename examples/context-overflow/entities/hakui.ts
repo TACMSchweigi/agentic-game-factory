@@ -27,12 +27,11 @@ export class Hakui {
   private hurtUntil = -Infinity;
   private knockX = 0;
   private knockY = 0;
-  private readonly blocks: Blocks;
-  private readonly site: BuildSite;
+  private readonly world: { readonly blocks: Blocks; readonly site: BuildSite };
 
-  constructor(scene: Phaser.Scene, blocks: Blocks, site: BuildSite) {
-    this.blocks = blocks;
-    this.site = site;
+  /** Reads `world.site` each step: the wild build site takes the mild one's place during a run. */
+  constructor(scene: Phaser.Scene, world: { readonly blocks: Blocks; readonly site: BuildSite }) {
+    this.world = world;
     this.sprite = scene.add.sprite(0, 0, "hakui", 0).setDepth(10);
     const bar = (tint: number) =>
       scene.add
@@ -63,8 +62,8 @@ export class Hakui {
       if (dx) sprite.flipX = dx < 0;
       this.walkedMs += delta;
     } else this.walkedMs = 0;
-    this.site.shove(sprite, BODY, dx * scale, dy * scale);
-    this.blocks.push(sprite, BODY);
+    this.world.site.shove(sprite, BODY, dx * scale, dy * scale);
+    this.world.blocks.push(sprite, BODY);
     sprite.setFrame(Math.floor(now / BLINK_MS) % 2);
     sprite.setOrigin(0.5, Math.floor(this.walkedMs / STEP_MS) % 2 ? 0.5625 : 0.5);
     const left = Math.round(sprite.x - BAR.w / 2);

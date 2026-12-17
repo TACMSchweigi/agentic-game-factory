@@ -1,72 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
+import { BODY, build, HAKUI, LINE_H, openSite, type Piece, RUN, SCENE, shot, SITE } from "./site.pilot";
 
 test.describe.configure({ mode: "parallel" });
-
-const SCENE = "window.game.run";
-const RUN = `${SCENE}.run`;
-const SITE = `${SCENE}.site`;
-const HAKUI = "window.game.player";
-// Hakui's body against a line, and a line's height.
-const BODY = 7;
-const LINE_H = 20;
-
-type Piece = { line: number; x: number; y: number; slot: number };
-
-/** A quiet run (Hakui cannot die, no skill fires, no one spawns) that has just reached the site's opening time. */
-async function openSite(page: Page, artifact: string) {
-  await page.goto("/examples/context-overflow/");
-  await page.waitForFunction(`${RUN} && window.game.state === "running"`);
-  await page.evaluate(`(() => { const s = ${SCENE}, r = s.run; r.hp = r.maxHp = 1e9; r.ranks.grep = 0;
-    s.spawnDue = () => {}; s.enemies.alive.fill(0); s.enemies.sprites.forEach((e) => e.setVisible(false));
-    s.builds.artifact = "${artifact}"; r.ms = s.site.openAt; })()`);
-  await page.waitForFunction(`${SITE}.state === "open"`);
-}
-
-/** Holds `key` with Hakui at x, y until `done`. */
-async function shove(page: Page, [x, y]: [number, number], key: string, done: string) {
-  await page.evaluate(`${HAKUI}.setPosition(${x}, ${y})`);
-  await page.keyboard.down(key);
-  await page.waitForFunction(done, undefined, { timeout: 20_000 });
-  await page.keyboard.up(key);
-}
-
-/** The autopilot: shoves the lines in by `order`, each level with the middle slot and then sideways. */
-async function build(page: Page, order: readonly number[]) {
-  for (const line of order) {
-    const { index, piece, w, y, slotX } = await page.evaluate<{
-      index: number;
-      piece: Piece;
-      w: number;
-      y: number;
-      slotX: number;
-    }>(
-      `(() => { const s = ${SITE}, index = s.pieces.findIndex((p) => p.line === ${line});
-        return { index, piece: { ...s.pieces[index] }, w: s.pieceW, y: s.slotY(1), slotX: s.slotX }; })()`,
-    );
-    const at = `${SITE}.pieces[${index}]`;
-    const middle = piece.x + w / 2;
-    if (y > piece.y)
-      await shove(page, [middle, piece.y - BODY - 2], "KeyS", `${at}.y > ${y - 3} || ${at}.slot >= 0`);
-    else
-      await shove(
-        page,
-        [middle, piece.y + LINE_H + BODY + 2],
-        "KeyW",
-        piece.x === slotX ? `${at}.slot >= 0` : `${at}.y < ${y + 3} || ${at}.slot >= 0`,
-      );
-    if (piece.x === slotX) continue;
-    const now = await page.evaluate<number>(`${at}.y`);
-    const [x, key] = piece.x < slotX ? [piece.x - BODY - 2, "KeyD"] : [piece.x + w + BODY + 2, "KeyA"];
-    await shove(page, [x as number, now + LINE_H / 2], key as string, `${at}.slot >= 0`);
-  }
-}
 
 const numbers = (page: Page) =>
   page.evaluate<{ cooldown: number; speed: number; owned: number }>(
     `({ cooldown: ${RUN}.cooldown("grep"), speed: ${RUN}.speed, owned: ${RUN}.artifacts.owned.length })`,
   );
-
-const shot = (page: Page, path: string) => page.locator("canvas").screenshot({ path });
 
 test("quest 16: the site opens off-screen, and an arrow points to it", async ({ page }, testInfo) => {
   await openSite(page, "react");

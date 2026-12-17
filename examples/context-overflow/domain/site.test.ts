@@ -170,7 +170,11 @@ describe("the puzzles", () => {
     ]);
   });
 
-  it("leave room for a wild build's two lines of words above the method", () => {
-    for (const roll of ROLLS) expect(opened(roll, WILD).slab.y).toBeGreaterThanOrEqual(34);
+  it("leave room for a wild build's two lines of words above and below the method", () => {
+    for (const roll of ROLLS) {
+      const { slab } = opened(roll, WILD);
+      expect(slab.y).toBeGreaterThanOrEqual(34);
+      expect(WILD.h - slab.y - slab.h).toBeGreaterThanOrEqual(34);
+    }
   });
 });

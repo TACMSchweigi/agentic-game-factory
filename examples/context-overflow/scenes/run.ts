@@ -58,7 +58,7 @@ export class RunScene extends Phaser.Scene {
   release!: ReleasePanel;
   between!: Between;
   private exit!: SystemExit;
-  private skills!: Skills;
+  skills!: Skills;
   private numbers!: DamageNumbers;
   bullets!: Bullets;
   private hurtFlash!: HurtFlash;
@@ -103,7 +103,7 @@ export class RunScene extends Phaser.Scene {
       (x, y, amount, crit) => this.numbers.show(x, y, amount, crit),
       (x, y, shot) => this.bullets.fire(x, y, this.hakui.x, this.hakui.y, shot),
     );
-    this.hakui = new Hakui(this, this.blocks, this.site);
+    this.hakui = new Hakui(this, this);
     this.exit = new SystemExit(this);
     this.skills = new Skills(this, this.enemies, this.run);
     this.hurtFlash = new HurtFlash(this, layer);

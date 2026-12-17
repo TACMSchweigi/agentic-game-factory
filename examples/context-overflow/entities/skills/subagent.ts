@@ -33,7 +33,7 @@ const OFF_ALPHA = 0.35;
 export class Subagent {
   private readonly sprites: Phaser.GameObjects.Image[] = [];
   private readonly timers = new Float32Array(DRONES);
-  // Ms each drone stays off after a hallucinated hit.
+  // Ms each drone stays off after a hallucinated hit or a blocked pipeline.
   private readonly off = new Float32Array(DRONES);
   private angle = 0;
   private readonly hakui = { x: 0, y: 0 };
@@ -58,6 +58,15 @@ export class Subagent {
   /** The rate limit still to wait before the next burst, ms; 0 while a burst runs. */
   get timer() {
     return this.recharge;
+  }
+
+  /** Turns every drone off for `ms`, dimmed as after a hallucinated hit. */
+  rest(ms: number) {
+    const drones = this.run.ranks.subagent ? this.run.power("subagent") : 0;
+    for (let d = 0; d < drones; d++) {
+      this.off[d] = ms;
+      this.sprites[d].setAlpha(OFF_ALPHA);
+    }
   }
 
   update(ms: number, x: number, y: number) {

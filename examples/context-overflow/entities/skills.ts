@@ -21,13 +21,15 @@ export class Skills {
   private readonly subagent: Subagent;
 
   private readonly run: Run;
+  // Ms a blocked pipeline still keeps every skill from firing and hitting.
+  private blocked = 0;
 
   constructor(scene: Phaser.Scene, enemies: Enemies, run: Run) {
     this.run = run;
     const hit =
       (id: SkillId) =>
       (i: number, scale = 1) => {
-        if (!enemies.alive[i]) return;
+        if (!enemies.alive[i] || this.blocked > 0) return;
         const crit = run.crit();
         const amount = run.damage(id) * scale * (crit ? 2 : 1);
         const dodged = enemies.dodge[i];
@@ -40,9 +42,16 @@ export class Skills {
     this.subagent = new Subagent(scene, enemies, run, hit("subagent"));
   }
 
+  /** Stops every skill for `ms`: none fires or hits, and the HUD shows a full sweep over each. */
+  block(ms: number) {
+    this.blocked = ms;
+    this.subagent.rest(ms);
+  }
+
   /** Fires every skill that is ready; faceX, faceY is Hakui's last move direction. */
   update(ms: number, x: number, y: number, faceX: number, faceY: number) {
     const { run, timers } = this;
+    this.blocked = Math.max(0, this.blocked - ms);
     // Before Grep fires: a shot's echo then waits its full delay, rather than losing this frame's ms at once.
     this.grep.update(ms, x, y);
     if (this.ready("grep", ms) && this.grep.fire(x, y)) timers.grep = run.cooldown("grep");
@@ -60,12 +69,13 @@ export class Skills {
 
   /** Counts the skill's timer down; true when it is owned and its rate limit has run out. */
   private ready(id: SkillId, ms: number) {
-    if (!this.run.ranks[id]) return false;
+    if (!this.run.ranks[id] || this.blocked > 0) return false;
     this.timers[id] = Math.max(0, this.timers[id] - ms);
     return this.timers[id] === 0;
   }
 
   private left(id: SkillId) {
-    this.cooldownLeft[id] = this.run.ranks[id] ? Math.min(1, this.timers[id] / this.run.cooldown(id)) : 0;
+    const left = this.blocked > 0 ? 1 : Math.min(1, this.timers[id] / this.run.cooldown(id));
+    this.cooldownLeft[id] = this.run.ranks[id] ? left : 0;
   }
 }

@@ -2,7 +2,7 @@ import type Phaser from "phaser";
 import { SHARP } from "../design/art";
 import { COLOR, TEXT, TINT } from "../design/tokens";
 import type { BuildSite } from "../domain/site";
-import { RESET } from "../domain/site-layout";
+import { RESET, WILD } from "../domain/site-layout";
 
 const LOOK = {
   waiting: { tint: TINT.spark, color: COLOR.spark },
@@ -13,6 +13,9 @@ const LOOK = {
 };
 // A line that snaps in glides up to its slot at this many px per ms, so the player sees which one it took.
 const GLIDE = 1;
+// Where the words stand inside the fence: above it, the HUD's clock would cover them while Hakui is at the lower lines. A
+// wild method is so tall that they also move below it while Hakui is in the lower half.
+const WORD = { mild: 18, above: 11, below: 289 };
 
 /**
  * Shows a build site on the floor: its fence in the state's colour, the method, the loose lines, the reset pad, which
@@ -36,15 +39,18 @@ export class SiteView {
     this.method = image(`method-${site.puzzle.name}`, 1).setScale(SHARP);
     for (const { line } of site.pieces)
       this.lines.push(image(`line-${site.puzzle.name}-${line}`, 3).setScale(SHARP));
-    this.word = scene.add.text(0, 0, "", TEXT).setDepth(4);
+    this.word = scene.add.text(0, 0, "", { ...TEXT, align: "center", lineSpacing: 4 }).setDepth(4);
     this.resetFill = image("pixel", -4).setTint(TINT.hakuiDark);
     this.reset = scene.add.text(0, 0, "RESET", TEXT).setDepth(-3).setVisible(false);
   }
 
-  update(ms: number) {
+  /** Shows `ms` more of the site, with Hakui at height `hakuiY`. */
+  update(ms: number, hakuiY: number) {
     const { site } = this;
     if (site.state === "waiting") return;
     if (site.state !== this.shown) this.show((this.shown = site.state));
+    const below = hakuiY > site.y + site.kind.h / 2;
+    this.word.y = site.y + (site.kind !== WILD ? WORD.mild : below ? WORD.below : WORD.above);
     for (let i = 0; i < this.lines.length; i++) {
       const line = this.lines[i];
       const { x, y, slot } = site.pieces[i];
@@ -53,6 +59,11 @@ export class SiteView {
       line.y += Math.max(-reach, Math.min(reach, Math.round(y) - line.y));
     }
     this.resetFill.setScale(site.resetting * (RESET.w - 2), RESET.h - 2);
+  }
+
+  destroy() {
+    for (const part of [this.fence, this.method, ...this.lines, this.word, this.reset, this.resetFill])
+      part.destroy();
   }
 
   private show(state: BuildSite["state"]) {
@@ -72,9 +83,6 @@ export class SiteView {
           ? "BUILD SUCCESSFUL"
           : `SHOVE IN THE ${site.puzzle.lines.length} LINES THAT BELONG, FIRST LINE FIRST`,
       );
-    // Inside the fence: above it, the HUD's clock would cover it while Hakui is at the lower lines.
-    this.word
-      .setColor(color)
-      .setPosition(site.x + Math.round((site.kind.w - this.word.width) / 2), site.y + 18);
+    this.word.setColor(color).setX(site.x + Math.round((site.kind.w - this.word.width) / 2));
   }
 }

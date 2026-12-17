@@ -80,9 +80,17 @@ Input: keyboard. Works with a coding agent: every day.
   order build, anything else shows javac's error or a failed test and throws the lines back. Standing
   1.5 s on the RESET pad in the fence's corner sends them home without a build. The swarm keeps
   coming.
+- **Wild build site:** at a random time between minutes 10 and 16 a second site takes the first one's
+  place, built or not, once that is off-screen: an unfinished algorithm with 4 to 7 parts missing and
+  one decoy among them. Hakui shoves at 60% speed. A failed build says how many lines are in a wrong
+  slot and punishes with one of three at random: the build log takes 15k context (30k at most) until a
+  build succeeds, every wrong line bursts out as 2 NullPointerExceptions and a CheckedException, or
+  the pipeline blocks every skill for 3 s. A build offers the owned artifact at its wild values, a
+  second one at its mild values, or neither.
 - **Artifacts:** a build offers one at random, for the rest of the run, take it or leave it: React
   component (rate limit -25%, move speed -15%), HTML page (area +40%, damage taken +50%) or Diagram
-  (damage +40%, XP -25%). It shows as an icon in the bottom-right corner.
+  (damage +40%, XP -25%). Wild, the same three are rate limit -40% and move speed -30%, area +80% and
+  damage taken doubled, or damage +80% and XP -50%. Each shows as an icon in the bottom-right corner.
 - **Skills** (ranks 1 to 5, rate limit and context cost per rank):
   - **Grep:** fires a piercing beam at the nearest enemy. Each rank adds pierce and damage.
     Context: 8k per rank.
