@@ -18,7 +18,6 @@ import { DamageNumbers } from "../entities/numbers";
 import { Skills } from "../entities/skills";
 import { Tokens } from "../entities/tokens";
 import { onKey, Steering } from "../systems/keys";
-import { PRACTICE } from "../systems/practice";
 import { loadSave } from "../systems/save";
 import { sfx, toggleMute } from "../systems/sound";
 import { GcBanner } from "../ui/gc";
@@ -97,7 +96,7 @@ export class RunScene extends Phaser.Scene {
       shoot: (x, y, shot) => this.bullets.fire(x, y, this.hakui.x, this.hakui.y, shot),
       leave: (sprite) => this.spawner.place(sprite, Math.atan2(this.faceY, this.faceX), RETURN_SPREAD),
     });
-    this.elites = new Elites(this, this.enemies);
+    this.elites = new Elites(this, this.enemies, this.blocks, this.tokens);
     this.hakui = new Hakui(this, this);
     this.spawner = new Spawner(this.enemies, this.blocks, this.hakui);
     this.exit = new SystemExit(this);
@@ -138,10 +137,10 @@ export class RunScene extends Phaser.Scene {
     const { run, hakui, enemies } = this;
     run.tick(ms);
     this.walk(time, ms);
-    if (!PRACTICE) this.spawner.update(ms, run.seconds);
+    this.spawner.update(ms, run.seconds);
     const world = this.gc(ms);
     enemies.update(world, hakui.x, hakui.y);
-    this.elites.update();
+    const dump = this.elites.update(world, hakui.x, hakui.y);
     // System.exit runs on the run clock `ms`, not the enemies' `world`: a GC pause does not stop it.
     if (this.exit.update(ms, run.seconds, hakui.x, hakui.y, HAKUI_RADIUS)) {
       run.exit();
@@ -151,7 +150,7 @@ export class RunScene extends Phaser.Scene {
     const collected = this.tokens.update(ms, hakui.x, hakui.y, run.pickup);
     const item = this.drops.update(ms, time, hakui.x, hakui.y, run.pickup);
     this.numbers.update(ms);
-    this.contact(this.bullets.update(world, hakui.x, hakui.y, HAKUI_RADIUS));
+    this.contact(Math.max(dump, this.bullets.update(world, hakui.x, hakui.y, HAKUI_RADIUS)));
     hakui.showHurt(run.ms);
     if (run.crashed) return this.crash();
     if (item) this.pickUp(item);
@@ -186,7 +185,7 @@ export class RunScene extends Phaser.Scene {
     return paused ? 0 : ms;
   }
 
-  /** Hurts Hakui by the hardest of a shot's damage `shot` and the strongest touching enemy's. */
+  /** Hurts Hakui by the harder of `shot`, a shot's or a heap dump's damage, and the strongest touching enemy's. */
   private contact(shot: number) {
     const { run, hakui, enemies } = this;
     const hit = enemies.strongest(hakui.x, hakui.y, HAKUI_RADIUS);
@@ -216,9 +215,10 @@ export class RunScene extends Phaser.Scene {
   }
 
   private killed(x: number, y: number, kind: EnemyKind) {
-    const { tokens, elite } = ENEMIES[kind];
+    const { tokens, elite, leaks } = ENEMIES[kind];
     this.run.kill();
     this.tokens.drop(x, y, tokens);
+    if (leaks) this.elites.leak.spill(x, y);
     if (!elite) this.drops.roll(x, y, this.run.ms);
     else if (!this.enemies.elites) this.drops.drop("release", x, y);
   }

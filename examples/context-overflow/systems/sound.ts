@@ -48,7 +48,7 @@ function tone(frequency: number, start: number, seconds: number, slide: number, 
 
 const WHOOSH_S = 0.45;
 let noise: AudioBuffer | undefined;
-function whoosh() {
+function whoosh(volume = 0.25) {
   const at = audio.currentTime;
   if (!noise) {
     noise = audio.createBuffer(1, audio.sampleRate * WHOOSH_S, audio.sampleRate);
@@ -62,7 +62,7 @@ function whoosh() {
   filter.type = "lowpass";
   filter.frequency.setValueAtTime(3000, at);
   filter.frequency.exponentialRampToValueAtTime(300, at + WHOOSH_S);
-  gain.gain.setValueAtTime(0.25, at);
+  gain.gain.setValueAtTime(volume, at);
   gain.gain.exponentialRampToValueAtTime(0.0001, at + WHOOSH_S);
   source.connect(filter).connect(gain).connect(master);
   source.start(at);
@@ -88,12 +88,22 @@ export const sfx = {
   levelUp: () => {
     for (let i = 0; i < ARPEGGIO.length; i++) tone(ARPEGGIO[i], i * 0.07, 0.12, 1, TRIANGLE);
   },
-  compact: whoosh,
+  compact: () => whoosh(),
   hurt: () => tone(300, 0, 0.25, 0.4, SAW),
   slot: () => tone(660, 0, 0.08, 1.2, SQUARE),
   buildFailed: () => {
     tone(220, 0, 0.18, 0.9, SAW);
     tone(165, 0.18, 0.35, 0.7, SAW);
+  },
+  split: throttled(() => tone(330, 0, 0.16, 2, SQUARE)),
+  dash: throttled(() => tone(140, 0, 0.3, 2.5, SAW)),
+  dazed: () => {
+    for (let i = 0; i < 3; i++) tone(700 - i * 160, i * 0.12, 0.12, 0.7, TRIANGLE);
+  },
+  dump: () => {
+    whoosh(0.4);
+    tone(110, 0, 0.5, 0.3, SAW);
+    tone(90, 0.04, 0.45, 0.4, SQUARE);
   },
   gc: () => tone(220, 0, 0.6, 0.25, SAW),
 };

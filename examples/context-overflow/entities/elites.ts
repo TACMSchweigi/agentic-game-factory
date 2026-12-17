@@ -1,20 +1,28 @@
 import type Phaser from "phaser";
 import { TINT } from "../design/tokens";
+import type { Blocks } from "../domain/blocks";
 import { ENEMIES } from "../domain/enemies";
+import { Leak } from "./elites/leak";
+import { Recursion } from "./elites/recursion";
 import type { Enemies } from "./enemies";
+import type { Tokens } from "./tokens";
 
-// A StackOverflowError splits into at most 8.
-const CAPACITY = 8;
+// As many as one StackOverflowError splits into.
+const BARS = 8;
 const BAR = { w: 32, h: 3, gap: 5 };
 
-/** What elites show and do beyond walking: an HP bar above each. */
+/** What elites show and do beyond walking: an HP bar above each, and each kind's own attack. */
 export class Elites {
   readonly bars: { track: Phaser.GameObjects.Image; fill: Phaser.GameObjects.Image }[] = [];
+  readonly recursion: Recursion;
+  readonly leak: Leak;
   private shown = 0;
   private readonly enemies: Enemies;
 
-  constructor(scene: Phaser.Scene, enemies: Enemies) {
+  constructor(scene: Phaser.Scene, enemies: Enemies, blocks: Blocks, tokens: Tokens) {
     this.enemies = enemies;
+    this.recursion = new Recursion(scene, enemies, blocks);
+    this.leak = new Leak(scene, enemies, tokens);
     const bar = (tint: number) =>
       scene.add
         .image(0, 0, "pixel")
@@ -23,23 +31,35 @@ export class Elites {
         .setTint(tint)
         .setDepth(9)
         .setVisible(false);
-    for (let b = 0; b < CAPACITY; b++) this.bars.push({ track: bar(TINT.outline), fill: bar(TINT.spark) });
+    for (let b = 0; b < BARS; b++) this.bars.push({ track: bar(TINT.outline), fill: bar(TINT.spark) });
   }
 
-  /** Call after the enemies moved. */
-  update() {
-    const { enemies } = this;
+  /**
+   * Advances every elite by `ms` with Hakui at x, y, after the enemies walked; the damage of a heap dump that reaches
+   * Hakui, or 0.
+   */
+  update(ms: number, x: number, y: number) {
+    const { enemies, recursion, leak } = this;
+    recursion.clear();
+    leak.clear(ms);
     let shown = 0;
-    if (enemies.elites)
-      for (let k = 0; k < enemies.count && shown < CAPACITY; k++) {
-        const i = enemies.slot[k];
-        if (enemies.alive[i] && ENEMIES[enemies.kinds[i]].elite) this.showBar(shown++, i);
-      }
+    let damage = 0;
+    for (let k = 0; enemies.elites && k < enemies.count; k++) {
+      const i = enemies.slot[k];
+      const { elite, charges, leaks } = ENEMIES[enemies.kinds[i]];
+      if (!elite || !enemies.alive[i]) continue;
+      if (charges) recursion.act(i, ms, x, y);
+      if (leaks) damage = Math.max(damage, leak.act(i, ms, x, y));
+      enemies.fresh[i] = 0;
+      if (shown < BARS) this.showBar(shown++, i);
+    }
+    recursion.spread(ms);
     for (let b = shown; b < this.shown; b++) {
       this.bars[b].track.setVisible(false);
       this.bars[b].fill.setVisible(false);
     }
     this.shown = shown;
+    return damage;
   }
 
   private showBar(b: number, i: number) {

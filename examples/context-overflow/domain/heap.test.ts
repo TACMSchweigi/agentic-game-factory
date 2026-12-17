@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+import { DUMP, Heap, LEAK } from "./heap";
+
+describe("an OutOfMemoryError's heap", () => {
+  it("eats at most one token per sip and 30 in all, so it heals 300 HP at most", () => {
+    const heap = new Heap();
+    const meals: number[] = [];
+    for (let ms = 0; ms < 60_000; ms += 50) {
+      if (heap.hungry) {
+        heap.eat(2);
+        meals.push(ms);
+      }
+      heap.tick(50);
+    }
+    expect(meals.length * LEAK.heal).toBe(300);
+    expect(meals[1] - meals[0]).toBe(LEAK.sip);
+    expect(heap.xp).toBe(60);
+    expect(heap.scale).toBeCloseTo(1.3);
+  });
+
+  it("dumps every 6 s and warns for the last 1.2 s", () => {
+    const heap = new Heap();
+    for (let round = 0; round < 2; round++) {
+      let ms = 0;
+      let warned = 0;
+      do {
+        if (heap.warning > 0) warned += 50;
+        ms += 50;
+      } while (!heap.tick(50));
+      expect(ms).toBe(DUMP.every);
+      expect(warned).toBeGreaterThanOrEqual(DUMP.warn - 50);
+      expect(warned).toBeLessThanOrEqual(DUMP.warn);
+    }
+  });
+});

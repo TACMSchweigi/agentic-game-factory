@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { TINT } from "../design/tokens";
 import type { Blocks } from "../domain/blocks";
 import type { BuildSite } from "../domain/site";
-import { KNOCK_DECAY_MS } from "./enemies";
+import { KNOCK_DECAY_MS } from "./knock";
 
 // The cursor above Hakui's head blinks like a terminal's: on, then off, this many ms each.
 const BLINK_MS = 530;

@@ -3,6 +3,7 @@ import type { Blocks } from "../domain/blocks";
 import type { Point } from "../domain/cluster";
 import { ENEMIES, type EnemyKind, pickKind, type Shot } from "../domain/enemies";
 import { sfx } from "../systems/sound";
+import { Knock } from "./knock";
 
 export const ENEMY_CAPACITY = 400;
 // A factory's NullPointerExceptions appear this far from its centre, art px.
@@ -11,8 +12,11 @@ const SPAWN_RING = 14;
 const HATCH_LIMIT = ENEMY_CAPACITY - 100;
 // A dodging enemy reappears this far from Hakui's centre, art px: next to it, outside its body.
 const DODGE_GAP = 24;
+// A split's copy appears this far from the enemy's centre, art px, so the two never look like one.
+const SPLIT_GAP = 26;
 // A hit paints the enemy white this long.
 const FLASH_MS = 80;
+const NO_SPLITS: readonly number[] = [];
 
 /** What the scene does about the enemies; `leave` puts an outrun elite's sprite back near Hakui. */
 type Events = {
@@ -21,9 +25,6 @@ type Events = {
   readonly shoot: (x: number, y: number, shot: Shot) => void;
   readonly leave: (sprite: Point) => void;
 };
-// A push's speed falls off by e every this many ms: a push of v px/s carries an enemy walking at w px/s about
-// (v - w) * 0.15 px, since the enemy walks again once the push is slower than its walk.
-export const KNOCK_DECAY_MS = 150;
 
 /**
  * Every enemy on the field: a pool of ENEMY_CAPACITY sprites made once, walked by index. A slot is live while
@@ -42,14 +43,19 @@ export class Enemies {
   /** Whether last frame's live enemies reached HATCH_LIMIT: `count` is rebuilt during the walk, so a factory reads this. */
   private crowded = false;
   private readonly pace = new Float32Array(ENEMY_CAPACITY);
-  private readonly knockX = new Float32Array(ENEMY_CAPACITY);
-  private readonly knockY = new Float32Array(ENEMY_CAPACITY);
+  private readonly pushes = new Knock(ENEMY_CAPACITY);
   /** Ms until a factory hatches or a ranged kind shoots again; 0 for a kind that does neither. */
   private readonly timer = new Float32Array(ENEMY_CAPACITY);
   /** Ms the enemy still shows white from its last hit; it counts on the enemies' clock, so a GC pause holds it. */
   private readonly flash = new Float32Array(ENEMY_CAPACITY);
   /** Whether the next hit is dodged. */
   readonly dodge = new Uint8Array(ENEMY_CAPACITY);
+  /** Set on every spawn: Elites starts the slot's attack over and clears it. */
+  readonly fresh = new Uint8Array(ENEMY_CAPACITY);
+  /** Whether Elites moves the enemy now, instead of its own walk. */
+  readonly held = new Uint8Array(ENEMY_CAPACITY);
+  /** Whether a skill's hit deals double damage now. */
+  readonly weak = new Uint8Array(ENEMY_CAPACITY);
   // Hakui's position at the last update(): a dodge teleports next to it.
   private targetX = 0;
   private targetY = 0;
@@ -78,7 +84,6 @@ export class Enemies {
       if (this.alive[i]) continue;
       this.next = (i + 1) % ENEMY_CAPACITY;
       this.alive[i] = 1;
-      if (this.kinds[i] !== kind) this.sprites[i].setTexture(kind, 0);
       this.kinds[i] = kind;
       const stats = ENEMIES[kind];
       this.hp[i] = stats.hp;
@@ -86,8 +91,16 @@ export class Enemies {
       if (this.flash[i]) this.unflash(i);
       this.timer[i] = stats.hatch?.every ?? stats.ranged?.every ?? 0;
       this.dodge[i] = stats.dodges ? 1 : 0;
-      this.knockX[i] = this.knockY[i] = 0;
-      this.sprites[i].setPosition(x, y).setActive(true).setVisible(true);
+      this.pushes.reset(i);
+      this.held[i] = this.weak[i] = 0;
+      this.fresh[i] = 1;
+      this.sprites[i]
+        .setTexture(kind, 0)
+        .setOrigin(0.5)
+        .setScale(1)
+        .setPosition(x, y)
+        .setActive(true)
+        .setVisible(true);
       return i;
     }
     return -1;
@@ -107,8 +120,8 @@ export class Enemies {
       const speed = stats.speed * this.pace[i];
       const distance = Math.hypot(tx - sprite.x, ty - sprite.y);
       // A push faster than the enemy's own walk stops the walk, or the walk would cancel most of the push.
-      const pushed = this.knockX[i] || this.knockY[i] ? this.drift(i, ms) : 0;
-      if (pushed < speed && distance > (stats.ranged?.keep ?? 0))
+      const pushed = this.pushes.drift(i, sprite, ms);
+      if (!this.held[i] && pushed < speed && distance > (stats.ranged?.keep ?? 0))
         this.blocks.walk(sprite, tx, ty, (speed * ms) / 1000, stats.radius);
       else this.blocks.push(sprite, stats.radius);
       sprite.setFrame(Math.floor(this.clock / 200 + i) % 2);
@@ -197,7 +210,10 @@ export class Enemies {
     return best;
   }
 
-  /** Deals `amount` to enemy `i` and reports the hit, `crit` or not; true when it died, which frees its slot and reports the kill. */
+  /**
+   * Deals `amount` to enemy `i`, `crit` or not, unless it dodges; no hit takes it past its next split. True when it
+   * died.
+   */
   damage(i: number, amount: number, crit = false) {
     if (!this.alive[i]) return false;
     const sprite = this.sprites[i];
@@ -214,17 +230,43 @@ export class Enemies {
       );
       return false;
     }
-    this.hp[i] -= amount;
+    return this.strike(i, amount, crit, this.nextSplit(i));
+  }
+
+  /** The HP at which enemy `i` splits next, or 0. */
+  private nextSplit(i: number) {
+    const { hp, splits = NO_SPLITS } = ENEMIES[this.kinds[i]];
+    for (let s = 0; s < splits.length; s++) if (hp * splits[s] < this.hp[i]) return hp * splits[s];
+    return 0;
+  }
+
+  /** Takes `amount` off enemy `i` down to `floor`, where it splits, or at 0 dies, which frees its slot. */
+  private strike(i: number, amount: number, crit: boolean, floor: number) {
+    const sprite = this.sprites[i];
+    this.hp[i] = Math.max(floor, this.hp[i] - amount);
     this.flash[i] = FLASH_MS;
     sprite.setTintMode(Phaser.TintModes.FILL);
     sfx.hit();
     this.events.hit(sprite.x, sprite.y, amount, crit);
-    if (this.hp[i] > 0) return false;
-    this.alive[i] = 0;
-    sprite.setActive(false).setVisible(false);
+    if (this.hp[i] > floor) return false;
+    if (floor) {
+      sfx.split();
+      const angle = Math.random() * Math.PI * 2;
+      const { x, y } = sprite;
+      const kind = this.kinds[i];
+      const copy = this.spawn(kind, x + Math.cos(angle) * SPLIT_GAP, y + Math.sin(angle) * SPLIT_GAP);
+      if (copy >= 0) this.hp[copy] = floor;
+      return false;
+    }
+    this.free(i);
     if (ENEMIES[this.kinds[i]].elite) this.elites--;
     this.events.kill(sprite.x, sprite.y, this.kinds[i]);
     return true;
+  }
+
+  private free(i: number) {
+    this.alive[i] = 0;
+    this.sprites[i].setActive(false).setVisible(false);
   }
 
   /**
@@ -239,18 +281,15 @@ export class Enemies {
     else sprite.setPosition(x + dy, y - dx);
   }
 
-  /** KILL -9: kills every live enemy within halfWidth, halfHeight of x, y through damage(), so each kill counts. */
+  /** KILL -9: kills every live enemy within halfWidth, halfHeight of x, y; none dodges it or splits. */
   killInView(x: number, y: number, halfWidth: number, halfHeight: number) {
     for (let i = 0; i < ENEMY_CAPACITY; i++)
       if (
         this.alive[i] &&
         Math.abs(this.sprites[i].x - x) <= halfWidth &&
         Math.abs(this.sprites[i].y - y) <= halfHeight
-      ) {
-        // KILL -9 cannot be dodged.
-        this.dodge[i] = 0;
-        this.damage(i, this.hp[i]);
-      }
+      )
+        this.strike(i, this.hp[i], false, 0);
   }
 
   /**
@@ -258,13 +297,8 @@ export class Enemies {
    * hit never cancels a strong one. Nothing pushes an elite.
    */
   knock(i: number, x: number, y: number, speed: number) {
-    if (!this.alive[i] || ENEMIES[this.kinds[i]].elite) return;
-    if (speed * speed <= this.knockX[i] ** 2 + this.knockY[i] ** 2) return;
-    const dx = this.sprites[i].x - x;
-    const dy = this.sprites[i].y - y;
-    const length = Math.hypot(dx, dy) || 1;
-    this.knockX[i] = (dx / length) * speed;
-    this.knockY[i] = (dy / length) * speed;
+    if (this.alive[i] && !ENEMIES[this.kinds[i]].elite)
+      this.pushes.push(i, this.sprites[i].x - x, this.sprites[i].y - y, speed);
   }
 
   /** Pushes every live enemy within `radius` of cx, cy away from `from` at `speed` px/s. */
@@ -275,30 +309,14 @@ export class Enemies {
         this.knock(i, from.x, from.y, speed);
   }
 
-  /** Carries enemy `i` along its push for `ms`, which slows the push down; its speed left, px/s. */
-  private drift(i: number, ms: number) {
-    const sprite = this.sprites[i];
-    sprite.x += (this.knockX[i] * ms) / 1000;
-    sprite.y += (this.knockY[i] * ms) / 1000;
-    const decay = Math.exp(-ms / KNOCK_DECAY_MS);
-    this.knockX[i] *= decay;
-    this.knockY[i] *= decay;
-    const left = Math.hypot(this.knockX[i], this.knockY[i]);
-    if (left < 1) this.knockX[i] = this.knockY[i] = 0;
-    return left;
-  }
-
   /** Removes every enemy farther than `range` from x, y, so a pool slot left behind comes back; an elite returns. */
   cull(x: number, y: number, range: number) {
     const r2 = range * range;
-    for (let i = 0; i < ENEMY_CAPACITY; i++)
-      if (this.alive[i] && (this.sprites[i].x - x) ** 2 + (this.sprites[i].y - y) ** 2 > r2) {
-        if (ENEMIES[this.kinds[i]].elite) {
-          this.events.leave(this.sprites[i]);
-          continue;
-        }
-        this.alive[i] = 0;
-        this.sprites[i].setActive(false).setVisible(false);
-      }
+    for (let i = 0; i < ENEMY_CAPACITY; i++) {
+      const sprite = this.sprites[i];
+      if (!this.alive[i] || (sprite.x - x) ** 2 + (sprite.y - y) ** 2 <= r2) continue;
+      if (ENEMIES[this.kinds[i]].elite) this.events.leave(sprite);
+      else this.free(i);
+    }
   }
 }

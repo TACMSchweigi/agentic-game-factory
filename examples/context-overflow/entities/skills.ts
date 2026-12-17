@@ -31,7 +31,7 @@ export class Skills {
       (i: number, scale = 1) => {
         if (!enemies.alive[i] || this.blocked > 0) return;
         const crit = run.crit();
-        const amount = run.damage(id) * scale * (crit ? 2 : 1);
+        const amount = run.damage(id) * scale * (crit ? 2 : 1) * (enemies.weak[i] ? 2 : 1);
         const dodged = enemies.dodge[i];
         enemies.damage(i, amount, crit);
         if (!dodged) run.dealt[id] += amount;

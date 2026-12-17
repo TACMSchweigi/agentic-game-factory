@@ -45,7 +45,7 @@ Input: keyboard. Works with a coding agent: every day.
   a hurt Hakui flashes red while its invulnerability lasts.
 - **Drops:** killed enemies now and then drop HOTFIX (heals), GIT PULL (pulls in every token on
   the field) or KILL -9 (kills every enemy on screen), each at most once per 60, 90 or 120 s, so
-  a late-game swarm does not flood the field with them. An elite drops a RELEASE chest that opens as PATCH, MINOR
+  a late-game swarm does not flood the field with them. The last elite alive drops a RELEASE chest that opens as PATCH, MINOR
   or MAJOR: it shakes, bursts open in light and sparks, and one slot-machine reel per upgrade lands
   on the skill rank or upgrade it grants, 1, 2 or 3.
 - **Context window.** It holds 100k. Every skill rank costs context (see below), and the HUD shows
@@ -113,7 +113,16 @@ Input: keyboard. Works with a coding agent: every day.
   - **IndexOutOfBoundsException:** keeps its distance and shoots straight, non-homing projectiles.
   - **ClassCastException:** hits hard, and dodges the first hit by teleporting closer to Hakui,
     never onto it.
-  - Errors, such as OutOfMemoryError, are elites (quest 18).
+- **Elites:** Java Errors, far tougher than any exception, each with an HP bar. The first comes between
+  2:00 and 3:00, the next one 2 to 3 minutes after the last one died. Nothing pushes them, and one that
+  Hakui outruns comes back at the screen edge it runs toward, with the HP it had.
+  - **StackOverflowError:** a recursive charge. It shows its path, then dashes about 200 px, in round
+    one once, then twice, three and four times; then it stands dazed for 2.5 s and takes double damage.
+    At 75, 50 and 25% of its HP it splits into two with the HP left, up to 8, and every copy charges:
+    which one to fight first is the fight. No single hit skips a split.
+  - **OutOfMemoryError** (from 5:00): slow and huge. It eats tokens within 120 px, one every 0.5 s and 30
+    at most, heals 10 HP and swells with each, and leaves all it ate when it dies. Every 6 s a 90 px
+    circle fills around it for 1.2 s and bursts for 20 damage.
 - **Spawn director:** spawns enemies just off-screen around the player. Spawn rate and enemy mix
   ramp up with time survived.
 - **GC pause:** about every 90 s, "Stop-the-world" flashes on screen and every enemy freezes for
@@ -142,8 +151,8 @@ Input: keyboard. Works with a coding agent: every day.
   - Exceptions in error red `#e05555`.
   - Tokens in Java blue `#5382a1`.
   - HUD text `#bcbec4`.
-- **Sprites:** 16x16, with enemies up to 32x32. Everything is drawn in code as character grids
-  baked into textures at boot. Enemies show their glyphs (`NPE`, `RT`, `!`, `{F}`, `IOB`, `(T)`), System.exit a pale
+- **Sprites:** 16x16, with enemies up to 32x32 and elites up to 40x34. Everything is drawn in code as character grids
+  baked into textures at boot. Enemies show their glyphs (`NPE`, `RT`, `!`, `{F}`, `IOB`, `(T)`, `SOE`, `OOM`), System.exit a pale
   `EXIT`.
 - **Sound:** synthesized in code, as in the example: pickup blip, hit tick, level-up chime,
   compaction whoosh.

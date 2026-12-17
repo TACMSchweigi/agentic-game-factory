@@ -22,6 +22,8 @@ export class Tokens {
   readonly value = new Float32Array(TOKEN_CAPACITY);
   readonly pulled = new Uint8Array(TOKEN_CAPACITY);
   private readonly speed = new Float32Array(TOKEN_CAPACITY);
+  // The token flying to an OutOfMemoryError, or -1.
+  private prey = -1;
 
   constructor(scene: Phaser.Scene) {
     for (let i = 0; i < TOKEN_CAPACITY; i++)
@@ -76,14 +78,49 @@ export class Tokens {
         this.speed[i] = PULL_START;
       }
       if (!this.pulled[i]) continue;
-      this.speed[i] = Math.min(PULL_MAX, this.speed[i] + PULL_ACCELERATION * seconds);
-      const distance = Math.sqrt(d2);
-      const step = Math.min(distance, this.speed[i] * seconds);
-      if (distance > 0)
-        sprite.setPosition(sprite.x + (dx / distance) * step, sprite.y + (dy / distance) * step);
-      if (distance - step <= COLLECT_RADIUS) collected += this.collect(i);
+      if (this.fly(i, dx, dy, seconds) <= COLLECT_RADIUS) collected += this.collect(i);
     }
     return collected;
+  }
+
+  /** Moves token `i` for `seconds` toward a point dx, dy away; the distance left. */
+  private fly(i: number, dx: number, dy: number, seconds: number) {
+    this.speed[i] = Math.min(PULL_MAX, this.speed[i] + PULL_ACCELERATION * seconds);
+    const distance = Math.hypot(dx, dy);
+    const step = Math.min(distance, this.speed[i] * seconds);
+    const sprite = this.sprites[i];
+    if (distance > 0)
+      sprite.setPosition(sprite.x + (dx / distance) * step, sprite.y + (dy / distance) * step);
+    return distance - step;
+  }
+
+  /**
+   * Draws the token nearest to x, y within `reach` there for `ms`, one at a time; its XP once it arrives, else 0. A
+   * token already flying to Hakui stays Hakui's.
+   */
+  feed(ms: number, x: number, y: number, reach: number) {
+    if (this.prey < 0 || !this.alive[this.prey] || this.pulled[this.prey]) {
+      this.prey = this.idle(x, y, reach);
+      if (this.prey < 0) return 0;
+      this.speed[this.prey] = PULL_START;
+    }
+    const i = this.prey;
+    if (this.fly(i, x - this.sprites[i].x, y - this.sprites[i].y, ms / 1000) > COLLECT_RADIUS) return 0;
+    this.prey = -1;
+    return this.collect(i);
+  }
+
+  /** The nearest token within `reach` of x, y that is not flying to Hakui, or -1. */
+  private idle(x: number, y: number, reach: number) {
+    let nearest = -1;
+    let best = reach * reach;
+    for (let i = 0; i < TOKEN_CAPACITY; i++) {
+      const d2 = (this.sprites[i].x - x) ** 2 + (this.sprites[i].y - y) ** 2;
+      if (!this.alive[i] || this.pulled[i] || d2 >= best) continue;
+      nearest = i;
+      best = d2;
+    }
+    return nearest;
   }
 
   /** GIT PULL: every token on the field starts flying to Hakui, however far away. */

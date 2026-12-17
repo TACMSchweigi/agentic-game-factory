@@ -11,7 +11,7 @@ import { WILD } from "../domain/site-layout";
 import type { Enemies } from "../entities/enemies";
 import { SiteView } from "../entities/site";
 import type { Skills } from "../entities/skills";
-import { PRACTICE } from "../systems/practice";
+import { PRACTICE, PRACTICE_ELITE } from "../systems/practice";
 import { sfx } from "../systems/sound";
 import { Choices } from "../ui/choices";
 import type { UiLayer } from "../ui/layer";
@@ -63,7 +63,7 @@ export class Builds {
       world.site = this.wild;
       run.artifacts.take(this.order[0]);
     }
-    if (PRACTICE) run.ms = world.site.openAt;
+    if (PRACTICE && !PRACTICE_ELITE) run.ms = world.site.openAt;
     this.view = new SiteView(scene, world.site);
     this.pointer = new Pointer(scene, layer, "BUILD");
     this.panel = new Choices(

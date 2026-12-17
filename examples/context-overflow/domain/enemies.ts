@@ -15,7 +15,8 @@ type Share = { kind: EnemyKind; share: number; from?: number };
  * enemies around itself every `every` ms, each of a kind rolled on `mix`. `pair`: a single spawn brings a second one
  * this often. `ranged`: see Shot. `dodges`: the first hit does no harm and teleports it next to Hakui. A kind has
  * `hatch` or `ranged`, never both: they share one timer. `elite`: nothing pushes it, it comes back when outrun, and the
- * last elite alive leaves a RELEASE chest.
+ * last elite alive leaves a RELEASE chest. `splits`: at each of these shares of its HP, highest first, it becomes two,
+ * both with the HP left. `charges`: see charge.ts. `leaks`: see heap.ts.
  */
 export type EnemyStats = {
   hp: number;
@@ -29,6 +30,9 @@ export type EnemyStats = {
   ranged?: Shot;
   dodges?: true;
   elite?: true;
+  splits?: readonly number[];
+  charges?: true;
+  leaks?: true;
 };
 
 export const ENEMIES: Record<EnemyKind, EnemyStats> = {
@@ -60,8 +64,18 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     ranged: { every: 2500, keep: 110, range: 220, speed: START.speed, damage: 7 },
   },
   classcast: { hp: 25, speed: 70, damage: 14, tokens: 4, radius: 7, dodges: true },
-  soe: { hp: 160, speed: 70, damage: 12, tokens: 5, radius: 12, elite: true },
-  oom: { hp: 1000, speed: 26, damage: 20, tokens: 40, radius: 17, elite: true },
+  // 600 damage kills the whole family: 40 HP between two splits, for 1, 2, 4 and 8 of them.
+  soe: {
+    hp: 160,
+    speed: 70,
+    damage: 12,
+    tokens: 5,
+    radius: 12,
+    elite: true,
+    splits: [0.75, 0.5, 0.25],
+    charges: true,
+  },
+  oom: { hp: 1000, speed: 26, damage: 20, tokens: 40, radius: 17, elite: true, leaks: true },
 };
 
 /** Seconds between two single spawns: one every 0.7 s at the start, down to 0.15 s after five minutes. */

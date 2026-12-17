@@ -1,6 +1,7 @@
 import type Phaser from "phaser";
 import { bakeBlocks } from "./art/blocks";
 import { bakeDrops } from "./art/drops";
+import { bakeDump } from "./art/dump";
 import { bakeEffects } from "./art/effects";
 import { bakeFloor } from "./art/floor";
 import { bakeIcons } from "./art/icons";
@@ -12,6 +13,7 @@ import { COLOR } from "./tokens";
 
 // The skills size their hit areas and scale their sprites by the textures' own measures.
 export { ARC_RADIUS, BLAST_FRAMES, BLAST_RADIUS, FIELD_FRAMES, VIGNETTE } from "./art/effects";
+export { BYTES, DUMP_FRAMES } from "./art/dump";
 export { TILE } from "./art/floor";
 export { DIGIT_W, SWEEP_FRAMES } from "./art/icons";
 export { SHARP } from "./art/pixels";
@@ -52,7 +54,9 @@ export function bake(scene: Phaser.Scene) {
   bakeSite(scene);
   for (const kind of Object.keys(ENEMY_LOOKS) as EnemyKind[]) bakeEnemy(scene, kind, ENEMY_LOOKS[kind]);
   bakeEnemy(scene, "exit", EXIT_LOOK);
+  bakeEnemy(scene, "dazed", DAZED_LOOK);
   bakeEffects(scene);
+  bakeDump(scene);
   bakeIcons(scene);
   bakeDrops(scene);
 }
@@ -78,6 +82,9 @@ const ENEMY_LOOKS: Record<EnemyKind, Look> = {
 };
 // System.exit(0), pale among the red exceptions: the one thing on the field that is not an exception.
 const EXIT_LOOK: Look = { w: 24, h: 20, glyph: "EXIT", body: COLOR.pale, ink: COLOR.outline };
+
+// A StackOverflowError after its last dash, pale while every hit on it counts double.
+const DAZED_LOOK: Look = { ...ENEMY_LOOKS.soe, glyph: "x_x", body: COLOR.pale };
 
 /** Bakes a 2-frame walking box with `look`'s glyph as texture `key`. */
 function bakeEnemy(scene: Phaser.Scene, key: string, look: Look) {
