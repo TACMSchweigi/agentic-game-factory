@@ -211,7 +211,7 @@ describe("held pick", () => {
     expect(run.overflows("grep")).toBe(true);
     run.held = "grep";
     expect(run.rankOf("grep")).toBe(5);
-    expect(run.offerCompaction()).toEqual(["edit", "grep", "subagent"]);
+    expect(run.offerCompaction()).toEqual(["sed", "edit", "grep"]);
     run.compact("grep", "damage");
     expect([run.ranks.grep, run.held, run.pending, run.choices.length]).toEqual([2, undefined, 0, 0]);
   });
@@ -220,7 +220,7 @@ describe("held pick", () => {
     const run = new Run();
     Object.assign(run.ranks, { grep: 5, edit: 5 });
     run.held = "bash";
-    expect(run.offerCompaction()).toEqual(["edit", "grep"]);
+    expect(run.offerCompaction()).toEqual(["sed", "edit", "grep"]);
   });
 });
 

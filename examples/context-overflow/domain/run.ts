@@ -1,7 +1,8 @@
+import { compactionOffer, compactSkill, obtainable } from "./compaction";
 import {
   type ChoiceId,
+  contextAt,
   isSkill,
-  MAX_RANK,
   SKILL_IDS,
   SKILLS,
   type SkillId,
@@ -51,10 +52,12 @@ export class Run {
   exited = false;
   /** Level-ups earned and not yet chosen. */
   pending = 0;
-  readonly ranks: Record<SkillId, number> = { grep: 1, edit: 0, bash: 0, subagent: 0 };
+  readonly ranks: Record<SkillId, number> = { grep: 1, edit: 0, sed: 0, bash: 0, subagent: 0 };
+  /** Whether /compact merged Grep and Edit into SED. */
+  merged = false;
   readonly upgrades: Record<UpgradeId, number> = { inference: 0, retrieval: 0, tier: 0, uptime: 0 };
   /** Damage each skill has dealt this run. */
-  readonly dealt: Record<SkillId, number> = { grep: 0, edit: 0, bash: 0, subagent: 0 };
+  readonly dealt: Record<SkillId, number> = { grep: 0, edit: 0, sed: 0, bash: 0, subagent: 0 };
   /** The current offer, filled by offer(). */
   readonly choices: ChoiceId[] = [];
   /** Summaries taken on /compact, by kind. */
@@ -62,7 +65,7 @@ export class Run {
   readonly artifacts = new Artifacts();
   /** Context a failed wild build's log takes until a build succeeds, in k tokens. */
   log = 0;
-  /** The skills /compact offers to halve, filled by offerCompaction(). */
+  /** The skills /compact offers to halve, SED to merge Grep and Edit into, filled by offerCompaction(). */
   readonly compactable: SkillId[] = [];
   /** The summaries /compact offers, filled by offerSummaries(). */
   readonly summaryChoices: SummaryId[] = [];
@@ -152,7 +155,7 @@ export class Run {
   /** Context the skill ranks and the build log take, in k tokens. */
   get context() {
     let k = this.log;
-    for (const id of SKILL_IDS) k += this.ranks[id] * SKILLS[id].context;
+    for (const id of SKILL_IDS) k += contextAt(id, this.ranks[id]);
     return k;
   }
 
@@ -257,7 +260,7 @@ export class Run {
    * only skills whose next rank still fits the context window, as a RELEASE chest rolls.
    */
   offer(random: () => number, fitting = false) {
-    const skills = SKILL_IDS.filter((id) => this.ranks[id] < MAX_RANK && !(fitting && this.overflows(id)));
+    const skills = SKILL_IDS.filter((id) => obtainable(this, id) && !(fitting && this.overflows(id)));
     this.choices.length = 0;
     draw([...skills, ...UPGRADE_IDS], this.choices, CHOICES, random);
     return this.choices;
@@ -265,7 +268,9 @@ export class Run {
 
   /** True when taking `id` would push context past the window: the pick needs /compact first. */
   overflows(id: ChoiceId) {
-    return isSkill(id) && this.context + SKILLS[id].context > this.maxContext;
+    if (!isSkill(id)) return false;
+    const rank = this.ranks[id];
+    return this.context - contextAt(id, rank) + contextAt(id, rank + 1) > this.maxContext;
   }
 
   /** A skill's rank as /compact sees it: one more for the held pick. */
@@ -273,12 +278,9 @@ export class Run {
     return this.ranks[id] + (id === this.held ? 1 : 0);
   }
 
-  /** Fills `compactable` with the three owned skills taking the most context, most first, the held pick counted. */
+  /** Fills `compactable` with the three skills /compact offers. */
   offerCompaction() {
-    const owned = SKILL_IDS.filter((id) => this.ranks[id] > 0);
-    owned.sort((a, b) => this.rankOf(b) * SKILLS[b].context - this.rankOf(a) * SKILLS[a].context);
-    this.compactable.length = 0;
-    this.compactable.push(...owned.slice(0, CHOICES));
+    this.compactable.splice(0, Infinity, ...compactionOffer(this, CHOICES));
     return this.compactable;
   }
 
@@ -294,10 +296,9 @@ export class Run {
     return this.summaryChoices;
   }
 
-  /** /compact: halves `skill`'s ranks, rounded down, and takes `summary`. Halving the held pick uses the pick up. */
+  /** /compact: halves `skill` or merges into it, and takes `summary`. Compacting the held pick uses the pick up. */
   compact(skill: SkillId, summary: SummaryId) {
-    this.ranks[skill] = Math.floor(this.rankOf(skill) / 2);
-    if (skill === this.held) {
+    if (compactSkill(this, skill)) {
       this.held = undefined;
       this.spend();
     }

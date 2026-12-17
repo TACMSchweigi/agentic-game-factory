@@ -174,7 +174,7 @@ test("quest 5: Grep, Edit, Bash and Subagent each deal damage, and the HUD shows
   const ring = `{ const { x, y } = window.game.player;
     for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2, d = 24 + (i % 3) * 16;
       ${SCENE}.enemies.spawn("npe", x + Math.cos(a) * d, y + Math.sin(a) * d); } }`;
-  const all = `Object.values(${RUN}.dealt).every((d) => d > 0)`;
+  const all = `["grep", "edit", "bash", "subagent"].every((id) => ${RUN}.dealt[id] > 0)`;
   for (let second = 0; second < 6; second++) {
     await page.evaluate(ring);
     const until = (await run(page)).seconds + 1;

@@ -143,6 +143,7 @@ function shape(rows: readonly string[], color: string) {
 export function bakeIcons(scene: Phaser.Scene) {
   frames(scene, "icon-grep", [grep()]);
   frames(scene, "icon-edit", [edit()]);
+  frames(scene, "icon-sed", [sed()]);
   frames(scene, "icon-bash", [bash()]);
   frames(scene, "icon-subagent", [subagent()]);
   frames(scene, "icon-inference", [shape(BOLT, COLOR.spark)]);
@@ -192,6 +193,20 @@ function edit() {
     if (across < -0.7) return COLOR.hakuiLight;
     return across > 0.7 ? COLOR.hakuiDark : COLOR.hakui;
   });
+  return icon.outline(COLOR.outline);
+}
+
+// SED: Edit's crescent in terracotta, flying to the right with three speed lines behind it.
+function sed() {
+  const icon = new Pixels(ICON, ICON);
+  icon.each(6, 8, (dx, dy) => {
+    const inner = Math.hypot(dx + 4, dy);
+    if (Math.hypot(dx, dy) > 7.5 || inner < 7.5) return undefined;
+    return inner > 10 ? COLOR.white : inner > 8.8 ? COLOR.hakuiLight : COLOR.hakui;
+  });
+  icon.rect(2, 4, 4, 1, COLOR.text);
+  icon.rect(1, 8, 6, 1, COLOR.token);
+  icon.rect(2, 11, 4, 1, COLOR.text);
   return icon.outline(COLOR.outline);
 }
 

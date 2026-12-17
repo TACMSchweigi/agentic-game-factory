@@ -9,11 +9,14 @@ const asked = import.meta.env.DEV ? new URLSearchParams(location.search).get("pr
 /**
  * The dev server's `?practice`: no enemies, and the build site opens at once; `?practice=wild` opens the wild one, with
  * an artifact to upgrade; `?practice=soe` and `?practice=oom` send only that elite, again and again, to a Hakui with the
- * picks of a run in which it first comes; `?practice=projectile` starts a normal run with every skill and +1 PROJECTILE.
+ * picks of a run in which it first comes; `?practice=projectile` starts a normal run with every skill and +1 PROJECTILE,
+ * `?practice=sed` one with Grep 5 and Edit 5, which the next new skill merges.
  * A built game drops it, as such a run would earn merged PRs for nothing.
  */
 export const PRACTICE =
-  asked === null || asked === "projectile" ? undefined : (KINDS.find((kind) => kind === asked) ?? "mild");
+  asked === null || asked === "projectile" || asked === "sed"
+    ? undefined
+    : (KINDS.find((kind) => kind === asked) ?? "mild");
 /** The elite to practise against. */
 export const PRACTICE_ELITE = PRACTICE === "soe" || PRACTICE === "oom" ? PRACTICE : undefined;
 
@@ -27,12 +30,13 @@ const PICKS: Record<EliteKind, readonly ChoiceId[]> = {
   ],
 };
 
-/** Gives `run` the picks for the elite to practise against, or for +1 PROJECTILE. */
+/** Gives `run` the picks for the elite to practise against, for +1 PROJECTILE, or for the merge. */
 export function prepare(run: Run) {
   if (asked === "projectile") {
     Object.assign(run.ranks, { grep: 2, edit: 2, bash: 1, subagent: 1 });
     run.summaries.projectile = 1;
   }
+  if (asked === "sed") Object.assign(run.ranks, { grep: 5, edit: 5 });
   if (!PRACTICE_ELITE) return;
   for (const id of PICKS[PRACTICE_ELITE]) run.grant(id);
   run.level += PICKS[PRACTICE_ELITE].length;

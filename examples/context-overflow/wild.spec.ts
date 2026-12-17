@@ -158,10 +158,16 @@ test("quest 17: a blocked pipeline stops every skill for 3 s", async ({ page }, 
     };
     look(); })`);
   await page.waitForTimeout(500);
-  expect(await page.evaluate(`Object.values(${SKILLS}.cooldownLeft)`)).toEqual([1, 1, 1, 1]);
+  expect(await page.evaluate(`${SKILLS}.cooldownLeft`)).toEqual({
+    grep: 1,
+    edit: 1,
+    sed: 0,
+    bash: 1,
+    subagent: 1,
+  });
   await shot(page, testInfo.outputPath("quest17-block.png"));
   const { dealt, ms } = await watched;
   expect(dealt).toBe(0);
   expect(Math.abs(ms - 3000)).toBeLessThan(120);
-  await page.waitForFunction(`Object.values(${RUN}.dealt).every((amount) => amount > 0)`);
+  await page.waitForFunction(`["grep", "edit", "bash", "subagent"].every((id) => ${RUN}.dealt[id] > 0)`);
 });

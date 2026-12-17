@@ -59,9 +59,14 @@ Input: keyboard. Works with a coding agent: every day.
     AREA +10% (Bash radius, Edit blade, drone orbit, Grep beam width) or TOKENS +10% XP. A summary
     picked again adds 90% of its last step. Rarely (5%, once per run) +1 PROJECTILE takes a
     summary's place: a second Grep beam at the next enemy, an Edit swipe behind Hakui, a Bash blast on the
-    next-densest cluster and one more drone, for 15% less damage. Then the card applies, or /compact repeats while it
-    still overflows. Esc steps back a screen. RELEASE chests roll only picks that fit. On the
+    next-densest cluster, one more drone and a second SED swipe off the first one's path, for 15% less
+    damage. Then the card applies, or /compact repeats while it still overflows. Esc steps back a screen. RELEASE chests roll only picks that fit. On the
     pause screen, the context bar's tooltip explains context and lists the summaries taken.
+- **Merge:** with Grep and Edit both at rank 5, the overflowing pick counted, /compact's first card merges them into
+  **SED** at rank 1, then a summary follows as ever. SED replaces both for the rest of the run: a crescent 56 px
+  wide that flies 300 px at the nearest enemy every 0.9 s, hits each enemy in its path once, up to its pierce, and
+  throws it back. At rank 5 every swipe flies again. Its first rank costs 20k and each later one 14k, 76k at rank 5
+  against 90k for the two. At rank 1 it deals less than they did together, at rank 5 half as much again.
 - **HP.** Enemies deal damage on contact, followed by a short invulnerability window.
 - **System.exit(0):** at 30:00 it comes in from off-screen, faster than any Hakui, through GC
   pauses and KILL -9, and ends the run on contact, as Death does in Vampire Survivors.
@@ -321,3 +326,7 @@ Input: keyboard. Works with a coding agent: every day.
       such as fullscreen, and are saved in `localStorage`. The crash and pause screens lead back to
       it. Done when: a test starts a run from the title, a test buys a rule from the title and sees
       it apply in the next run, and a test changes a volume and finds it kept after a reload.
+- [ ] 26. More merges: the other five pairs of rank 5 skills merge on /compact too, each into a skill of its own, such
+      as Grep + Bash into XARGS (a beam that sets off a small blast on every enemy it hits) and Edit + Subagent into
+      WORKTREES (drones that swipe as they orbit). Edit + Bash and Bash + Subagent need context.md. Done when: a test
+      per new pair sees its merge offered, takes it and sees the new skill deal damage.

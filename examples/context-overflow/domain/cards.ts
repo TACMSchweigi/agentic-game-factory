@@ -1,6 +1,7 @@
 import { type ArtifactId, ARTIFACTS } from "./artifacts";
+import { mergeable, MERGED } from "./compaction";
 import type { Run } from "./run";
-import { type ChoiceId, isSkill, MAX_RANK, SKILLS, type SkillId, UPGRADES } from "./skills";
+import { type ChoiceId, contextAt, isSkill, MAX_RANK, SKILLS, type SkillId, UPGRADES } from "./skills";
 import { artifactChanges, changes, compare, projectileChanges, type Stat } from "./stats";
 import { PROJECTILE, SUMMARIES, type SummaryId, summaryPercent } from "./summaries";
 
@@ -37,8 +38,24 @@ export function choiceCard(run: Run, id: ChoiceId): CardContent {
   };
 }
 
-/** A /compact card: the skill's values now against half its ranks. */
-export function compactCard(run: Run, id: SkillId): CardContent {
+/** A /compact card: the merge into SED, or a skill to halve. */
+export const compactingCard = (run: Run, id: SkillId) =>
+  id === "sed" && mergeable(run) ? mergeCard(run) : halvingCard(run, id);
+
+/** SED's rank 1 values, and its context against what Grep and Edit take now. */
+function mergeCard(run: Run): CardContent {
+  const taken = MERGED.reduce((sum, id) => sum + contextAt(id, run.rankOf(id)), 0);
+  return {
+    name: SKILLS.sed.name,
+    tag: "MERGE GREP + EDIT",
+    text: "REPLACES GREP AND EDIT FOR THE REST OF THE RUN",
+    special: `+ ${SKILLS.sed.text}`,
+    stats: compare(run, "sed", 0, 1).map((stat) => (stat.cost ? { ...stat, now: `${taken}K` } : stat)),
+  };
+}
+
+/** The skill's values now against half its ranks. */
+function halvingCard(run: Run, id: SkillId): CardContent {
   const rank = run.rankOf(id);
   const half = Math.floor(rank / 2);
   return {

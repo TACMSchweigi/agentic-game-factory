@@ -7,6 +7,10 @@ const ARC_SIZE = 64;
 export const ARC_RADIUS = 28;
 // The crescent is this many px thick in its middle and thins to 1 px at its tips.
 const ARC_THICKNESS = 6;
+// SED's flying swipe: thicker than Edit's, so it reads on its way across the field.
+export const WAVE_RADIUS = 28;
+const WAVE_THICKNESS = 11;
+const WAVE_DEGREES = 170;
 
 const BLAST_SIZE = 136;
 export const BLAST_RADIUS = 66;
@@ -24,7 +28,7 @@ const BLAST_LOOK: readonly (readonly [string, string, string, boolean])[] = [
 export const FIELD_FRAMES = 2;
 
 /**
- * Bakes the flat textures of the skills, "pixel", "beam", "arc-1".."arc-5", "blast" and "field", and an
+ * Bakes the flat textures of the skills, "pixel", "beam", "arc-1".."arc-5", "wave", "blast" and "field", and an
  * IndexOutOfBoundsException's "bullet".
  */
 export function bakeEffects(scene: Phaser.Scene) {
@@ -34,7 +38,10 @@ export function bakeEffects(scene: Phaser.Scene) {
   frames(scene, "bullet", [bullet.outline(COLOR.outline)]);
   bakeBeam(scene);
   bakeVignette(scene);
-  SKILLS.edit.power.forEach((degrees, i) => frames(scene, `arc-${i + 1}`, [arc(degrees)]));
+  SKILLS.edit.power.forEach((degrees, i) =>
+    frames(scene, `arc-${i + 1}`, [arc(degrees, ARC_RADIUS, ARC_THICKNESS)]),
+  );
+  frames(scene, "wave", [arc(WAVE_DEGREES, WAVE_RADIUS, WAVE_THICKNESS)]);
   frames(
     scene,
     "blast",
@@ -85,15 +92,15 @@ function bakeVignette(scene: Phaser.Scene) {
   texture.refresh();
 }
 
-/** Edit's swipe: a crescent facing +x, `degrees` wide, its leading outer edge white and its inside grey. */
-function arc(degrees: number) {
+/** Edit's and SED's swipe: a crescent facing +x, `degrees` wide, its leading outer edge white and its inside grey. */
+function arc(degrees: number, radius: number, thick: number) {
   const half = degrees / 2;
   return new Pixels(ARC_SIZE, ARC_SIZE)
     .each(ARC_SIZE / 2, ARC_SIZE / 2, (dx, dy) => {
       const along = Math.abs((Math.atan2(dy, dx) * 180) / Math.PI) / half;
       if (along > 1) return undefined;
-      const thickness = 1 + (ARC_THICKNESS - 1) * (1 - along * along);
-      const depth = ARC_RADIUS - Math.hypot(dx, dy);
+      const thickness = 1 + (thick - 1) * (1 - along * along);
+      const depth = radius - Math.hypot(dx, dy);
       if (depth < 0 || depth > thickness) return undefined;
       if (depth < 1.5) return COLOR.white;
       return depth < thickness / 2 + 1 ? COLOR.pale : COLOR.dim;

@@ -1,6 +1,6 @@
 import { type ArtifactId, ARTIFACTS, type Effect } from "./artifacts";
 import { cooldownFactorAt, type Run, START, UPTIME } from "./run";
-import { type ChoiceId, isSkill, MAX_RANK, SKILLS, type SkillId, type UpgradeId } from "./skills";
+import { type ChoiceId, contextAt, isSkill, MAX_RANK, SKILLS, type SkillId, type UpgradeId } from "./skills";
 import { PROJECTILE } from "./summaries";
 
 /**
@@ -12,6 +12,7 @@ export type Stat = { label: string; now: string; next: string; cost?: boolean; w
 const POWER: Record<SkillId, { label: string; unit: string }> = {
   grep: { label: "PIERCE", unit: "" },
   edit: { label: "ARC", unit: "DEG" },
+  sed: { label: "PIERCE", unit: "" },
   bash: { label: "RADIUS", unit: "PX" },
   subagent: { label: "DRONES", unit: "" },
 };
@@ -32,7 +33,7 @@ export function skillValues(id: SkillId, rank: number, run: Run) {
       value: seconds(skill.cooldown * run.cooldownFactor),
     },
     // A cost, neither better nor worse: the card shows it in its own colour.
-    { label: "CONTEXT", value: `${skill.context * rank}K`, cost: true },
+    { label: "CONTEXT", value: `${contextAt(id, rank)}K`, cost: true },
   ];
 }
 

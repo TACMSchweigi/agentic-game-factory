@@ -63,7 +63,7 @@ export class Grep {
   update(ms: number, x: number, y: number) {
     if (this.echo >= 0) {
       this.echo -= ms;
-      if (this.echo < 0) this.shoot(x, y);
+      if (this.echo < 0 && this.run.ranks.grep) this.shoot(x, y);
     }
     for (let b = 0; b < BEAMS; b++) {
       if (this.age[b] >= FADE_MS) continue;

@@ -1,10 +1,10 @@
 // Each skill rank reads its column of the arrays.
-export type SkillId = "grep" | "edit" | "bash" | "subagent";
+export type SkillId = "grep" | "edit" | "sed" | "bash" | "subagent";
 export type UpgradeId = "inference" | "retrieval" | "tier" | "uptime";
 export type ChoiceId = SkillId | UpgradeId;
 
 export const MAX_RANK = 5;
-export const SKILL_IDS: readonly SkillId[] = ["grep", "edit", "bash", "subagent"];
+export const SKILL_IDS: readonly SkillId[] = ["grep", "edit", "sed", "bash", "subagent"];
 export const UPGRADE_IDS: readonly UpgradeId[] = ["inference", "retrieval", "tier", "uptime"];
 
 export type Skill = {
@@ -14,12 +14,14 @@ export type Skill = {
   /** Rate limit between two shots, ms; Subagent's is between two bursts. */
   cooldown: number;
   damage: readonly number[];
-  /** Grep: pierce. Edit: arc in degrees. Bash: blast radius in px. Subagent: drones. */
+  /** Grep and SED: pierce. Edit: arc in degrees. Bash: blast radius in px. Subagent: drones. */
   power: readonly number[];
   /** What rank 5 adds on top, on its level-up card and in the pause tooltip. */
   special: string;
   /** Context each rank takes, in k tokens. */
   context: number;
+  /** What the first rank takes on top. */
+  extra?: number;
 };
 
 export const SKILLS: Record<SkillId, Skill> = {
@@ -40,6 +42,18 @@ export const SKILLS: Record<SkillId, Skill> = {
     damage: [14, 18, 22, 27, 33],
     power: [100, 130, 160, 200, 250],
     context: 10,
+  },
+  // At rank 1 about 33 damage a second on one enemy against 81 for Grep 5 and Edit 5 together, at rank 5 with its echo
+  // 122: the merge is a dip that the 70k of context it frees pays back.
+  sed: {
+    name: "SED",
+    text: "SWIPE THAT FLIES AT THE NEAREST EXCEPTION",
+    special: "ECHO: EVERY SWIPE FLIES AGAIN",
+    cooldown: 900,
+    damage: [30, 36, 42, 48, 55],
+    power: [6, 7, 8, 10, 12],
+    context: 14,
+    extra: 6,
   },
   bash: {
     name: "BASH",
@@ -67,5 +81,9 @@ export const UPGRADES: Record<UpgradeId, { name: string; text: string }> = {
   tier: { name: "HIGHER TIER", text: "-10% RATE LIMIT ON ALL SKILLS" },
   uptime: { name: "UPTIME", text: "+20 MAX HP AND HEAL 30" },
 };
+
+/** Context skill `id` takes at `rank`, in k tokens. */
+export const contextAt = (id: SkillId, rank: number) =>
+  rank ? (SKILLS[id].extra ?? 0) + SKILLS[id].context * rank : 0;
 
 export const isSkill = (id: ChoiceId): id is SkillId => id in SKILLS;

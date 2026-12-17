@@ -1,5 +1,6 @@
 import type Phaser from "phaser";
-import { type CardContent, choiceCard, compactCard, summaryCard } from "../domain/cards";
+import { type CardContent, choiceCard, compactingCard, summaryCard } from "../domain/cards";
+import { mergeable } from "../domain/compaction";
 import type { Run } from "../domain/run";
 import { isSkill, type SkillId } from "../domain/skills";
 import { sfx } from "../systems/sound";
@@ -13,7 +14,7 @@ type PickStep = "levelup" | "compact" | "summary";
 export type PickState = "levelup" | "compact" | "running";
 
 /**
- * A level-up's picks. A card that would overflow the context window opens /compact: halve a skill, take a summary,
+ * A level-up's picks. A card that would overflow the context window opens /compact: halve a skill or merge two, take a summary,
  * then the card applies, or /compact comes back while it still overflows. Esc steps back a screen, and nothing changes
  * until the summary is taken.
  */
@@ -91,8 +92,9 @@ export class Picks {
   }
 
   private compact(from: number) {
-    const cards = this.run.offerCompaction().map((id) => compactCard(this.run, id));
-    this.show("compact", "/COMPACT", "CONTEXT FULL: PICK A SKILL TO HALVE   ESC BACK", cards, from);
+    const cards = this.run.offerCompaction().map((id) => compactingCard(this.run, id));
+    const pick = mergeable(this.run) ? "MERGE TWO SKILLS OR HALVE ONE" : "PICK A SKILL TO HALVE";
+    this.show("compact", "/COMPACT", `CONTEXT FULL: ${pick}   ESC BACK`, cards, from);
   }
 
   private show(step: PickStep, title: string, hint: string, cards: readonly CardContent[], from: number) {

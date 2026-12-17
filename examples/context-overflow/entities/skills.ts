@@ -1,22 +1,24 @@
 import type Phaser from "phaser";
 import type { Run } from "../domain/run";
-import type { SkillId } from "../domain/skills";
+import { SKILL_IDS, type SkillId } from "../domain/skills";
 import type { Enemies } from "./enemies";
 import { Bash } from "./skills/bash";
 import { Edit } from "./skills/edit";
 import { Grep } from "./skills/grep";
+import { Sed } from "./skills/sed";
 import { Subagent } from "./skills/subagent";
 
 /**
- * Hakui's four skills. Each owned skill fires when its rate limit has run out and restarts it; Grep and Bash wait at 0
+ * Hakui's skills. Each owned skill fires when its rate limit has run out and restarts it; Grep, SED and Bash wait at 0
  * while nothing is in range, so they fire the moment something is. Subagent's rate limit times its burst.
  */
 export class Skills {
   /** Fraction of each skill's rate limit still to wait, 0..1; 0 for a skill not owned. */
-  readonly cooldownLeft: Record<SkillId, number> = { grep: 0, edit: 0, bash: 0, subagent: 0 };
-  private readonly timers: Record<SkillId, number> = { grep: 0, edit: 0, bash: 0, subagent: 0 };
+  readonly cooldownLeft: Record<SkillId, number> = { grep: 0, edit: 0, sed: 0, bash: 0, subagent: 0 };
+  private readonly timers: Record<SkillId, number> = { grep: 0, edit: 0, sed: 0, bash: 0, subagent: 0 };
   private readonly grep: Grep;
   private readonly edit: Edit;
+  private readonly sed: Sed;
   private readonly bash: Bash;
   private readonly subagent: Subagent;
 
@@ -38,6 +40,7 @@ export class Skills {
       };
     this.grep = new Grep(scene, enemies, run, hit("grep"));
     this.edit = new Edit(scene, enemies, run, hit("edit"));
+    this.sed = new Sed(scene, enemies, run, hit("sed"));
     this.bash = new Bash(scene, enemies, run, hit("bash"));
     this.subagent = new Subagent(scene, enemies, run, hit("subagent"));
   }
@@ -52,19 +55,18 @@ export class Skills {
   update(ms: number, x: number, y: number, faceX: number, faceY: number) {
     const { run, timers } = this;
     this.blocked = Math.max(0, this.blocked - ms);
-    // Before Grep fires: a shot's echo then waits its full delay, rather than losing this frame's ms at once.
+    // Before Grep and SED fire: a shot's echo then waits its full delay, rather than losing this frame's ms at once.
     this.grep.update(ms, x, y);
+    this.sed.update(ms, x, y);
     if (this.ready("grep", ms) && this.grep.fire(x, y)) timers.grep = run.cooldown("grep");
     if (this.ready("edit", ms) && this.edit.fire(x, y, faceX, faceY)) timers.edit = run.cooldown("edit");
+    if (this.ready("sed", ms) && this.sed.fire(x, y)) timers.sed = run.cooldown("sed");
     if (this.ready("bash", ms) && this.bash.fire(x, y)) timers.bash = run.cooldown("bash");
     this.subagent.update(ms, x, y);
     timers.subagent = run.ranks.subagent ? this.subagent.timer : 0;
     this.edit.update(ms, x, y);
     this.bash.update(ms);
-    this.left("grep");
-    this.left("edit");
-    this.left("bash");
-    this.left("subagent");
+    for (const id of SKILL_IDS) this.left(id);
   }
 
   /** Counts the skill's timer down; true when it is owned and its rate limit has run out. */

@@ -51,7 +51,7 @@ async function busy(page: Page) {
   await page.goto("/examples/context-overflow/");
   await page.waitForFunction(`${RUN} && window.game.state === "running"`);
   await page.evaluate(`(() => { const r = ${RUN}; r.hp = r.maxHp = 1e9; r.collect = () => false;
-    for (const id of ["grep", "edit", "bash", "subagent"]) r.ranks[id] = 5;
+    for (const id of ["grep", "edit", "sed", "bash", "subagent"]) r.ranks[id] = 5;
     const e = ${SCENE}.enemies, { x, y } = window.game.player;
     for (let i = 0; i < 400; i++) { const a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 200, n = i % 20;
       const kind = i < 8 ? "soe" : i === 8 ? "oom" : n === 0 ? "factory" : n < 3 ? "runtime" : n < 7 ? "checked" : n === 7 ? "ioob" : n === 8 ? "classcast" : "npe";
