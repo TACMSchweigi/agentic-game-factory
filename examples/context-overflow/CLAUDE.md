@@ -1,6 +1,7 @@
 # Context Overflow: decisions
 
 - Until quest 21 (late-game pressure) is done, a quest ends with a local commit after lint, types, the domain tests and its own browser tests: no `bun run check`, no reviews, no push. Quest 21 then runs `bun run check`, the code reviews and `/security-review` over everything since `1e8c792` (quest 15 on; pushed unreviewed up to `5ec547d` on the person's request, 2026-12-17), and pushes. Remove this line then.
+- `bun run check` is red on the person's PC through the example game's tests alone (2026-12-17, untouched `origin/main` too): four browsers at once halve the frame rate of its Intel UHD 630, which fails `tests/autopilot.spec.ts` (finish at 4 sizes), `tests/perf.spec.ts` (3 tests) and once `tests/lives.spec.ts` (respawn blinks). With `--workers=1` all pass but one autopilot finish, at times 59.5 px against a limit of 60. The person put a rework off; before a push, ask them.
 
 - Canvas: 1920x1080 `Scale.FIT`, world camera at zoom 2 on a 960x540 art grid, a second UI camera (`ui/layer.ts`) for HUD and panels; every distance and speed is in art px.
 - Layers mirror the example: `domain/` (pure TS, unit-tested) < `design/` < `systems/` < `ui/` | `entities/` < `scenes/`; `main.ts` is the entry.
