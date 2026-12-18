@@ -294,11 +294,13 @@ Input: keyboard. Works with a coding agent: every day.
       of 1000 summary offers sees +1 PROJECTILE rarely and never after it was taken. Habit: Test first.
       The browser tests still failed once the code was written: they play the last build, which
       predated it.
-- [ ] 20. Evolutions through /compact: two skills at rank 5 merge into a new skill at rank 1, with
+- [x] 20. Evolutions through /compact: two skills at rank 5 merge into a new skill at rank 1, with
       a higher context cost per rank than either, yet less context at rank 5 than the two together
       (for example Grep 5 + Edit 5 = 90k into one skill at 20k plus 14k per rank, 76k at rank 5).
       Done when: a test with two rank 5 skills sees the merge offered on /compact, takes it and
-      sees both skills gone, the new skill at rank 1 and context reduced.
+      sees both skills gone, the new skill at rank 1 and context reduced. Habit: Grill me. Two rounds of
+      questions turned "a new skill" into SED, a flying swipe the person reshaped from the first idea, and
+      the push hook caught an import cycle that lint, types and tests had let through.
 - [ ] 21. Late-game pressure: past minute 5 nothing scales today, so a run at 15:29 with Faster
       inference x7 (243 px/s, four times an NPE) outran every enemy. Enemy HP, speed and spawn
       density keep rising with time survived, Faster inference stops at a cap below the fastest
