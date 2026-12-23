@@ -314,9 +314,11 @@ Input: keyboard. Works with a coding agent: every day.
       after a full GC, and an idle Hakui at minute 15 crashes within 10 s. Habit: Context hygiene.
       One review over quests 15 to 21 found nothing; one reviewer per quest found scaled HP that
       Float32 split rounding made unkillable. The person's playtest is pending.
-- [ ] 22. GC collects garbage: each GC pause merges the tokens on the field into fewer, bigger
+- [x] 22. GC collects garbage: each GC pause merges the tokens on the field into fewer, bigger
       ones, each worth the XP of the tokens it took in. Done when: a test lays out many small
       tokens, reaches a GC pause and sees fewer tokens on the field with the same total XP.
+      Habit: Test first. Both tests failed before the code existed; the code review found the
+      OutOfMemoryError's stale prey keeping one token out of every merge, a case no test laid out.
 - [ ] 23. Attack patterns that add up: from set minutes of a run (picked with quest 21's scaling),
       an enemy kind gains further attacks beside its first. First: IndexOutOfBoundsException fires
       three shots at once, one straight at Hakui, one aimed ahead along Hakui's direction of travel,

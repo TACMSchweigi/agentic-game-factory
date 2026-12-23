@@ -41,6 +41,20 @@ describe("Tokens", () => {
     expect(collected).toBe(TOKEN_CAPACITY + 5);
   });
 
+  it("merges idle tokens close together into one worth their XP, leaving far and pulled ones alone", () => {
+    const tokens = new Tokens(scene);
+    for (let n = 0; n < 12; n++) tokens.drop(500, 500, 1);
+    tokens.drop(900, 500, 2);
+    tokens.drop(0, 0, 3);
+    tokens.update(FRAME, 30, 0, 40);
+    tokens.collectGarbage();
+    const live = [...tokens.alive.keys()].filter((i) => tokens.alive[i]);
+    expect(live.map((i) => tokens.value[i]).sort((a, b) => a - b)).toEqual([2, 3, 12]);
+    const big = live.find((i) => tokens.value[i] === 12)!;
+    expect(tokens.sprites[big].scale).toBe(2);
+    expect(tokens.pulled[live.find((i) => tokens.value[i] === 3)!]).toBe(1);
+  });
+
   it("leaves a token outside the pickup radius and pulls one inside it in, even after Hakui walks off", () => {
     const tokens = new Tokens(scene);
     tokens.drop(100, 0, 3);

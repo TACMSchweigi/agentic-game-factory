@@ -182,14 +182,15 @@ export class RunScene extends Phaser.Scene {
   }
 
   /**
-   * The ms the enemies and their shots move this frame: 0 in a GC pause, which never stops Hakui. A full GC heals
-   * every enemy as it starts.
+   * The ms the enemies and their shots move this frame: 0 in a GC pause, which never stops Hakui. Each pause merges
+   * the idle tokens as it starts, and a full GC heals every enemy.
    */
   private gc(ms: number) {
     const { run } = this;
     const pause = gcPause(run.ms);
     if (pause && gcPause(run.ms - ms) !== pause) {
       sfx.gc();
+      this.tokens.collectGarbage();
       if (pause.full) this.enemies.heal();
     }
     this.gcBanner.update(true, pause, run.ms);

@@ -138,6 +138,21 @@ test("quest 12: a GC pause freezes every enemy while Hakui keeps moving", async 
   expect(await page.evaluate<number[][]>(positions)).not.toEqual(frozen);
 });
 
+test("quest 22: a GC pause merges the tokens on the field into fewer with the same XP", async ({ page }) => {
+  await quiet(page);
+  const live = `(() => { const t = ${SCENE}.tokens; let n = 0, xp = 0;
+    for (let i = 0; i < t.alive.length; i++) if (t.alive[i]) { n++; xp += t.value[i]; } return [n, xp]; })()`;
+  await page.evaluate(`(() => { const { x, y } = window.game.player, t = ${SCENE}.tokens;
+    for (let i = 0; i < t.alive.length; i++) t.alive[i] = 0;
+    for (let c = 0; c < 6; c++) for (let n = 0; n < 10; n++) t.drop(x + 150 + c * 60, y - 120, 1);
+    ${RUN}.ms = 89_800; })()`);
+  expect(await page.evaluate<number[]>(live)).toEqual([60, 60]);
+  await page.waitForFunction(`${RUN}.ms >= 90_100`);
+  const [count, xp] = await page.evaluate<number[]>(live);
+  expect(count).toBeLessThan(60);
+  expect(xp).toBe(60);
+});
+
 test("quest 21: a full GC heals a wounded enemy to full HP", async ({ page }) => {
   await quiet(page);
   const full = GC_PAUSES.find((pause) => pause.full)!;

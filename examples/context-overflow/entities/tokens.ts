@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { distance2 } from "../domain/cluster";
 
 export const TOKEN_CAPACITY = 300;
 // A dropped token lands up to this many art px off the kill, so a swarm's drops do not stack into one sprite.
@@ -9,6 +10,8 @@ const PULL_START = 60;
 const PULL_ACCELERATION = 600;
 const PULL_MAX = 420;
 const COLLECT_RADIUS = 8;
+// A GC pause merges idle tokens this many art px apart, about one swarm's drops.
+const GARBAGE_RADIUS = 32;
 /** A token worth this many shows at twice the size: drops that found the pool full went into it. */
 export const BIG = 10;
 
@@ -58,8 +61,13 @@ export class Tokens {
       nearest = i;
       best = d2;
     }
-    this.value[nearest] += count;
-    if (this.value[nearest] >= BIG) this.sprites[nearest].setScale(2);
+    this.grow(nearest, count);
+  }
+
+  /** Adds `count` XP to token `i`, which shows at twice the size once it is worth BIG. */
+  private grow(i: number, count: number) {
+    this.value[i] += count;
+    if (this.value[i] >= BIG) this.sprites[i].setScale(2);
   }
 
   /** Pulls tokens within `pickupRadius` toward x, y for `ms`; the XP of the tokens collected this frame. */
@@ -121,6 +129,25 @@ export class Tokens {
       best = d2;
     }
     return nearest;
+  }
+
+  /**
+   * A GC pause: every token not flying to Hakui takes in the others within GARBAGE_RADIUS of it, so the field holds
+   * fewer, bigger tokens worth the same XP. An OutOfMemoryError lets go of its token and picks the nearest one again.
+   */
+  collectGarbage() {
+    const reach = GARBAGE_RADIUS * GARBAGE_RADIUS;
+    this.prey = -1;
+    for (let i = 0; i < TOKEN_CAPACITY; i++) {
+      if (!this.lying(i)) continue;
+      for (let j = i + 1; j < TOKEN_CAPACITY; j++)
+        if (this.lying(j) && distance2(this.sprites[i], this.sprites[j]) <= reach)
+          this.grow(i, this.collect(j));
+    }
+  }
+
+  private lying(i: number) {
+    return this.alive[i] && !this.pulled[i];
   }
 
   /** GIT PULL: every token on the field starts flying to Hakui, however far away. */
