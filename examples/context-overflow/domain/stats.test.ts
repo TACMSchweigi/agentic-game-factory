@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { Run } from "./run";
-import { changes, projectileChanges } from "./stats";
+import { artifactChanges, changes, projectileChanges } from "./stats";
+
+describe("artifactChanges", () => {
+  it("takes a move speed drawback off the speed before the cap, as the run does", () => {
+    const run = new Run();
+    run.upgrades.inference = 4;
+    const speed = artifactChanges(run, "react").find((stat) => stat.label === "MOVE SPEED")!;
+    run.artifacts.take("react");
+    expect(speed.next).toBe(`+${Math.round((run.speed / 110 - 1) * 100)}%`);
+  });
+});
 
 describe("changes", () => {
   it("shows a new skill's rank 1 values with nothing before them", () => {

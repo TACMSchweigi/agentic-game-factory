@@ -3,8 +3,8 @@ import { bake } from "../design/art";
 import { HEIGHT, WIDTH, ZOOM } from "../design/tokens";
 import { Blocks } from "../domain/blocks";
 import { type DropKind, hotfixHeal, rollRelease } from "../domain/drops";
-import { gcPaused } from "../domain/gc";
-import { ENEMIES, type EnemyKind } from "../domain/enemies";
+import { ENEMIES, type EnemyKind, hpScale, speedScale } from "../domain/enemies";
+import { gcPause } from "../domain/gc";
 import { Run, STUN } from "../domain/run";
 import { BuildSite } from "../domain/site";
 import { Bullets } from "../entities/bullets";
@@ -139,6 +139,8 @@ export class RunScene extends Phaser.Scene {
     const { run, hakui, enemies } = this;
     run.tick(ms);
     this.walk(time, ms);
+    enemies.hpScale = hpScale(run.seconds);
+    enemies.speedScale = speedScale(run.seconds);
     this.spawner.update(ms, run.seconds);
     const world = this.gc(ms);
     enemies.update(world, hakui.x, hakui.y);
@@ -171,7 +173,7 @@ export class RunScene extends Phaser.Scene {
   private standStill() {
     // A crash keeps the fatal hit's red; a panel or the pause shows Hakui steady, not frozen mid-blink.
     if (this.state !== "crashed") this.hakui.showHurt(Infinity);
-    this.gcBanner.update(false, 0);
+    this.gcBanner.update(false, undefined, 0);
     const pointer = this.input.activePointer;
     const x = pointer.x / ZOOM;
     const y = pointer.y / ZOOM;
@@ -179,12 +181,19 @@ export class RunScene extends Phaser.Scene {
     else if (this.state === "release") this.hud.hover(this.run, x, y, this.release.at(x, y));
   }
 
-  /** The ms the enemies and their shots move this frame: 0 in a GC pause, which never stops Hakui. */
+  /**
+   * The ms the enemies and their shots move this frame: 0 in a GC pause, which never stops Hakui. A full GC heals
+   * every enemy as it starts.
+   */
   private gc(ms: number) {
-    const paused = gcPaused(this.run.ms);
-    if (paused && !gcPaused(this.run.ms - ms)) sfx.gc();
-    this.gcBanner.update(paused, this.run.ms);
-    return paused ? 0 : ms;
+    const { run } = this;
+    const pause = gcPause(run.ms);
+    if (pause && gcPause(run.ms - ms) !== pause) {
+      sfx.gc();
+      if (pause.full) this.enemies.heal();
+    }
+    this.gcBanner.update(true, pause, run.ms);
+    return pause ? 0 : ms;
   }
 
   /** Hurts Hakui by the harder of `shot`, a shot's or a heap dump's damage, and the strongest touching enemy's. */

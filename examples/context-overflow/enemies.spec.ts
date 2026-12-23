@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { GC_PAUSES } from "./domain/gc";
 
 test.describe.configure({ mode: "parallel" });
 
@@ -135,6 +136,19 @@ test("quest 12: a GC pause freezes every enemy while Hakui keeps moving", async 
   expect(await page.evaluate<number>("window.game.player.x")).toBeGreaterThan(hakui + 20);
   await page.waitForFunction(`${RUN}.ms >= 91_800`);
   expect(await page.evaluate<number[][]>(positions)).not.toEqual(frozen);
+});
+
+test("quest 21: a full GC heals a wounded enemy to full HP", async ({ page }) => {
+  await quiet(page);
+  const full = GC_PAUSES.find((pause) => pause.full)!;
+  const { hp, max } = await page.evaluate<{ hp: number; max: number }>(`(async () => {
+    const e = ${SCENE}.enemies, p = window.game.player, r = ${RUN};
+    const i = e.spawn("checked", p.x + 200, p.y); e.damage(i, 30); r.ms = ${full.at - 300};
+    await new Promise((ok) => { const look = () => r.ms > ${full.at - 200} ? ok() : requestAnimationFrame(look); look(); });
+    window.wounded = i; return { hp: e.hp[i], max: e.maxHp[i] }; })()`);
+  expect(hp).toBeLessThan(max);
+  await page.waitForFunction(`${RUN}.ms > ${full.at + 100}`);
+  expect(await page.evaluate<number>(`${SCENE}.enemies.hp[window.wounded]`)).toBe(max);
 });
 
 test("quest 12: a hit enemy flashes white, then shows its colours again", async ({ page }) => {

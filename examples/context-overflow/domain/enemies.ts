@@ -78,15 +78,33 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
   oom: { hp: 1000, speed: 26, damage: 20, tokens: 40, radius: 17, elite: true, leaks: true },
 };
 
-/** Seconds between two single spawns: one every 0.7 s at the start, down to 0.15 s after five minutes. */
+/** Run time in seconds from which enemies grow each minute: HP, speed, spawn rate and swarm cap. */
+export const LATE = 300;
+/** Run time in seconds from which every enemy and the spawns run faster still. */
+export const HYPER = 600;
+const GROWTH = { hp: 0.05, speed: 0.01, spawns: 0.03, swarm: 2 } as const;
+const HYPER_BOOST = 1.15;
+
+const lateMinutes = (seconds: number) => Math.max(0, seconds - LATE) / 60;
+// What `rate` per late minute and HYPER multiply a pace by at run time `seconds`.
+const grow = (rate: number, seconds: number) =>
+  (1 + rate * lateMinutes(seconds)) * (seconds >= HYPER ? HYPER_BOOST : 1);
+
+/** What an enemy spawned at run time `seconds` multiplies its HP by. */
+export const hpScale = (seconds: number) => 1 + GROWTH.hp * lateMinutes(seconds);
+
+/** What every enemy's walk at run time `seconds` multiplies its speed by. */
+export const speedScale = (seconds: number) => grow(GROWTH.speed, seconds);
+
+/** Seconds between two single spawns: one every 0.7 s at the start, 0.15 s at LATE, shorter every minute after. */
 export function spawnInterval(seconds: number) {
-  return Math.max(0.15, 0.7 - seconds / 545);
+  return Math.max(0.15, 0.7 - seconds / 545) / grow(GROWTH.spawns, seconds);
 }
 
 /** A swarm of NullPointerExceptions arrives together every SWARM_EVERY seconds, bigger each time. */
 export const SWARM_EVERY = 12;
 export function swarmSize(seconds: number) {
-  return Math.min(40, 8 + Math.floor(seconds / 20));
+  return Math.min(40 + Math.floor(GROWTH.swarm * lateMinutes(seconds)), 8 + Math.floor(seconds / 20));
 }
 
 const MIX: readonly Share[] = [

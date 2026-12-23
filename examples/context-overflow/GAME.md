@@ -107,7 +107,8 @@ Input: keyboard. Works with a coding agent: every day.
     Context: 15k per rank.
   - **Subagent:** drones orbiting the player that damage enemies on contact. Each rank adds one
     drone. Context: 12k per rank.
-- **Upgrades** (no context cost): Faster inference (+move speed), Larger retrieval (+pickup
+- **Upgrades** (no context cost): Faster inference (+move speed, capped at 155 px/s: from HYPER on a
+  RuntimeException is faster), Larger retrieval (+pickup
   radius), Higher tier (-10% rate limit on all skills), Uptime (+max HP and a heal).
 - **Enemies, Java world:**
   - **NullPointerException:** small and weak, comes in swarms.
@@ -132,11 +133,13 @@ Input: keyboard. Works with a coding agent: every day.
     circle fills around it for 1.2 s and bursts for 20 damage. Then an aftershock follows within 400 px: a
     60 px circle fills for 1 s where Hakui stood at the burst, and bursts for 20 more.
 - **Spawn director:** spawns enemies just off-screen around the player. Spawn rate and enemy mix
-  ramp up with time survived.
-- **GC pause:** about every 90 s, "Stop-the-world" flashes on screen and every enemy freezes for
+  ramp up with time survived. Past minute 5 every minute adds 5% enemy HP (elites too), 1% speed and 3%
+  more spawns, and swarms grow past 40; from 10:00 **HYPER** blinks, the timer turns red, and enemies and
+  spawns run 15% faster.
+- **GC pause:** every 90 s at first, "Stop-the-world" flashes on screen and every enemy freezes for
   1.5 s while the player and the skills keep going. The pause collects garbage: the tokens on the
-  field merge into fewer, bigger ones. Later in a run pauses come more often, and a longer full GC
-  heals every enemy.
+  field merge into fewer, bigger ones. Past minute 5 pauses come more often, 60 s apart from minute
+  15, and from 10:00 every third is a 3 s FULL GC that heals every enemy to full HP.
 
 ## Controls
 
@@ -301,14 +304,16 @@ Input: keyboard. Works with a coding agent: every day.
       sees both skills gone, the new skill at rank 1 and context reduced. Habit: Grill me. Two rounds of
       questions turned "a new skill" into SED, a flying swipe the person reshaped from the first idea, and
       the push hook caught an import cycle that lint, types and tests had let through.
-- [ ] 21. Late-game pressure: past minute 5 nothing scales today, so a run at 15:29 with Faster
+- [x] 21. Late-game pressure: past minute 5 nothing scales today, so a run at 15:29 with Faster
       inference x7 (243 px/s, four times an NPE) outran every enemy. Enemy HP, speed and spawn
       density keep rising with time survived, Faster inference stops at a cap below the fastest
       enemy, and after minute 10 a HYPER phase speeds up every enemy and the spawns. GC pauses come
       more often with time survived, and from then on every few pauses is a longer full GC that
       heals every enemy to full HP. Done when: a test sees enemy HP and speed at minute 15 above
       minute 5, a test sees move speed stop at its cap, a test sees a wounded enemy at full HP
-      after a full GC, and an idle Hakui at minute 15 crashes within 10 s.
+      after a full GC, and an idle Hakui at minute 15 crashes within 10 s. Habit: Context hygiene.
+      One review over quests 15 to 21 found nothing; one reviewer per quest found scaled HP that
+      Float32 split rounding made unkillable. The person's playtest is pending.
 - [ ] 22. GC collects garbage: each GC pause merges the tokens on the field into fewer, bigger
       ones, each worth the XP of the tokens it took in. Done when: a test lays out many small
       tokens, reaches a GC pause and sees fewer tokens on the field with the same total XP.

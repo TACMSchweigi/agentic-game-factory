@@ -1,5 +1,6 @@
 import type Phaser from "phaser";
-import { TINT, WIDTH } from "../../design/tokens";
+import { COLOR, TINT, WIDTH } from "../../design/tokens";
+import { HYPER } from "../../domain/enemies";
 import type { Run } from "../../domain/run";
 import type { UiLayer } from "../layer";
 import { clock, label, rect } from "./parts";
@@ -33,7 +34,16 @@ export class TopBar {
   private readonly ctx: Phaser.GameObjects.Text;
   private readonly killsPlate: Phaser.GameObjects.Image;
   // The values on screen, so a text is redrawn only when its number changed.
-  private readonly shown = { xp: -1, level: -1, hp: -1, maxHp: -1, second: -1, kills: -1, context: -1 };
+  private readonly shown = {
+    xp: -1,
+    level: -1,
+    hp: -1,
+    maxHp: -1,
+    second: -1,
+    kills: -1,
+    context: -1,
+    hyper: false,
+  };
 
   constructor(scene: Phaser.Scene, layer: UiLayer) {
     rect(scene, layer, { x: 0, y: 0, w: WIDTH, h: XP_H, tint: TINT.outline, depth: DEPTH });
@@ -87,6 +97,11 @@ export class TopBar {
     }
     const second = Math.floor(run.seconds);
     if (second !== shown.second) {
+      const hyper = second >= HYPER;
+      if (hyper !== shown.hyper) {
+        shown.hyper = hyper;
+        this.timer.setColor(hyper ? COLOR.error : COLOR.text);
+      }
       this.timer.setText(clock((shown.second = second)));
       const w = this.timer.displayWidth + 2 * PAD;
       this.timerPlate.setPosition(WIDTH / 2 - w / 2, ROW_Y).setScale(w, this.timer.displayHeight + PAD);

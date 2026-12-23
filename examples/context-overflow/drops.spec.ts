@@ -18,6 +18,16 @@ async function open(page: Page) {
 const spawn = (dx: number, dy: number) =>
   `${SCENE}.enemies.spawn("npe", window.game.player.x + ${dx}, window.game.player.y + ${dy})`;
 
+test("a RELEASE chest left far behind stays on the field, a HOTFIX goes", async ({ page }) => {
+  await open(page);
+  const alive = await page.evaluate<
+    number[]
+  >(`(() => { const d = ${SCENE}.drops, { x, y } = window.game.player;
+    const chest = d.drop("release", x + 5000, y), hotfix = d.drop("hotfix", x - 5000, y);
+    d.cull(x, y, 1000); return [d.alive[chest], d.alive[hotfix]]; })()`);
+  expect(alive).toEqual([1, 0]);
+});
+
 test("HOTFIX heals Hakui", async ({ page }) => {
   await open(page);
   await page.evaluate(`${RUN}.hp = 10; ${DROP("hotfix")}`);

@@ -2,8 +2,7 @@ import type Phaser from "phaser";
 import { HEIGHT, WIDTH } from "../design/tokens";
 import { EXIT_AT } from "../domain/run";
 
-// It starts at SPEED px/s, faster than a run with Faster inference x7 (243 px/s), and gains ACCELERATION px/s every
-// second, since Faster inference has no cap: no build outruns it for long.
+// It starts at SPEED px/s, about twice Hakui's SPEED_CAP, and gains ACCELERATION px/s every second.
 const SPEED = 300;
 const ACCELERATION = 100;
 // Contact radius, art px.

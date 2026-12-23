@@ -81,13 +81,18 @@ function upgradeChanges(run: Run, id: UpgradeId): Stat[] {
   }
 }
 
-const EFFECTS: Record<Effect, { label: string; of: (run: Run) => number }> = {
-  damage: { label: "DAMAGE", of: (run) => run.damageMultiplier },
-  area: { label: "AREA", of: (run) => run.area },
-  rate: { label: "RATE LIMIT", of: (run) => run.cooldownFactor },
-  speed: { label: "MOVE SPEED", of: (run) => run.speed / START.speed },
-  taken: { label: "DAMAGE TAKEN", of: (run) => run.artifacts.factors.taken },
-  xp: { label: "XP", of: (run) => run.xpFactor },
+// `of`: the run's value now, times `factor` more; only move speed applies the factor before a cap.
+const EFFECTS: Record<Effect, { label: string; of: (run: Run, factor?: number) => number }> = {
+  damage: { label: "DAMAGE", of: (run, factor = 1) => run.damageMultiplier * factor },
+  area: { label: "AREA", of: (run, factor = 1) => run.area * factor },
+  rate: { label: "RATE LIMIT", of: (run, factor = 1) => run.cooldownFactor * factor },
+  speed: {
+    label: "MOVE SPEED",
+    of: (run, factor = 1) =>
+      run.speedWith(run.upgrades.inference, run.artifacts.factors.speed * factor) / START.speed,
+  },
+  taken: { label: "DAMAGE TAKEN", of: (run, factor = 1) => run.artifacts.factors.taken * factor },
+  xp: { label: "XP", of: (run, factor = 1) => run.xpFactor * factor },
 };
 
 const signed = (factor: number) => {
@@ -99,7 +104,7 @@ const signed = (factor: number) => {
 export function artifactChanges(run: Run, id: ArtifactId): Stat[] {
   return run.artifacts.gains(id).map(([effect, factor], k) => {
     const { label, of } = EFFECTS[effect];
-    return { label, now: signed(of(run)), next: signed(of(run) * factor), worse: k > 0 };
+    return { label, now: signed(of(run)), next: signed(of(run, factor)), worse: k > 0 };
   });
 }
 

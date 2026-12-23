@@ -61,10 +61,9 @@ export class Subagent {
     return this.recharge;
   }
 
-  /** Turns every drone off for `ms`, dimmed as after a hallucinated hit. */
+  /** Turns every drone off for `ms`, dimmed as after a hallucinated hit, also one a pick adds meanwhile. */
   rest(ms: number) {
-    const drones = this.run.ranks.subagent ? this.run.power("subagent") : 0;
-    for (let d = 0; d < drones; d++) {
+    for (let d = 0; d < DRONES; d++) {
       this.off[d] = ms;
       this.sprites[d].setAlpha(OFF_ALPHA);
     }

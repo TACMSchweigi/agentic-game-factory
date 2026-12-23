@@ -82,11 +82,18 @@ export class Drops {
     return collected;
   }
 
-  /** Frees every drop farther than `range` from x, y, so drops left behind never fill the pool. */
+  /**
+   * Frees every drop farther than `range` from x, y, so drops left behind never fill the pool; a RELEASE chest stays,
+   * as only an elite leaves one.
+   */
   cull(x: number, y: number, range: number) {
     const r2 = range * range;
     for (let i = 0; i < CAPACITY; i++)
-      if (this.alive[i] && (this.sprites[i].x - x) ** 2 + (this.baseY[i] - y) ** 2 > r2) {
+      if (
+        this.alive[i] &&
+        this.kinds[i] !== "release" &&
+        (this.sprites[i].x - x) ** 2 + (this.baseY[i] - y) ** 2 > r2
+      ) {
         this.alive[i] = 0;
         this.sprites[i].setVisible(false);
       }

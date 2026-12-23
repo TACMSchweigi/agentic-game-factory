@@ -67,7 +67,7 @@ export class Elites {
     const sprite = this.enemies.sprites[i];
     const x = Math.round(sprite.x - BAR.w / 2);
     const y = Math.round(sprite.y - sprite.displayHeight / 2 - BAR.gap);
-    const left = this.enemies.hp[i] / ENEMIES[this.enemies.kinds[i]].hp;
+    const left = this.enemies.hp[i] / this.enemies.maxHp[i];
     track.setPosition(x, y).setVisible(true);
     fill
       .setPosition(x, y)

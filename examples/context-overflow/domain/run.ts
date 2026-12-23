@@ -30,8 +30,9 @@ export const EXIT_AT = 30 * 60;
 /** Tokens from one level to the next: 5 for the first level-up, growing a little faster than linearly. */
 export const xpToNext = (level: number) => Math.round(5 * level ** 1.3);
 
-// What each upgrade does after `n` picks; the cards compare n with n + 1.
+// What each upgrade does after `n` picks; the cards compare n with n + 1. All move speed stops at SPEED_CAP px/s.
 export const speedAt = (n: number) => START.speed * 1.12 ** n;
+export const SPEED_CAP = 155;
 export const pickupAt = (n: number) => START.pickup * 1.4 ** n;
 export const cooldownFactorAt = (n: number) => 0.9 ** n;
 export const UPTIME = { maxHp: 20, heal: 30 } as const;
@@ -100,9 +101,9 @@ export class Run {
   get pickup() {
     return this.pickupWith(this.upgrades.retrieval);
   }
-  /** Move speed after `n` Faster inference picks and performance.md. */
-  speedWith(n: number) {
-    return speedAt(n) * (1 + this.rule("performance")) * this.artifacts.factors.speed;
+  /** Move speed after `n` Faster inference picks, performance.md and the artifacts' `factor`, at most SPEED_CAP. */
+  speedWith(n: number, factor = this.artifacts.factors.speed) {
+    return Math.min(SPEED_CAP, speedAt(n) * (1 + this.rule("performance")) * factor);
   }
   /** Pickup radius after `n` Larger retrieval picks and caching.md. */
   pickupWith(n: number) {
@@ -257,12 +258,13 @@ export class Run {
 
   /**
    * Fills `choices` with up to three distinct options: skills below their top rank and every upgrade; with `fitting`,
-   * only skills whose next rank still fits the context window, as a RELEASE chest rolls.
+   * only skills whose next rank still fits the context window, as a RELEASE chest rolls. None that does nothing.
    */
   offer(random: () => number, fitting = false) {
     const skills = SKILL_IDS.filter((id) => obtainable(this, id) && !(fitting && this.overflows(id)));
+    const upgrades = UPGRADE_IDS.filter((id) => id !== "inference" || this.speed < SPEED_CAP);
     this.choices.length = 0;
-    draw([...skills, ...UPGRADE_IDS], this.choices, CHOICES, random);
+    draw([...skills, ...upgrades], this.choices, CHOICES, random);
     return this.choices;
   }
 

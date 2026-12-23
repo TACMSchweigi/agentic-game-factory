@@ -4,6 +4,7 @@ import type { Blocks } from "../domain/blocks";
 import type { Point } from "../domain/cluster";
 import { ENEMIES, type EnemyKind, pickKind, type Shot } from "../domain/enemies";
 import { sfx } from "../systems/sound";
+import { dodge } from "./dodge";
 import { Knock } from "./knock";
 
 export const ENEMY_CAPACITY = 400;
@@ -11,8 +12,6 @@ export const ENEMY_CAPACITY = 400;
 const SPAWN_RING = 14;
 // A factory hatches nothing while this many slots are live, so the director's spawns keep the rest.
 const HATCH_LIMIT = ENEMY_CAPACITY - 100;
-// A dodging enemy reappears this far from Hakui's centre, art px: next to it, outside its body.
-const DODGE_GAP = 24;
 // A split's copy appears this far from the enemy's centre, art px, so the two never look like one.
 const SPLIT_GAP = 26;
 // A hit paints the enemy white this long.
@@ -35,6 +34,11 @@ export class Enemies {
   readonly sprites: Phaser.GameObjects.Sprite[] = [];
   readonly alive = new Uint8Array(ENEMY_CAPACITY);
   readonly hp = new Float32Array(ENEMY_CAPACITY);
+  /** HP at spawn: the kind's HP times `hpScale` then, the same for a split's copy. */
+  readonly maxHp = new Float32Array(ENEMY_CAPACITY);
+  /** What a spawn multiplies its kind's HP by, and every walk its speed: the scene sets them from the run time. */
+  hpScale = 1;
+  speedScale = 1;
   readonly kinds: EnemyKind[] = [];
   readonly points: Point[] = [];
   readonly slot = new Int16Array(ENEMY_CAPACITY);
@@ -87,7 +91,8 @@ export class Enemies {
       this.alive[i] = 1;
       this.kinds[i] = kind;
       const stats = ENEMIES[kind];
-      this.hp[i] = stats.hp;
+      // Whole HP: a share of a fraction may round above itself in a Float32Array and never reach its split.
+      this.hp[i] = this.maxHp[i] = Math.round(stats.hp * this.hpScale);
       if (stats.elite) this.elites++;
       if (this.flash[i]) this.unflash(i);
       this.timer[i] = stats.hatch?.every ?? stats.ranged?.every ?? 0;
@@ -118,7 +123,7 @@ export class Enemies {
       if (!this.alive[i]) continue;
       const sprite = this.sprites[i];
       const stats = ENEMIES[this.kinds[i]];
-      const speed = stats.speed * this.pace[i];
+      const speed = stats.speed * this.pace[i] * this.speedScale;
       const distance = Math.hypot(tx - sprite.x, ty - sprite.y);
       // A push faster than the enemy's own walk stops the walk, or the walk would cancel most of the push.
       const pushed = this.pushes.drift(i, sprite, ms);
@@ -217,18 +222,9 @@ export class Enemies {
    */
   damage(i: number, amount: number, crit = false) {
     if (!this.alive[i]) return false;
-    const sprite = this.sprites[i];
     if (this.dodge[i]) {
       this.dodge[i] = 0;
-      const dx = sprite.x - this.targetX;
-      const dy = sprite.y - this.targetY;
-      const length = Math.hypot(dx, dy);
-      // On Hakui's centre there is no side to keep: it steps out to the right.
-      this.land(
-        sprite,
-        length ? (dx / length) * DODGE_GAP : DODGE_GAP,
-        length ? (dy / length) * DODGE_GAP : 0,
-      );
+      dodge(this.blocks, this.sprites[i], this.targetX, this.targetY);
       return false;
     }
     return this.strike(i, amount, crit, this.nextSplit(i));
@@ -236,9 +232,23 @@ export class Enemies {
 
   /** The HP at which enemy `i` splits next, or 0. */
   private nextSplit(i: number) {
-    const { hp, splits = NO_SPLITS } = ENEMIES[this.kinds[i]];
+    const { splits = NO_SPLITS } = ENEMIES[this.kinds[i]];
+    const hp = this.maxHp[i];
     for (let s = 0; s < splits.length; s++) if (hp * splits[s] < this.hp[i]) return hp * splits[s];
     return 0;
+  }
+
+  /** The most HP enemy `i` can have now: its HP at spawn, or for a split one the HP at the split that made it. */
+  private ceiling(i: number) {
+    const { splits = NO_SPLITS } = ENEMIES[this.kinds[i]];
+    const hp = this.maxHp[i];
+    for (let s = splits.length - 1; s >= 0; s--) if (hp * splits[s] >= this.hp[i]) return hp * splits[s];
+    return hp;
+  }
+
+  /** A full GC: every live enemy back at full HP, a split one at the HP its split left it. */
+  heal() {
+    for (let i = 0; i < ENEMY_CAPACITY; i++) if (this.alive[i]) this.hp[i] = this.ceiling(i);
   }
 
   /** Takes `amount` off enemy `i` down to `floor`, where it splits, or at 0 dies, which frees its slot. */
@@ -256,7 +266,9 @@ export class Enemies {
       const { x, y } = sprite;
       const kind = this.kinds[i];
       const copy = this.spawn(kind, x + Math.cos(angle) * SPLIT_GAP, y + Math.sin(angle) * SPLIT_GAP);
-      if (copy >= 0) this.hp[copy] = floor;
+      if (copy < 0) return false;
+      this.hp[copy] = floor;
+      this.maxHp[copy] = this.maxHp[i];
       return false;
     }
     this.free(i);
@@ -268,18 +280,6 @@ export class Enemies {
   private free(i: number) {
     this.alive[i] = 0;
     this.sprites[i].setActive(false).setVisible(false);
-  }
-
-  /**
-   * Puts a dodging enemy at dx, dy from Hakui, or a quarter turn on while a block covers that spot: pushed out of the
-   * block, it could land on Hakui.
-   */
-  private land(sprite: Phaser.GameObjects.Sprite, dx: number, dy: number) {
-    const { targetX: x, targetY: y } = this;
-    if (!this.blocks.covers(x + dx, y + dy)) sprite.setPosition(x + dx, y + dy);
-    else if (!this.blocks.covers(x - dy, y + dx)) sprite.setPosition(x - dy, y + dx);
-    else if (!this.blocks.covers(x - dx, y - dy)) sprite.setPosition(x - dx, y - dy);
-    else sprite.setPosition(x + dy, y - dx);
   }
 
   /** KILL -9: kills every live enemy within halfWidth, halfHeight of x, y; none dodges it or splits. */

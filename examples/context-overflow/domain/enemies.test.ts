@@ -1,20 +1,40 @@
 import { describe, expect, it } from "vitest";
-import { ENEMIES, type EnemyKind, pickKind, spawnInterval, spawnKind, swarmSize } from "./enemies";
+import {
+  ENEMIES,
+  type EnemyKind,
+  HYPER,
+  hpScale,
+  LATE,
+  pickKind,
+  spawnInterval,
+  spawnKind,
+  speedScale,
+  swarmSize,
+} from "./enemies";
 import { START } from "./run";
 
 describe("enemy pacing", () => {
-  it("spawns singles every 0.7 s at the start, faster with time, never under 0.15 s", () => {
+  it("spawns singles every 0.7 s at the start, 0.15 s at five minutes, and faster still after", () => {
     expect(spawnInterval(0)).toBe(0.7);
     expect(spawnInterval(60)).toBeLessThan(spawnInterval(30));
-    expect(spawnInterval(300)).toBe(0.15);
-    expect(spawnInterval(3600)).toBe(0.15);
+    expect(spawnInterval(LATE)).toBe(0.15);
+    expect(spawnInterval(HYPER - 1)).toBeLessThan(0.15);
+    expect(spawnInterval(HYPER)).toBeLessThan(spawnInterval(HYPER - 1) / 1.1);
   });
 
-  it("starts swarms at 8, adds one every 20 s, and caps them at 40", () => {
+  it("starts swarms at 8, adds one every 20 s up to 40, and past five minutes lets them grow on", () => {
     expect(swarmSize(0)).toBe(8);
     expect(swarmSize(19)).toBe(8);
     expect(swarmSize(20)).toBe(9);
-    expect(swarmSize(10_000)).toBe(40);
+    expect(swarmSize(LATE)).toBe(23);
+    expect(swarmSize(900)).toBeGreaterThan(40);
+  });
+
+  it("makes enemies tougher and faster past five minutes, and faster again from HYPER on", () => {
+    expect([hpScale(0), hpScale(LATE), speedScale(0), speedScale(LATE)]).toEqual([1, 1, 1, 1]);
+    expect(hpScale(900)).toBeGreaterThan(hpScale(LATE));
+    expect(speedScale(HYPER - 1)).toBeGreaterThan(speedScale(LATE));
+    expect(speedScale(HYPER)).toBeGreaterThan(speedScale(HYPER - 1) * 1.1);
   });
 
   it("sends only NullPointerExceptions at first, and every kind later", () => {

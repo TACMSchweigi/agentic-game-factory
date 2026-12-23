@@ -1,5 +1,4 @@
 import type Phaser from "phaser";
-import { ENEMIES } from "../../domain/enemies";
 import { AFTERSHOCK, DUMP, Heap, LEAK } from "../../domain/heap";
 import { sfx } from "../../systems/sound";
 import type { Enemies } from "../enemies";
@@ -82,7 +81,7 @@ export class Leak {
     const xp = this.tokens.feed(ms, x, y, LEAK.reach);
     if (!xp) return;
     heap.eat(xp);
-    enemies.hp[i] = Math.min(ENEMIES[enemies.kinds[i]].hp, enemies.hp[i] + LEAK.heal);
+    enemies.hp[i] = Math.min(enemies.maxHp[i], enemies.hp[i] + LEAK.heal);
   }
 
   /** Drops everything it ate around x, y, where it died. */
