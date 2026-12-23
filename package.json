@@ -6,10 +6,10 @@
   "license": "MIT",
   "repository": "https://github.com/hackersandwizards/agentic-game-factory",
   "type": "module",
-  "packageManager": "bun@1.4.5",
+  "packageManager": "bun@1.5.0",
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0",
-    "bun": ">=1.4.5",
+    "bun": ">=1.5.0",
     "npm": "please-use-bun"
   },
   "scripts": {
@@ -38,19 +38,19 @@
   },
   "devDependencies": {
     "@fast-check/vitest": "0.6.2",
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "@puppeteer/browsers": "3.3.3",
-    "@stryker-mutator/core": "10.1.1",
-    "@stryker-mutator/vitest-runner": "10.1.1",
+    "@stryker-mutator/core": "10.2.0",
+    "@stryker-mutator/vitest-runner": "10.2.0",
     "@types/node": "26.6.12",
-    "@typescript/native": "npm:typescript@7.0.2",
+    "@typescript/native": "npm:typescript@7.1.2",
     "@vitest/coverage-v8": "5.1.2",
     "dependency-cruiser": "18.9.1",
     "eslint": "10.17.0",
-    "fast-check": "5.0.0",
-    "markdown-it": "15.1.0",
-    "oxlint": "1.98.0",
-    "oxlint-tsgolint": "7.0.2009",
+    "fast-check": "5.0.1",
+    "markdown-it": "15.2.1",
+    "oxlint": "1.99.0",
+    "oxlint-tsgolint": "7.1.2000",
     "parse5": "8.1.1",
     "postcss-html": "2.0.1",
     "prettier": "3.10.3",
@@ -58,12 +58,13 @@
     "stylelint": "18.2.0",
     "stylelint-value-no-unknown-custom-properties": "7.0.0",
     "typescript": "npm:@typescript/typescript6@6.0.2",
-    "typescript-eslint": "8.76.0",
-    "vite": "8.4.4",
+    "typescript-eslint": "8.77.0",
+    "vite": "8.4.5",
     "vitest": "5.1.2"
   },
   "overrides": {
-    "minimatch@10": "11.0.10",
-    "typed-rest-client>qs": "6.17.1"
+    "domutils": "4.1.2",
+    "minimatch@10": "11.0.18",
+    "typed-rest-client>qs": "6.17.2"
   }
 }

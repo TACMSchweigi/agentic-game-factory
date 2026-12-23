@@ -24,7 +24,7 @@ You need:
 
 - [Claude Code](https://docs.anthropic.com/en/docs/claude-code) or
   [Codex](https://github.com/openai/codex). Each needs a paid plan or an API account.
-- [Git](https://git-scm.com), [Bun](https://bun.sh) 1.4.5 or newer and [Node.js](https://nodejs.org)
+- [Git](https://git-scm.com), [Bun](https://bun.sh) 1.5.0 or newer and [Node.js](https://nodejs.org)
   22 (22.22.2 or newer) or 24 (24.15.0 or newer).
 - A free account on [github.com](https://github.com).
 

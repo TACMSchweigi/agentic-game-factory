@@ -15,7 +15,7 @@ identity committed:
 
 ## Commands
 
-Bun 1.4.5 or newer is a prerequisite (README): install and add packages with `bun`, so `bun.lock` pins the versions.
+Bun 1.5.0 or newer is a prerequisite (README): install and add packages with `bun`, so `bun.lock` pins the versions.
 
 - `bun run dev`: dev server. `http://localhost:5173/examples/<game-name>/` is the person's game,
   `/examples/present/` the example game, `/starter/` the starter, `/` the list of games.

@@ -6,7 +6,7 @@
   "license": "MIT",
   "repository": "https://github.com/hackersandwizards/agentic-game-factory",
   "type": "module",
-  "packageManager": "bun@1.4.5",
+  "packageManager": "bun@1.5.0",
   "scripts": {
     "preinstall": "node -e \"if (!/^bun\\//.test(process.env.npm_config_user_agent ?? 'bun/')) throw new Error('This kit installs with bun: run bun install')\"",
     "postinstall": "bun scripts/assets.mjs vendor && bun scripts/brand.mjs",
