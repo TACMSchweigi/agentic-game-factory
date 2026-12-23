@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { seeded } from "./random";
 import { ENEMIES, HYPER, speedScale } from "./enemies";
-import { INVULNERABLE_MS, MAX_CONTEXT, Run, SPEED_CAP, START, STUN, xpToNext } from "./run";
+import { INVULNERABLE_MS, MAX_CONTEXT, Run, STUN, xpToNext } from "./run";
+import { SPEED_CAP, START } from "./upgrades";
 import { SKILLS } from "./skills";
 import { REPEAT, summaryBonus } from "./summaries";
 
@@ -12,6 +13,9 @@ describe("move speed", () => {
     const fastest = Math.max(...Object.values(ENEMIES).map((enemy) => enemy.speed));
     expect(SPEED_CAP).toBeLessThan(fastest * speedScale(HYPER));
     expect(offers()).toContain("inference");
+    // 154.54 px/s: a fourth pick would show 155 before and after.
+    run.upgrades.inference = 3;
+    expect(offers()).not.toContain("inference");
     run.upgrades.inference = 20;
     expect(run.speed).toBe(SPEED_CAP);
     expect(offers()).not.toContain("inference");

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { ENEMIES } from "./domain/enemies";
 
 // Frame-time probe, after tests/perf.spec.ts: a busy run (400 exceptions on screen, every skill at rank 5) for 600
 // frames; prints the WebGL renderer, the median and 95th percentile wall-clock gap between frames, and Phaser's own
@@ -45,12 +46,12 @@ const percentile = (values: number[], p: number) =>
  * Opens a busy run: a full pool of 400 tough exceptions around Hakui in the mix of minute 5 (1 in 20 a factory, 2 a
  * RuntimeException, 4 a CheckedException, 1 an IndexOutOfBoundsException, 1 a ClassCastException, the rest NPEs), 9 of
  * them elites, a whole StackOverflowError family and an OutOfMemoryError, and every skill at rank 5, its specials
- * included.
+ * included, at the run time from which volleys fly.
  */
 async function busy(page: Page) {
   await page.goto("/examples/context-overflow/");
   await page.waitForFunction(`${RUN} && window.game.state === "running"`);
-  await page.evaluate(`(() => { const r = ${RUN}; r.hp = r.maxHp = 1e9; r.collect = () => false;
+  await page.evaluate(`(() => { const r = ${RUN}; r.ms = ${ENEMIES.ioob.ranged!.volley! * 1000}; r.hp = r.maxHp = 1e9; r.collect = () => false;
     for (const id of ["grep", "edit", "sed", "bash", "subagent"]) r.ranks[id] = 5;
     const e = ${SCENE}.enemies, { x, y } = window.game.player;
     for (let i = 0; i < 400; i++) { const a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 200, n = i % 20;

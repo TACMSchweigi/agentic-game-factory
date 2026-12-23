@@ -1,5 +1,6 @@
 import { type ArtifactId, ARTIFACTS, type Effect } from "./artifacts";
-import { cooldownFactorAt, type Run, START, UPTIME } from "./run";
+import { type Run } from "./run";
+import { cooldownFactorAt, START, UPTIME } from "./upgrades";
 import { type ChoiceId, contextAt, isSkill, MAX_RANK, SKILLS, type SkillId, type UpgradeId } from "./skills";
 import { PROJECTILE } from "./summaries";
 

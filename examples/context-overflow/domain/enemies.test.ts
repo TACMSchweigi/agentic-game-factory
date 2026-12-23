@@ -11,7 +11,7 @@ import {
   speedScale,
   swarmSize,
 } from "./enemies";
-import { START } from "./run";
+import { START } from "./upgrades";
 
 describe("enemy pacing", () => {
   it("spawns singles every 0.7 s at the start, 0.15 s at five minutes, and faster still after", () => {

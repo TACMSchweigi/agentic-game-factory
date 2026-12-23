@@ -140,6 +140,18 @@ test("quest 17: each line in a wrong slot bursts out as 3 exceptions", async ({ 
   await shot(page, testInfo.outputPath("quest17-burst.png"));
 });
 
+test("quest 17: a drone picked after a blocked pipeline works at once", async ({ page }) => {
+  await page.goto("/examples/context-overflow/");
+  await page.waitForFunction(`${RUN} && window.game.state === "running"`);
+  await page.evaluate(
+    `(() => { const s = ${SCENE}; s.run.hp = 1e9; s.run.collect = () => false; s.skills.block(3000); })()`,
+  );
+  await page.waitForFunction(`${SKILLS}.blocked === 0`);
+  await page.evaluate(`${RUN}.ranks.subagent = 1`);
+  await page.waitForFunction(`${SKILLS}.subagent.sprites[0].visible`);
+  expect(await page.evaluate<number>(`${SKILLS}.subagent.sprites[0].alpha`)).toBe(1);
+});
+
 test("quest 17: a blocked pipeline stops every skill for 3 s", async ({ page }, testInfo) => {
   await openWild(page, { roll: 0.9 });
   await page.evaluate(`Object.assign(${RUN}.ranks, { grep: 1, edit: 1, bash: 1, subagent: 1 })`);

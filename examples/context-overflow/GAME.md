@@ -118,7 +118,9 @@ Input: keyboard. Works with a coding agent: every day.
     the last one ending.
   - **AbstractFactoryFactory:** slow, and spawns NullPointerExceptions every few seconds, now and
     then a tougher exception. It should be the priority target.
-  - **IndexOutOfBoundsException:** keeps its distance and shoots straight, non-homing projectiles.
+  - **IndexOutOfBoundsException:** keeps its distance and shoots straight, non-homing projectiles. From
+    7:00 it fires three at once: one straight at Hakui, a faster one to where Hakui is headed, and an
+    amber one toward a point behind Hakui that turns homing halfway there, for 3 s.
   - **ClassCastException:** hits hard, and dodges the first hit by teleporting closer to Hakui,
     never onto it.
 - **Elites:** Java Errors, far tougher than any exception, each with an HP bar. The first comes between
@@ -319,13 +321,15 @@ Input: keyboard. Works with a coding agent: every day.
       tokens, reaches a GC pause and sees fewer tokens on the field with the same total XP.
       Habit: Test first. Both tests failed before the code existed; the code review found the
       OutOfMemoryError's stale prey keeping one token out of every merge, a case no test laid out.
-- [ ] 23. Attack patterns that add up: from set minutes of a run (picked with quest 21's scaling),
+- [x] 23. Attack patterns that add up: from set minutes of a run (picked with quest 21's scaling),
       an enemy kind gains further attacks beside its first. First: IndexOutOfBoundsException fires
       three shots at once, one straight at Hakui, one aimed ahead along Hakui's direction of travel,
       and one that flies to a point behind Hakui, turns homing about halfway there and homes for a
       few seconds. Done when: a test past that minute sees each volley hold the three shots, the
       second land where a moving Hakui was headed and the third turn towards Hakui after it starts
-      homing.
+      homing. Habit: The agent checks its own work. A test of the aiming maths showed that a shot at
+      Hakui's own speed can never cut it off, so the second one flies faster than planned; the code
+      review then found the homing shot hidden behind the first when Hakui walks along its path.
 - [ ] 24. Background music, synthesized in code like the sounds, looping during a run; M mutes it
       with the sounds. Done when: a test sees the music start with the first key press and M
       silence it.

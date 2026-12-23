@@ -22,7 +22,7 @@ const NO_SPLITS: readonly number[] = [];
 type Events = {
   readonly kill: (x: number, y: number, kind: EnemyKind) => void;
   readonly hit: (x: number, y: number, amount: number, crit: boolean) => void;
-  readonly shoot: (x: number, y: number, shot: Shot) => void;
+  readonly shoot: (from: Point, shot: Shot) => void;
   readonly leave: (sprite: Point) => void;
 };
 
@@ -181,12 +181,12 @@ export class Enemies {
 
   private act(i: number, distance: number) {
     const { hatch, ranged } = ENEMIES[this.kinds[i]];
-    const { x, y } = this.sprites[i];
     if (ranged) {
       this.timer[i] += ranged.every;
-      if (distance <= ranged.range) this.events.shoot(x, y, ranged);
+      if (distance <= ranged.range) this.events.shoot(this.sprites[i], ranged);
       return;
     }
+    const { x, y } = this.sprites[i];
     const { every, count, mix } = hatch!;
     this.timer[i] += every;
     if (this.crowded) return;

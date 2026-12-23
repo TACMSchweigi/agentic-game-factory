@@ -82,6 +82,7 @@ export class Subagent {
     this.angle = (this.angle + (ORBIT_SPEED * factor * ms) / 1000) % (Math.PI * 2);
     for (let d = 0; d < DRONES; d++) {
       const sprite = this.sprites[d];
+      if (this.off[d] > 0 && (this.off[d] -= ms) <= 0) sprite.setAlpha(1);
       if (d >= drones) {
         if (sprite.visible) sprite.setVisible(false);
         continue;
@@ -95,11 +96,7 @@ export class Subagent {
   /** Drone `d`'s turn: off after a hallucinated hit; else it shoves, and hits what it touches once its timer is up. */
   private strike(d: number, ms: number, factor: number, boost: number) {
     const sprite = this.sprites[d];
-    if (this.off[d] > 0) {
-      this.off[d] -= ms;
-      if (this.off[d] <= 0) sprite.setAlpha(1);
-      return;
-    }
+    if (this.off[d] > 0) return;
     if (boost > 0) this.enemies.shove(sprite.x, sprite.y, SHOVE, this.hakui, KNOCK * boost);
     this.timers[d] = Math.max(0, this.timers[d] - ms);
     if (this.timers[d] > 0) return;

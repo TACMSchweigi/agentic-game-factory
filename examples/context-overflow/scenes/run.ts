@@ -70,9 +70,8 @@ export class RunScene extends Phaser.Scene {
   private floor!: Floor;
   private steering!: Steering;
   private paused!: Phaser.GameObjects.Text;
-  // Hakui's last move direction: Edit swipes this way.
-  private faceX = 1;
-  private faceY = 0;
+  // Hakui as the enemies' shots aim at it, refreshed by every walk(); Edit swipes the way it faces, its last move.
+  private readonly target = { x: 0, y: 0, faceX: 1, faceY: 0, speed: 0 };
 
   constructor() {
     super("run");
@@ -81,7 +80,7 @@ export class RunScene extends Phaser.Scene {
   create() {
     bake(this);
     this.state = "running";
-    [this.faceX, this.faceY] = [1, 0];
+    [this.target.faceX, this.target.faceY] = [1, 0];
     this.run = new Run(loadSave().rules);
     prepare(this.run);
     const layer = new UiLayer(this);
@@ -95,8 +94,9 @@ export class RunScene extends Phaser.Scene {
     this.enemies = new Enemies(this, this.blocks, {
       kill: (x, y, kind) => this.killed(x, y, kind),
       hit: (x, y, amount, crit) => this.numbers.show(x, y, amount, crit),
-      shoot: (x, y, shot) => this.bullets.fire(x, y, this.hakui.x, this.hakui.y, shot),
-      leave: (sprite) => this.spawner.place(sprite, Math.atan2(this.faceY, this.faceX), RETURN_SPREAD),
+      shoot: (from, shot) => this.bullets.shoot(from, this.target, shot, this.run.seconds),
+      leave: (sprite) =>
+        this.spawner.place(sprite, Math.atan2(this.target.faceY, this.target.faceX), RETURN_SPREAD),
     });
     this.elites = new Elites(this, this.enemies, this.blocks, this.tokens);
     this.hakui = new Hakui(this, this);
@@ -150,7 +150,7 @@ export class RunScene extends Phaser.Scene {
       run.exit();
       this.showHurt();
     }
-    this.skills.update(ms, hakui.x, hakui.y, this.faceX, this.faceY);
+    this.skills.update(ms, hakui.x, hakui.y, this.target.faceX, this.target.faceY);
     const collected = this.tokens.update(ms, hakui.x, hakui.y, run.pickup);
     const item = this.drops.update(ms, time, hakui.x, hakui.y, run.pickup);
     this.numbers.update(ms);
@@ -217,13 +217,17 @@ export class RunScene extends Phaser.Scene {
   }
 
   private walk(time: number, ms: number) {
-    if (this.run.stunned) return this.hakui.move(0, 0, 0, time, ms);
-    const { dx, dy } = this.steering;
+    const { run, hakui, target } = this;
+    const dx = run.stunned ? 0 : this.steering.dx;
+    const dy = run.stunned ? 0 : this.steering.dy;
     if (dx || dy) {
-      this.faceX = dx;
-      this.faceY = dy;
+      target.faceX = dx;
+      target.faceY = dy;
     }
-    this.hakui.move(dx, dy, (this.run.speed * ms) / 1000, time, ms);
+    hakui.move(dx, dy, (run.speed * ms) / 1000, time, ms);
+    target.x = hakui.x;
+    target.y = hakui.y;
+    target.speed = dx || dy ? run.speed : 0;
   }
 
   private killed(x: number, y: number, kind: EnemyKind) {

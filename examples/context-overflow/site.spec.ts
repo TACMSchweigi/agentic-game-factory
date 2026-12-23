@@ -73,6 +73,7 @@ test("quest 16: a line shoved diagonally goes into slot 1, and 1.5 s on the pad 
 test("quest 16: a decoy that compiles fails the test, and the lines fly back", async ({ page }) => {
   test.setTimeout(90_000);
   await openSite(page, "html");
+  await page.evaluate(`${RUN}.upgrades.inference = 5`);
   await build(page, [0, 3, 2]);
   expect(await page.evaluate(`${SITE}.error`)).toBe("TEST FAILED: WRONG RESULT");
   await page.waitForFunction(`${SITE}.state === "open"`);
@@ -82,6 +83,7 @@ test("quest 16: a decoy that compiles fails the test, and the lines fly back", a
 test("quest 16: a wrong order does not compile and throws the lines back", async ({ page }, testInfo) => {
   test.setTimeout(90_000);
   await openSite(page, "html");
+  await page.evaluate(`${RUN}.upgrades.inference = 5`);
   await build(page, [0, 2, 1]);
   expect(await page.evaluate(`${SITE}.state`)).toBe("failed");
   await page.waitForTimeout(200);

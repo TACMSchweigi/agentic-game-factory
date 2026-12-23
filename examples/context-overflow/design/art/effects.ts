@@ -29,13 +29,12 @@ export const FIELD_FRAMES = 2;
 
 /**
  * Bakes the flat textures of the skills, "pixel", "beam", "arc-1".."arc-5", "wave", "blast" and "field", and an
- * IndexOutOfBoundsException's "bullet".
+ * IndexOutOfBoundsException's "bullet" and "bullet-homing".
  */
 export function bakeEffects(scene: Phaser.Scene) {
   bakePixel(scene);
-  const bullet = new Pixels(6, 6);
-  bullet.rect(1, 1, 4, 4, COLOR.error);
-  frames(scene, "bullet", [bullet.outline(COLOR.outline)]);
+  bakeBullet(scene, "bullet", COLOR.error);
+  bakeBullet(scene, "bullet-homing", COLOR.spark);
   bakeBeam(scene);
   bakeVignette(scene);
   SKILLS.edit.power.forEach((degrees, i) =>
@@ -52,6 +51,12 @@ export function bakeEffects(scene: Phaser.Scene) {
     "field",
     Array.from({ length: FIELD_FRAMES }, (_, frame) => field(frame)),
   );
+}
+
+function bakeBullet(scene: Phaser.Scene, key: string, color: string) {
+  const bullet = new Pixels(6, 6);
+  bullet.rect(1, 1, 4, 4, color);
+  frames(scene, key, [bullet.outline(COLOR.outline)]);
 }
 
 function bakePixel(scene: Phaser.Scene) {

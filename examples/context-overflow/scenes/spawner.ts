@@ -5,7 +5,7 @@ import { Director } from "../domain/director";
 import { eliteKind, EliteTimer } from "../domain/elites";
 import { ENEMIES, type EnemyKind, spawnKind } from "../domain/enemies";
 import type { Enemies } from "../entities/enemies";
-import { PRACTICE, PRACTICE_ELITE } from "../systems/practice";
+import { PRACTICE, PRACTICE_ENEMY } from "../systems/practice";
 
 // Enemies arrive this far outside the view's edge.
 const SPAWN_MARGIN = 16;
@@ -29,7 +29,7 @@ export class Spawner {
   }
 
   update(ms: number, seconds: number) {
-    if (PRACTICE_ELITE && !this.enemies.elites) this.spawn(PRACTICE_ELITE, Math.random() * Math.PI * 2, 0);
+    if (PRACTICE_ENEMY && !this.enemies.count) this.spawn(PRACTICE_ENEMY, Math.random() * Math.PI * 2, 0);
     if (PRACTICE) return;
     const { singles, swarm } = this.director.tick(ms, seconds, this.due);
     for (let i = 0; i < singles; i++) {

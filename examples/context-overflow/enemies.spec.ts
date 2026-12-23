@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { ENEMIES } from "./domain/enemies";
 import { GC_PAUSES } from "./domain/gc";
 
 test.describe.configure({ mode: "parallel" });
@@ -89,6 +90,63 @@ test("quest 11: an IndexOutOfBoundsException's shot flies straight on past where
   await page.waitForFunction(`(${shot})?.x < ${x - 40}`);
   await page.keyboard.up("KeyW");
   expect(await page.evaluate<number>(`(${shot}).y`)).toBeCloseTo(y, 0);
+});
+
+/**
+ * Lets an IndexOutOfBoundsException 150 px to the right of a Hakui walking up fire at run time `ms`, and follows its
+ * shots until the last is gone: per shot how near it came to Hakui, and the angle between its flight and Hakui each
+ * frame, with its heading.
+ */
+async function volley(page: Page, ms: number) {
+  await quiet(page);
+  await page.keyboard.down("KeyW");
+  await page.waitForFunction("window.game.player.y < -10");
+  const shots = await page.evaluate<{ near: number; heading: number[]; off: number[] }[]>(`(async () => {
+    const s = ${SCENE}, b = s.bullets, e = s.enemies, p = window.game.player;
+    // No block of code or build site in Hakui's way.
+    s.blocks.push = () => {}; s.builds.update = () => false;
+    s.run.ms = ${ms}; const i = e.spawn("ioob", p.x + 150, p.y); e.timer[i] = 1;
+    const frame = () => new Promise((ok) => requestAnimationFrame(ok));
+    while (!b.alive.includes(1)) await frame();
+    e.alive[i] = 0;
+    const shots = [];
+    while (b.alive.includes(1)) {
+      for (let k = 0; k < b.alive.length; k++) {
+        if (!b.alive[k]) continue;
+        const shot = (shots[k] ??= { near: Infinity, heading: [], off: [] });
+        const dx = p.x - b.sprites[k].x, dy = p.y - b.sprites[k].y;
+        const heading = Math.atan2(b.vy[k], b.vx[k]), off = Math.atan2(dy, dx) - heading;
+        shot.near = Math.min(shot.near, Math.hypot(dx, dy));
+        shot.heading.push(heading);
+        shot.off.push(Math.abs(Math.atan2(Math.sin(off), Math.cos(off))));
+      }
+      await frame();
+    }
+    return shots; })()`);
+  await page.keyboard.up("KeyW");
+  return shots;
+}
+
+const VOLLEY_MS = ENEMIES.ioob.ranged!.volley! * 1000;
+
+test("quest 23: an IndexOutOfBoundsException fires one shot before its volleys start", async ({ page }) => {
+  expect(await volley(page, VOLLEY_MS - 5000)).toHaveLength(1);
+});
+
+test("quest 23: a volley's second shot meets a walking Hakui, its third turns homing", async ({ page }) => {
+  const shots = await volley(page, VOLLEY_MS);
+  expect(shots).toHaveLength(3);
+  const [straight, ahead, homing] = shots;
+  const turned = (headings: number[]) => Math.max(...headings) - Math.min(...headings);
+  expect(straight.near).toBeGreaterThan(30);
+  expect(turned(straight.heading)).toBe(0);
+  // Shot and Hakui touch at 8 px; one frame before that is the nearest the test sees.
+  expect(ahead.near).toBeLessThan(20);
+  expect(turned(ahead.heading)).toBe(0);
+  const start = homing.heading.findIndex((heading) => heading !== homing.heading[0]);
+  expect(start).toBeGreaterThan(5);
+  expect(homing.off[start - 1]).toBeGreaterThan(0.5);
+  expect(homing.off.at(-1)).toBeLessThan(0.2);
 });
 
 test("quest 11: a ClassCastException dodges its first hit by teleporting next to Hakui, outside its body", async ({

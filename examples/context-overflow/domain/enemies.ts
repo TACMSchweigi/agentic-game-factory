@@ -1,11 +1,21 @@
 // The exceptions that swarm Hakui and when they come. Speeds in art px per second, Hakui runs at START.speed.
 import type { EliteKind } from "./elites";
-import { START } from "./run";
+import { START } from "./upgrades";
 
 export type EnemyKind = "npe" | "runtime" | "checked" | "factory" | "ioob" | "classcast" | EliteKind;
 
-/** A ranged kind stops `keep` px from Hakui and every `every` ms, with Hakui within `range` px, fires a straight shot. */
-export type Shot = { every: number; keep: number; range: number; speed: number; damage: number };
+/**
+ * A ranged kind stops `keep` px from Hakui and every `every` ms, with Hakui within `range` px, fires a straight shot;
+ * from `volley` seconds of run time on it fires the two of volley.ts beside it.
+ */
+export type Shot = {
+  every: number;
+  keep: number;
+  range: number;
+  speed: number;
+  damage: number;
+  volley?: number;
+};
 
 /** A kind that takes `share` of a roll's range, once the run is `from` seconds old; what no row takes is an NPE. */
 type Share = { kind: EnemyKind; share: number; from?: number };
@@ -61,7 +71,7 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     damage: 6,
     tokens: 3,
     radius: 7,
-    ranged: { every: 2500, keep: 110, range: 220, speed: START.speed, damage: 7 },
+    ranged: { every: 2500, keep: 110, range: 220, speed: START.speed, damage: 7, volley: 420 },
   },
   classcast: { hp: 25, speed: 70, damage: 14, tokens: 4, radius: 7, dodges: true },
   // 600 damage kills the whole family: 40 HP between two splits, for 1, 2, 4 and 8 of them.

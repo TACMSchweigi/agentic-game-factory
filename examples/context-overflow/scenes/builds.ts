@@ -11,7 +11,7 @@ import { WILD } from "../domain/site-layout";
 import type { Enemies } from "../entities/enemies";
 import { SiteView } from "../entities/site";
 import type { Skills } from "../entities/skills";
-import { PRACTICE, PRACTICE_ELITE } from "../systems/practice";
+import { PRACTICE, PRACTICE_ENEMY } from "../systems/practice";
 import { sfx } from "../systems/sound";
 import { Choices } from "../ui/choices";
 import type { UiLayer } from "../ui/layer";
@@ -63,7 +63,7 @@ export class Builds {
       world.site = this.wild;
       run.artifacts.take(this.order[0]);
     }
-    if (PRACTICE && !PRACTICE_ELITE) run.ms = world.site.openAt;
+    if (PRACTICE && !PRACTICE_ENEMY) run.ms = world.site.openAt;
     this.view = new SiteView(scene, world.site);
     this.pointer = new Pointer(scene, layer, "BUILD");
     this.panel = new Choices(
@@ -85,7 +85,7 @@ export class Builds {
     if (this.wildDue(x, y)) this.goWild();
     const { site } = this.world;
     if (site.state === "waiting") {
-      if (run.ms < site.openAt) return false;
+      if (PRACTICE_ENEMY || run.ms < site.openAt) return false;
       this.open(x, y);
     }
     const before = site.state;

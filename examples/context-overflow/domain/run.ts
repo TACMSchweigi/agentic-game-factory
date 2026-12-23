@@ -14,9 +14,8 @@ import { draw, seeded } from "./random";
 import { ROT_AT, rotChanceAt } from "./rot";
 import { NO_RULES, RULE_IDS, ruleBonus, type RuleId, type RuleRanks } from "./rules";
 import { NO_SUMMARIES, PROJECTILE, SUMMARY_IDS, summaryBonus, type SummaryId } from "./summaries";
+import { cooldownFactorAt, pickupAt, SPEED_CAP, speedAt, START, UPTIME } from "./upgrades";
 
-// Hakui is fast and fragile: a swarm of NullPointerExceptions (6 damage each) crashes an idle Hakui within 30 s.
-export const START = { hp: 60, speed: 110, pickup: 40 } as const;
 export const INVULNERABLE_MS = 500;
 // retry.md: a crash that a revive catches leaves Hakui at this share of its max HP, invulnerable this long.
 export const REVIVE = { hp: 0.5, ms: 2000 } as const;
@@ -29,13 +28,6 @@ export const EXIT_AT = 30 * 60;
 
 /** Tokens from one level to the next: 5 for the first level-up, growing a little faster than linearly. */
 export const xpToNext = (level: number) => Math.round(5 * level ** 1.3);
-
-// What each upgrade does after `n` picks; the cards compare n with n + 1. All move speed stops at SPEED_CAP px/s.
-export const speedAt = (n: number) => START.speed * 1.12 ** n;
-export const SPEED_CAP = 155;
-export const pickupAt = (n: number) => START.pickup * 1.4 ** n;
-export const cooldownFactorAt = (n: number) => 0.9 ** n;
-export const UPTIME = { maxHp: 20, heal: 30 } as const;
 
 // The context window in k tokens before context.md.
 export const MAX_CONTEXT = 100;
@@ -261,10 +253,15 @@ export class Run {
    * only skills whose next rank still fits the context window, as a RELEASE chest rolls. None that does nothing.
    */
   offer(random: () => number, fitting = false) {
+    const faster = Math.round(this.speedWith(this.upgrades.inference + 1)) > Math.round(this.speed);
     const skills = SKILL_IDS.filter((id) => obtainable(this, id) && !(fitting && this.overflows(id)));
-    const upgrades = UPGRADE_IDS.filter((id) => id !== "inference" || this.speed < SPEED_CAP);
     this.choices.length = 0;
-    draw([...skills, ...upgrades], this.choices, CHOICES, random);
+    draw(
+      [...skills, ...UPGRADE_IDS.filter((id) => id !== "inference" || faster)],
+      this.choices,
+      CHOICES,
+      random,
+    );
     return this.choices;
   }
 
