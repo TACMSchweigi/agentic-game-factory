@@ -14,6 +14,7 @@ const POWER: Record<SkillId, { label: string; unit: string }> = {
   grep: { label: "PIERCE", unit: "" },
   edit: { label: "ARC", unit: "DEG" },
   sed: { label: "PIERCE", unit: "" },
+  xargs: { label: "PIERCE", unit: "" },
   bash: { label: "RADIUS", unit: "PX" },
   subagent: { label: "DRONES", unit: "" },
 };

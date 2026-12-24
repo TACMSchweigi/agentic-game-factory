@@ -1,3 +1,5 @@
+/** The context window in k tokens before context.md. */
+export const MAX_CONTEXT = 100;
 // Context rot: above ROT_AT of the context window each shot may go astray, from ROT_CHANCE.from just past it up to
 // ROT_CHANCE.full at a full window.
 export const ROT_AT = 0.8;

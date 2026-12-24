@@ -1,11 +1,15 @@
 import type { EliteKind } from "../domain/elites";
+import { MERGES } from "../domain/compaction";
 import { ENEMIES } from "../domain/enemies";
 import type { Run } from "../domain/run";
-import type { ChoiceId } from "../domain/skills";
+import { type ChoiceId, MAX_RANK, type SkillId } from "../domain/skills";
 
 const KINDS = ["mild", "wild", "soe", "oom", "ioob"] as const;
 
 const asked = import.meta.env.DEV ? new URLSearchParams(location.search).get("practice") : null;
+
+// The merged skill asked for: the two skills it replaces.
+const PAIR = asked === null ? undefined : MERGES[asked as SkillId];
 
 /** Any `?practice` opens on the run instead of the title. */
 export const PRACTISING = asked !== null;
@@ -15,11 +19,11 @@ export const PRACTISING = asked !== null;
  * an artifact to upgrade; `?practice=soe` and `?practice=oom` send only that elite, again and again, to a Hakui with the
  * picks of a run in which it first comes; `?practice=ioob` sends one IndexOutOfBoundsException that fires volleys at a
  * Hakui without skills; `?practice=projectile` starts a normal run with every skill and +1 PROJECTILE,
- * `?practice=sed` one with Grep 5 and Edit 5, which the next new skill merges.
+ * `?practice=sed`, or another merged skill, one with the two skills it merges at rank 5, for the next new skill to merge.
  * A built game drops it, as such a run would earn merged PRs for nothing.
  */
 export const PRACTICE =
-  asked === null || asked === "projectile" || asked === "sed"
+  asked === null || asked === "projectile" || PAIR
     ? undefined
     : (KINDS.find((kind) => kind === asked) ?? "mild");
 /** The enemy to practise against. */
@@ -41,7 +45,7 @@ export function prepare(run: Run) {
     Object.assign(run.ranks, { grep: 2, edit: 2, bash: 1, subagent: 1 });
     run.summaries.projectile = 1;
   }
-  if (asked === "sed") Object.assign(run.ranks, { grep: 5, edit: 5 });
+  if (PAIR) for (const id of PAIR) run.ranks[id] = MAX_RANK;
   if (PRACTICE_ENEMY === "ioob") {
     run.ranks.grep = 0;
     run.ms = ENEMIES.ioob.ranged!.volley! * 1000;

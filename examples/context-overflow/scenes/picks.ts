@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { type CardContent, choiceCard, compactingCard, summaryCard } from "../domain/cards";
-import { mergeable } from "../domain/compaction";
+import { mergeInto } from "../domain/compaction";
 import type { Run } from "../domain/run";
 import { isSkill, type SkillId } from "../domain/skills";
 import { sfx } from "../systems/sound";
@@ -93,7 +93,9 @@ export class Picks {
 
   private compact(from: number) {
     const cards = this.run.offerCompaction().map((id) => compactingCard(this.run, id));
-    const pick = mergeable(this.run) ? "MERGE TWO SKILLS OR HALVE ONE" : "PICK A SKILL TO HALVE";
+    const pick = this.run.compactable.some((id) => mergeInto(this.run, id))
+      ? "MERGE TWO SKILLS OR HALVE ONE"
+      : "PICK A SKILL TO HALVE";
     this.show("compact", "/COMPACT", `CONTEXT FULL: ${pick}   BACKSPACE BACK`, cards, from);
   }
 

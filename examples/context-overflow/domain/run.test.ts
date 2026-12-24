@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { seeded } from "./random";
 import { ENEMIES, HYPER, speedScale } from "./enemies";
-import { INVULNERABLE_MS, MAX_CONTEXT, Run, STUN, xpToNext } from "./run";
+import { MAX_CONTEXT } from "./rot";
+import { INVULNERABLE_MS, Run, STUN, xpToNext } from "./run";
 import { SPEED_CAP, START } from "./upgrades";
 import { SKILLS } from "./skills";
 import { REPEAT, summaryBonus } from "./summaries";

@@ -3,6 +3,7 @@ import {
   type ChoiceId,
   contextAt,
   isSkill,
+  NO_SKILLS,
   SKILL_IDS,
   SKILLS,
   type SkillId,
@@ -11,7 +12,7 @@ import {
 } from "./skills";
 import { Artifacts } from "./artifacts";
 import { draw, seeded } from "./random";
-import { ROT_AT, rotChanceAt } from "./rot";
+import { MAX_CONTEXT, ROT_AT, rotChanceAt } from "./rot";
 import { NO_RULES, RULE_IDS, ruleBonus, type RuleId, type RuleRanks } from "./rules";
 import { NO_SUMMARIES, PROJECTILE, SUMMARY_IDS, summaryBonus, type SummaryId } from "./summaries";
 import { cooldownFactorAt, pickupAt, SPEED_CAP, speedAt, START, UPTIME } from "./upgrades";
@@ -29,9 +30,6 @@ export const EXIT_AT = 30 * 60;
 /** Tokens from one level to the next: 5 for the first level-up, growing a little faster than linearly. */
 export const xpToNext = (level: number) => Math.round(5 * level ** 1.3);
 
-// The context window in k tokens before context.md.
-export const MAX_CONTEXT = 100;
-
 /** One run of Hakui: health, tokens and levels, skill ranks, upgrades, the run clock and the level-up offer. */
 export class Run {
   hp: number = START.hp;
@@ -45,12 +43,12 @@ export class Run {
   exited = false;
   /** Level-ups earned and not yet chosen. */
   pending = 0;
-  readonly ranks: Record<SkillId, number> = { grep: 1, edit: 0, sed: 0, bash: 0, subagent: 0 };
-  /** Whether /compact merged Grep and Edit into SED. */
-  merged = false;
+  readonly ranks: Record<SkillId, number> = { ...NO_SKILLS, grep: 1 };
+  /** The skills /compact merged two others into. */
+  readonly merged: SkillId[] = [];
   readonly upgrades: Record<UpgradeId, number> = { inference: 0, retrieval: 0, tier: 0, uptime: 0 };
   /** Damage each skill has dealt this run. */
-  readonly dealt: Record<SkillId, number> = { grep: 0, edit: 0, sed: 0, bash: 0, subagent: 0 };
+  readonly dealt: Record<SkillId, number> = { ...NO_SKILLS };
   /** The current offer, filled by offer(). */
   readonly choices: ChoiceId[] = [];
   /** Summaries taken on /compact, by kind. */
@@ -58,7 +56,7 @@ export class Run {
   readonly artifacts = new Artifacts();
   /** Context a failed wild build's log takes until a build succeeds, in k tokens. */
   log = 0;
-  /** The skills /compact offers to halve, SED to merge Grep and Edit into, filled by offerCompaction(). */
+  /** The skills /compact offers to halve, merged ones first, filled by offerCompaction(). */
   readonly compactable: SkillId[] = [];
   /** The summaries /compact offers, filled by offerSummaries(). */
   readonly summaryChoices: SummaryId[] = [];

@@ -1,10 +1,18 @@
 // Each skill rank reads its column of the arrays.
-export type SkillId = "grep" | "edit" | "sed" | "bash" | "subagent";
+export type SkillId = "grep" | "edit" | "sed" | "xargs" | "bash" | "subagent";
 export type UpgradeId = "inference" | "retrieval" | "tier" | "uptime";
 export type ChoiceId = SkillId | UpgradeId;
 
 export const MAX_RANK = 5;
-export const SKILL_IDS: readonly SkillId[] = ["grep", "edit", "sed", "bash", "subagent"];
+export const SKILL_IDS: readonly SkillId[] = ["grep", "edit", "sed", "xargs", "bash", "subagent"];
+export const NO_SKILLS: Readonly<Record<SkillId, number>> = {
+  grep: 0,
+  edit: 0,
+  sed: 0,
+  xargs: 0,
+  bash: 0,
+  subagent: 0,
+};
 export const UPGRADE_IDS: readonly UpgradeId[] = ["inference", "retrieval", "tier", "uptime"];
 
 export type Skill = {
@@ -14,7 +22,7 @@ export type Skill = {
   /** Rate limit between two shots, ms; Subagent's is between two bursts. */
   cooldown: number;
   damage: readonly number[];
-  /** Grep and SED: pierce. Edit: arc in degrees. Bash: blast radius in px. Subagent: drones. */
+  /** Grep, SED and XARGS: pierce. Edit: arc in degrees. Bash: blast radius in px. Subagent: drones. */
   power: readonly number[];
   /** What rank 5 adds on top, on its level-up card and in the pause tooltip. */
   special: string;
@@ -54,6 +62,18 @@ export const SKILLS: Record<SkillId, Skill> = {
     power: [6, 7, 8, 10, 12],
     context: 14,
     extra: 6,
+  },
+  // 80k at rank 5, so XARGS alone stays just out of context rot. Against one enemy 28 damage a second at rank 1 and 63 at
+  // rank 5, below the 71 of Grep 5 and Bash 5 together: its blasts pay that back in a swarm.
+  xargs: {
+    name: "XARGS",
+    text: "BEAM THAT SETS OFF A BLAST ON EVERY HIT",
+    special: "CHAIN: A BLAST'S KILL SETS OFF ONE MORE",
+    cooldown: 1200,
+    damage: [34, 42, 52, 63, 75],
+    power: [3, 4, 5, 6, 8],
+    context: 15,
+    extra: 5,
   },
   bash: {
     name: "BASH",

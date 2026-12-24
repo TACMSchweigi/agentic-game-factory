@@ -67,6 +67,13 @@ Input: keyboard. Works with a coding agent: every day.
   wide that flies 300 px at the nearest enemy every 0.9 s, hits each enemy in its path once, up to its pierce, and
   throws it back. At rank 5 every swipe flies again. Its first rank costs 20k and each later one 14k, 76k at rank 5
   against 90k for the two. At rank 1 it deals less than they did together, at rank 5 half as much again.
+  Not every pair merges: which ones do is for the player to find out, so the game only says that some do. A run can hold
+  two merges that share no skill.
+- **XARGS:** Grep and Bash merge into it the same way. Every 1.2 s a beam flies at the nearest enemy, and each of the
+  first 3 to 8 enemies it hits sets off a blast 24 px around. A shot hits an enemy once at most. At rank 5 an enemy
+  that a blast kills sets off one more. It clears swarms, and against a lone elite it is weaker than the two it
+  replaces. 20k at rank 1, 80k at rank 5, against 115k for the two; without context.md it takes Grep 5 and Bash 4, a
+  full 100k window, and Bash's 5th rank as the pick that overflows.
 - **HP.** Enemies deal damage on contact, followed by a short invulnerability window.
 - **System.exit(0):** at 30:00 it comes in from off-screen, faster than any Hakui, through GC
   pauses and KILL -9, and ends the run on contact, as Death does in Vampire Survivors.
@@ -181,6 +188,7 @@ Input: keyboard. Works with a coding agent: every day.
 
 ## Not in v1
 
+- More variety (skills, upgrades, artifacts, rule files, models, map events): [IDEAS.md](IDEAS.md), to talk through.
 - Other models: Upos (slow, charged "deep think" attack), Feeble, and a balanced all-rounder.
 - Plugins as talents.
 - Other worlds and their language-themed enemies (JS, C, Rust, Python).
@@ -351,7 +359,28 @@ Input: keyboard. Works with a coding agent: every day.
       Habit: Test first. The seven tests failed on the old build, yet the bugs that hurt lay outside them: a screenshot
       showed T skipping the summary, and the code review found that browsers take Esc in fullscreen, which trapped the
       player in the settings. The person played it and confirmed fullscreen with a real Esc.
-- [ ] 26. More merges: the other five pairs of rank 5 skills merge on /compact too, each into a skill of its own, such
-      as Grep + Bash into XARGS (a beam that sets off a small blast on every enemy it hits) and Edit + Subagent into
-      WORKTREES (drones that swipe as they orbit). Edit + Bash and Bash + Subagent need context.md. Done when: a test
-      per new pair sees its merge offered, takes it and sees the new skill deal damage.
+- [x] 26. XARGS: Grep and Bash merge on /compact into a beam that sets off a small blast on every enemy it hits, from
+      one table of merges that later ones join. Done when: a test sees the merge offered, takes it and sees XARGS deal
+      damage, and a test per rule sees each enemy hit once a shot, the pierce, the chain, +1 PROJECTILE and context rot. Habit: Test first. The test for a
+      skill that a merge takes away found enemies left with NaN HP, unkillable, by a burning field that outlived Bash;
+      a reviewer then found a test in another file that listed every skill by hand.
+- [ ] 31. Exceptions told apart at a glance, before the merges below: the six normal kinds get an outline of their own
+      instead of a red box with letters. Proposed: NullPointerException a hollow slashed ring, RuntimeException a
+      flickering spark, CheckedException a shield with a steel rim, AbstractFactoryFactory a factory whose gate glows
+      before it spawns, IndexOutOfBoundsException square brackets around an eye that lights up before it shoots,
+      ClassCastException half round and half square, flickering until its dodge is spent. Agreed with the person:
+      colour by role (red for what runs at Hakui, steel and dark red for the tank, violet for the tricky two, the factory
+      red with a glowing gate), a label only where it fits, and two versions of each kind drawn first, shown alone and
+      in a swarm, for the person to pick from. Hitboxes and stats stay. Done when: the person picked a version of each
+      from the picture, a screenshot of a mixed swarm shows all six, and a test per warning sees the gate, the eye and
+      the flicker change with what they announce.
+- [ ] 27. WORKTREES, a candidate: Edit and Subagent merge into drones that swipe as they orbit. Not every pair has to
+      merge, so quests 27 to 30 stand only if they survive the plan for more variety (more skills, rules, stats and
+      artifacts). Each design is agreed with the person first. Done when: a test sees the merge offered, takes it and
+      sees the new skill deal damage.
+- [ ] 28. RIPGREP, a candidate: Grep and Subagent merge into drones that each fire a piercing beam at the enemy nearest
+      to it. Done when: as 27.
+- [ ] 29. RM -RF, a candidate: Edit and Bash merge into a row of blasts marching outward where Hakui moves; needs
+      context.md. Done when: as 27.
+- [ ] 30. FORK BOMB, a candidate: Bash and Subagent merge into drones that fly out to the densest clusters, explode
+      there and come back; needs context.md. Done when: as 27.

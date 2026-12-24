@@ -126,7 +126,7 @@ function contextLines(run: Run): string[] {
     `NOW: ${Math.round(run.rotChance * 100)}%.`,
     ...(run.log ? [`BUILD LOG: ${run.log}K UNTIL A BUILD SUCCEEDS.`] : []),
     `PAST ${max}K: /COMPACT HALVES A SKILL FOR A SUMMARY.`,
-    ...(run.merged ? [] : [`GREP ${MAX_RANK} AND EDIT ${MAX_RANK} CAN MERGE INTO SED THERE.`]),
+    `SOME PAIRS OF RANK ${MAX_RANK} SKILLS MERGE THERE.`,
     ...(taken.length ? ["", "SUMMARIES", ...taken] : []),
   ];
 }

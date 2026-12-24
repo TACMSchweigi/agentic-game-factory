@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { choiceCard, compactingCard } from "./cards";
 import { Run } from "./run";
-import type { ChoiceId, SkillId } from "./skills";
+import { type ChoiceId, NO_SKILLS, type SkillId } from "./skills";
 
 /** A run with `ranks`, whose pick of `held` waits for /compact. */
 function compacting(ranks: Partial<Record<SkillId, number>>, held: SkillId) {
@@ -32,7 +32,7 @@ describe("the merge into SED", () => {
     const run = compacting({ grep: 5, edit: 5 }, "bash");
     expect(run.context).toBe(90);
     run.compact("sed", "damage");
-    expect(run.ranks).toEqual({ grep: 0, edit: 0, sed: 1, bash: 0, subagent: 0 });
+    expect(run.ranks).toEqual({ ...NO_SKILLS, sed: 1 });
     expect(run.context).toBe(20);
     expect([run.summaries.damage, run.held, run.pending]).toEqual([1, "bash", 1]);
   });
@@ -41,7 +41,7 @@ describe("the merge into SED", () => {
     const run = compacting({ grep: 5, edit: 4, subagent: 1 }, "edit");
     expect(run.offerCompaction()).toEqual(["sed", "edit", "grep"]);
     run.compact("sed", "damage");
-    expect(run.ranks).toEqual({ grep: 0, edit: 0, sed: 1, bash: 0, subagent: 1 });
+    expect(run.ranks).toEqual({ ...NO_SKILLS, sed: 1, subagent: 1 });
     expect([run.held, run.pending]).toEqual([undefined, 0]);
   });
 
@@ -82,5 +82,20 @@ describe("the merge into SED", () => {
     expect([run.context, run.overflows("sed")]).toEqual([92, true]);
     run.ranks.subagent = 0;
     expect(run.overflows("sed")).toBe(false);
+  });
+});
+
+describe("the merge into XARGS", () => {
+  it("offers XARGS for Grep and Bash at rank 5, the held pick counted, and frees 95k", () => {
+    const run = compacting({ grep: 5, bash: 4 }, "bash");
+    expect(run.context).toBe(100);
+    expect(run.offerCompaction()).toEqual(["xargs", "bash", "grep"]);
+    expect(compactingCard(run, "xargs").tag).toBe("MERGE GREP + BASH");
+    run.compact("xargs", "damage");
+    expect(run.ranks).toEqual({ ...NO_SKILLS, xargs: 1 });
+    expect([run.context, run.held]).toEqual([20, undefined]);
+    const after = offered(run, false);
+    expect([after.has("xargs"), after.has("edit"), after.has("subagent")]).toEqual([true, true, true]);
+    expect([after.has("grep"), after.has("bash"), after.has("sed")]).toEqual([false, false, false]);
   });
 });

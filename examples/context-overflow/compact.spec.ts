@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { NO_SKILLS } from "./domain/skills";
 import { openRun } from "./title.pilot";
 
 // /compact: a level-up card that would push context past 100k is marked; picking it halves a skill, takes 1 of 3
@@ -62,7 +63,7 @@ test("an overflowing pick compacts a skill, takes a summary, then applies the pi
   expect(damage, "seed 1 offers DAMAGE").toBeGreaterThanOrEqual(0);
 
   await press(page, `Digit${damage + 1}`, "running");
-  expect(await page.evaluate(`${RUN}.ranks`)).toEqual({ grep: 5, edit: 2, sed: 0, bash: 1, subagent: 0 });
+  expect(await page.evaluate(`${RUN}.ranks`)).toEqual({ ...NO_SKILLS, grep: 5, edit: 2, bash: 1 });
   expect(await page.evaluate(`${RUN}.context`)).toBe(40 + 20 + 15);
   expect(await page.evaluate(`${RUN}.damageMultiplier`)).toBeCloseTo(1.08);
 });
@@ -82,7 +83,7 @@ test("a pick that still overflows after one compaction compacts again", async ({
   await compact(page, 3);
   // Grep 1 > 0 frees 8k: 80 + 15 = 95 fits.
   await page.waitForFunction(`window.game.state === "running"`);
-  expect(await page.evaluate(`${RUN}.ranks`)).toEqual({ grep: 0, edit: 5, sed: 0, bash: 3, subagent: 0 });
+  expect(await page.evaluate(`${RUN}.ranks`)).toEqual({ ...NO_SKILLS, edit: 5, bash: 3 });
   expect(await page.evaluate(`Object.values(${RUN}.summaries).reduce((a, b) => a + b)`)).toBe(2);
 });
 
@@ -98,7 +99,7 @@ test("/compact counts the pick: Grep picked from 4 to 5 shows RANK 5 > 2 and end
   // Grep counted at 5 (40k) ties Edit 4 and comes first.
   await compact(page, 1);
   await page.waitForFunction(`window.game.state === "running"`);
-  expect(await page.evaluate(`${RUN}.ranks`)).toEqual({ grep: 2, edit: 4, sed: 0, bash: 0, subagent: 2 });
+  expect(await page.evaluate(`${RUN}.ranks`)).toEqual({ ...NO_SKILLS, grep: 2, edit: 4, subagent: 2 });
   expect(await page.evaluate(`${RUN}.pending`)).toBe(0);
 });
 

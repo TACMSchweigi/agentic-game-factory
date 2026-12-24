@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { NO_SKILLS } from "./domain/skills";
 import { build, HAKUI, openSite, RUN, SCENE, shot, SITE } from "./site.pilot";
 import { openRun } from "./title.pilot";
 
@@ -171,9 +172,9 @@ test("quest 17: a blocked pipeline stops every skill for 3 s", async ({ page }, 
     look(); })`);
   await page.waitForTimeout(500);
   expect(await page.evaluate(`${SKILLS}.cooldownLeft`)).toEqual({
+    ...NO_SKILLS,
     grep: 1,
     edit: 1,
-    sed: 0,
     bash: 1,
     subagent: 1,
   });

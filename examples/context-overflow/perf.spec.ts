@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { ENEMIES } from "./domain/enemies";
+import { SKILL_IDS } from "./domain/skills";
 import { openRun } from "./title.pilot";
 
 // Frame-time probe, after tests/perf.spec.ts: a busy run (400 exceptions on screen, every skill at rank 5) for 600
@@ -52,7 +53,7 @@ const percentile = (values: number[], p: number) =>
 async function busy(page: Page) {
   await openRun(page);
   await page.evaluate(`(() => { const r = ${RUN}; r.ms = ${ENEMIES.ioob.ranged!.volley! * 1000}; r.hp = r.maxHp = 1e9; r.collect = () => false;
-    for (const id of ["grep", "edit", "sed", "bash", "subagent"]) r.ranks[id] = 5;
+    for (const id of ${JSON.stringify(SKILL_IDS)}) r.ranks[id] = 5;
     const e = ${SCENE}.enemies, { x, y } = window.game.player;
     for (let i = 0; i < 400; i++) { const a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 200, n = i % 20;
       const kind = i < 8 ? "soe" : i === 8 ? "oom" : n === 0 ? "factory" : n < 3 ? "runtime" : n < 7 ? "checked" : n === 7 ? "ioob" : n === 8 ? "classcast" : "npe";

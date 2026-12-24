@@ -1,13 +1,13 @@
 import type Phaser from "phaser";
-import { BLAST_FRAMES, BLAST_RADIUS, FIELD_FRAMES } from "../../design/art";
+import { BLAST_RADIUS, FIELD_FRAMES } from "../../design/art";
 import { densest, distance2, type Point } from "../../domain/cluster";
 import type { Run } from "../../domain/run";
 import { MAX_RANK } from "../../domain/skills";
 import type { Enemies } from "../enemies";
+import { Blasts } from "./blasts";
 
 const RANGE = 220;
 const BLASTS = 3;
-const BLAST_MS = 300;
 // Rank 5: every FIELD_EVERY-th blast leaves a burning field of its own radius for FIELD_MS, burning each enemy inside
 // for FIELD_DAMAGE of a blast every TICK_MS: 12 a tick at rank 5, enough to kill an NPE walking in.
 const FIELD_EVERY = 3;
@@ -20,14 +20,11 @@ const FIELDS = 3;
 
 /** Bash: an explosion on the densest cluster in range, hitting every enemy within its radius. */
 export class Bash {
-  private readonly sprites: Phaser.GameObjects.Sprite[] = [];
-  private readonly age = new Float32Array(BLASTS);
-  private readonly frame = new Int8Array(BLASTS);
+  private readonly shown: Blasts;
   private readonly from = { x: 0, y: 0 };
   private readonly target = { x: 0, y: 0 };
   // The points the second blast may aim at: the live enemies the first one spared.
   private readonly spared: Point[] = [];
-  private next = 0;
   private sparedCount = 0;
   private blasts = 0;
   private readonly fields: Phaser.GameObjects.Image[] = [];
@@ -44,10 +41,7 @@ export class Bash {
     this.enemies = enemies;
     this.run = run;
     this.hit = hit;
-    for (let b = 0; b < BLASTS; b++) {
-      this.sprites.push(scene.add.sprite(0, 0, "blast", 0).setDepth(7).setVisible(false));
-      this.age[b] = BLAST_MS;
-    }
+    this.shown = new Blasts(scene, BLASTS);
     for (let f = 0; f < FIELDS; f++) {
       this.fields.push(scene.add.image(0, 0, "field", 0).setDepth(3).setVisible(false));
       this.fieldAge[f] = FIELD_MS;
@@ -90,7 +84,7 @@ export class Bash {
     }
     // A hallucinated blast spends the rate limit even where it hit nothing.
     if (!hits && !astray) return false;
-    this.show(centre.x, centre.y, radius);
+    this.shown.show(centre.x, centre.y, radius);
     if (this.run.ranks.bash === MAX_RANK && ++this.blasts % FIELD_EVERY === 0)
       this.ignite(centre.x, centre.y, radius);
     return true;
@@ -107,27 +101,8 @@ export class Bash {
   }
 
   update(ms: number) {
-    for (let b = 0; b < BLASTS; b++) {
-      if (this.age[b] >= BLAST_MS) continue;
-      this.age[b] += ms;
-      const sprite = this.sprites[b];
-      const frame = Math.floor((this.age[b] / BLAST_MS) * BLAST_FRAMES);
-      if (frame >= BLAST_FRAMES) sprite.setVisible(false);
-      else if (frame !== this.frame[b]) sprite.setFrame((this.frame[b] = frame));
-    }
+    this.shown.update(ms);
     for (let f = 0; f < FIELDS; f++) if (this.fieldAge[f] < FIELD_MS) this.burn(f, ms);
-  }
-
-  private show(x: number, y: number, radius: number) {
-    const b = this.next;
-    this.next = (b + 1) % BLASTS;
-    this.age[b] = 0;
-    this.frame[b] = 0;
-    this.sprites[b]
-      .setPosition(x, y)
-      .setScale(radius / BLAST_RADIUS)
-      .setFrame(0)
-      .setVisible(true);
   }
 
   private ignite(x: number, y: number, radius: number) {
@@ -144,12 +119,13 @@ export class Bash {
       .setVisible(true);
   }
 
-  /** Ages field `f` by `ms`, burning every enemy inside it each TICK_MS. */
+  /** Ages field `f` by `ms`, burning every enemy inside it each TICK_MS; it goes out with its skill. */
   private burn(f: number, ms: number) {
     const { enemies } = this;
     const sprite = this.fields[f];
     this.fieldAge[f] += ms;
-    if (this.fieldAge[f] >= FIELD_MS) {
+    if (this.fieldAge[f] >= FIELD_MS || !this.run.ranks.bash) {
+      this.fieldAge[f] = FIELD_MS;
       sprite.setVisible(false);
       return;
     }
