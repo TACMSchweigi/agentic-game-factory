@@ -1,6 +1,7 @@
 import type Phaser from "phaser";
 import type { EliteKind } from "../../domain/elites";
 import type { EnemyKind } from "../../domain/enemies";
+import { BAT_DIVE, BAT_FOLD, bite, BRUTE_RAM, casts, glitches, redEye, shatter, spit, squint } from "./acts";
 import { FACTORY } from "./factory";
 import { frames, grid } from "./pixels";
 
@@ -215,18 +216,30 @@ const powerDown = (row: string) =>
     .replaceAll("r", "m")
     .replace(/ww+/g, (run) => "m".repeat(run.length));
 
-/** Two movement frames per kind, then two for its second state: a spent dodge or a hatch about to come. */
+const NPE = NPE_FEET.map((feet) => [...NPE_BODY, ...feet]);
+const BRUTE = BRUTE_FEET.map((feet) => [...BRUTE_BODY, ...feet]);
+const CAST = [CAST_LEFT, CAST_RIGHT];
+
+/** Pairs of pictures per kind, in the order entities/acts.ts reads: a CheckedException has no warning, so it repeats its walk. */
 const MONSTERS: Record<Exclude<EnemyKind, EliteKind>, readonly (readonly string[])[]> = {
-  npe: NPE_FEET.map((feet) => [...NPE_BODY, ...feet]),
-  runtime: [BAT_DOWN, BAT_UP],
-  checked: BRUTE_FEET.map((feet) => [...BRUTE_BODY, ...feet]),
-  factory: FACTORY,
-  ioob: [EYE_DOWN, EYE_UP],
-  classcast: [CAST_LEFT, CAST_RIGHT, CAST_LEFT.map(powerDown), CAST_RIGHT.map(powerDown)],
+  npe: [...NPE, ...NPE.map(bite)],
+  runtime: [BAT_DOWN, BAT_UP, BAT_FOLD, BAT_FOLD, ...BAT_DIVE],
+  checked: [...BRUTE, ...BRUTE, ...BRUTE_RAM],
+  factory: [...FACTORY, spit(FACTORY[0]), spit(FACTORY[1])],
+  ioob: [EYE_DOWN, EYE_UP, redEye(EYE_DOWN), redEye(EYE_UP), squint(EYE_UP), squint(EYE_UP)],
+  classcast: [
+    ...CAST,
+    ...CAST.map((rows) => rows.map(powerDown)),
+    ...glitches(CAST_LEFT),
+    ...casts(CAST_LEFT),
+  ],
 };
 
-/** Bakes each exception as a texture keyed by its kind. */
+/** Bakes each exception as a texture keyed by its kind, and its death as `<kind>-death`. */
 export function bakeExceptions(scene: Phaser.Scene) {
   for (const [kind, rows] of Object.entries(MONSTERS))
-    if (!scene.textures.exists(kind)) frames(scene, kind, rows.map(grid));
+    if (!scene.textures.exists(kind)) {
+      frames(scene, kind, rows.map(grid));
+      frames(scene, `${kind}-death`, shatter(rows[0]));
+    }
 }

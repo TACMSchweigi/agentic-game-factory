@@ -6,7 +6,8 @@ export type EnemyKind = "npe" | "runtime" | "checked" | "factory" | "ioob" | "cl
 
 /**
  * A ranged kind stops `keep` px from Hakui and every `every` ms, with Hakui within `range` px, fires a straight shot;
- * from `volley` seconds of run time on it fires the two of volley.ts beside it.
+ * from `volley` seconds of run time on it fires the two of volley.ts beside it. Its eye is red for the last `glow` ms
+ * before a shot.
  */
 export type Shot = {
   every: number;
@@ -15,6 +16,7 @@ export type Shot = {
   speed: number;
   damage: number;
   volley?: number;
+  glow: number;
 };
 
 /** A kind that takes `share` of a roll's range, once the run is `from` seconds old; what no row takes is an NPE. */
@@ -23,8 +25,10 @@ type Share = { kind: EnemyKind; share: number; from?: number };
 /**
  * `radius`: contact and hit radius, art px. `stride`: ms per movement frame. `stuns`: a hit knocks Hakui back and stuns
  * it. `hatch`: spawns `count` enemies around itself every `every` ms, each of a kind rolled on `mix`,
- * its mouth glowing for the last `glow` ms. `pair`: a single spawn brings a second one this often. `ranged`: see Shot. `dodges`: the first hit does no harm and teleports it next to Hakui. A kind has
- * `hatch` or `ranged`, never both: they share one timer. `elite`: nothing pushes it, it comes back when outrun, and the
+ * its mouth glowing for the last `glow` ms, and spits them outwards at `spit` px/s. `pair`: a single spawn brings a
+ * second one this often. `ranged`: see Shot. `dodges`: the first hit does no harm and teleports it next to Hakui. A kind
+ * has `hatch` or `ranged`, never both: they share one timer. `dives`: see dive.ts. `bites`: its mouth is wide open within
+ * this many px of Hakui. `act`: ms it shows its act: a stunning hit, a hatch, a shot or a dodge. `elite`: nothing pushes it, it comes back when outrun, and the
  * last elite alive leaves a RELEASE chest. `splits`: at each of these shares of its HP, highest first, it becomes two,
  * both with the HP left. `charges`: see charge.ts. `leaks`: see heap.ts.
  */
@@ -36,7 +40,10 @@ export type EnemyStats = {
   radius: number;
   stride: number;
   stuns?: true;
-  hatch?: { every: number; count: number; glow: number; mix: readonly Share[] };
+  act?: number;
+  bites?: number;
+  dives?: true;
+  hatch?: { every: number; count: number; glow: number; spit: number; mix: readonly Share[] };
   pair?: number;
   ranged?: Shot;
   dodges?: true;
@@ -47,10 +54,10 @@ export type EnemyStats = {
 };
 
 export const ENEMIES: Record<EnemyKind, EnemyStats> = {
-  npe: { hp: 10, speed: 62, damage: 6, tokens: 1, radius: 6, stride: 200 },
+  npe: { hp: 10, speed: 62, damage: 6, tokens: 1, radius: 6, stride: 200, bites: 40 },
   // Faster than Hakui (110): it cannot be outrun, only killed.
-  runtime: { hp: 6, speed: 140, damage: 4, tokens: 1, radius: 4, stride: 100, pair: 0.5 },
-  checked: { hp: 45, speed: 48, damage: 8, tokens: 3, radius: 8, stride: 320, stuns: true },
+  runtime: { hp: 6, speed: 140, damage: 4, tokens: 1, radius: 4, stride: 100, pair: 0.5, dives: true },
+  checked: { hp: 45, speed: 48, damage: 8, tokens: 3, radius: 8, stride: 320, stuns: true, act: 300 },
   factory: {
     hp: 90,
     speed: 22,
@@ -58,10 +65,13 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     tokens: 6,
     radius: 12,
     stride: 420,
+    act: 250,
     hatch: {
       every: 4000,
       count: 3,
       glow: 600,
+      // Carries an NPE about 20 px.
+      spit: 200,
       mix: [
         { kind: "ioob", share: 0.05 },
         { kind: "classcast", share: 0.05 },
@@ -75,9 +85,10 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     tokens: 3,
     radius: 7,
     stride: 160,
-    ranged: { every: 2500, keep: 110, range: 220, speed: START.speed, damage: 7, volley: 420 },
+    act: 150,
+    ranged: { every: 2500, keep: 110, range: 220, speed: START.speed, damage: 7, volley: 420, glow: 400 },
   },
-  classcast: { hp: 25, speed: 70, damage: 14, tokens: 4, radius: 7, stride: 240, dodges: true },
+  classcast: { hp: 25, speed: 70, damage: 14, tokens: 4, radius: 7, stride: 240, dodges: true, act: 200 },
   // 600 damage kills the whole family: 40 HP between two splits, for 1, 2, 4 and 8 of them.
   soe: {
     hp: 160,

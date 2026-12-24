@@ -6,6 +6,7 @@ import { alongBeam } from "../../domain/geometry";
 import type { Run } from "../../domain/run";
 import { MAX_RANK } from "../../domain/skills";
 import { ENEMY_CAPACITY, type Enemies } from "../enemies";
+import { nearest } from "../targets";
 
 // Grep's reach: the swipe's centre flies this far, and its blade WAVE_RADIUS further.
 const RANGE = 300;
@@ -83,7 +84,7 @@ export class Sed {
   }
 
   private launch(x: number, y: number) {
-    const target = this.enemies.nearest(x, y, RANGE, this.path);
+    const target = nearest(this.enemies, x, y, RANGE, this.path);
     if (target < 0) return false;
     const { x: tx, y: ty } = this.enemies.sprites[target];
     const length = Math.hypot(tx - x, ty - y);

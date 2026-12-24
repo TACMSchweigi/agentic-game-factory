@@ -119,7 +119,8 @@ Input: keyboard. Works with a coding agent: every day.
   radius), Higher tier (-10% rate limit on all skills), Uptime (+max HP and a heal).
 - **Enemies, Java world:**
   - **NullPointerException:** small and weak, comes in swarms.
-  - **RuntimeException:** tiny, weak and faster than Hakui, alone or in pairs.
+  - **RuntimeException:** tiny, weak and faster than Hakui, alone or in pairs. Close by it folds its wings, then
+    dives straight at where Hakui stood.
   - **CheckedException:** medium speed and tanky, worth more tokens. Its hit knocks Hakui back and
     stuns it a little longer than the invulnerability after a hit; no new stun within 1.5 s of
     the last one ending.
@@ -381,14 +382,15 @@ Input: keyboard. Works with a coding agent: every day.
       Habit: The agent checks its own work. The screenshots showed all six kinds, but the person's playtest found the
       two states that looked the same before and after, the spent dodge and the hatch: check a sprite in every state
       of its kind, not only its walk.
-- [ ] 32. Exceptions that act: 2 or more frames for what each kind does, as a warning where it helps. Two came with quest
-      31 at the person's wish: the factory's mouth glows before it hatches, and the ClassCastException's robot half
-      goes dark once its dodge is spent. Proposed, to agree with the person: NullPointerException opens its mouth wide
-      next to Hakui; RuntimeException folds its wings and dives; CheckedException rams with its shield on the hit that
-      stuns; the factory spits the exceptions out; IndexOutOfBoundsException's eye turns red before it shoots and
-      recoils after; ClassCastException flickers between its halves while it can still dodge, and glitches as it
-      teleports. Every kind gets a short death from a pool. Done when: a test per kind sees its frames when it attacks,
-      spawns, shoots or dodges, and never otherwise.
+- [x] 32. Exceptions that act: 2 frames for what each kind does, as a warning where it helps, from sketches the person
+      picked (`design/sketches/acts.png`). NullPointerException opens its mouth wide near Hakui; RuntimeException folds
+      its wings, then really dives, straight and faster than it flies (the person's pick over a look alone), so a
+      sidestep dodges it; CheckedException rams with its shield on the hit that stuns; the factory spits its exceptions
+      out; IndexOutOfBoundsException's eye turns red before it shoots and it squints after; ClassCastException flickers
+      between its halves while it can still dodge, and glitches as it teleports. Every kind breaks into its pixels when
+      it dies, from a pool. Done when: a test per kind sees its frames when it attacks, spawns, shoots or dodges, and
+      never otherwise. Habit: Plan mode. Asking about the dive before drawing turned a picture into an attack while that
+      was still one sentence in a plan.
 - [ ] 27. WORKTREES, a candidate: Edit and Subagent merge into drones that swipe as they orbit. Not every pair has to
       merge, so quests 27 to 30 stand only if they survive the plan for more variety (more skills, rules, stats and
       artifacts). Each design is agreed with the person first. Done when: a test sees the merge offered, takes it and

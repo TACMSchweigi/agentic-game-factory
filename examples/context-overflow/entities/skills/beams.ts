@@ -4,6 +4,7 @@ import { alongBeam } from "../../domain/geometry";
 import type { Run } from "../../domain/run";
 import type { SkillId } from "../../domain/skills";
 import { ENEMY_CAPACITY, type Enemies } from "../enemies";
+import { nearest } from "../targets";
 
 const RANGE = 300;
 const FADE_MS = 120;
@@ -64,7 +65,7 @@ export class Beams {
   /** One beam from x, y at the nearest enemy in range and on screen that is not `struck`; false without one. */
   fire(x: number, y: number) {
     const { enemies } = this;
-    const target = enemies.nearest(x, y, RANGE, this.struck);
+    const target = nearest(enemies, x, y, RANGE, this.struck);
     if (target < 0) return false;
     const sprite = enemies.sprites[target];
     const length = Math.hypot(sprite.x - x, sprite.y - y);

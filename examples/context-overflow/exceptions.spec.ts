@@ -15,7 +15,7 @@ test("quest 31: every kind steps through both frames at its own pace and stands 
     Record<string, { frames: number[]; steps: number; paused: number }>
   >(`(async () => {
     const s = ${SCENE}, e = s.enemies, p = window.game.player, kinds = ["npe", "runtime", "checked", "factory", "ioob", "classcast"];
-    const slots = kinds.map((kind, n) => e.spawn(kind, p.x + 200 * Math.cos(n), p.y + 200 * Math.sin(n)));
+    const slots = kinds.map((kind, n) => e.spawn(kind, p.x + 450 * Math.cos(n), p.y + 450 * Math.sin(n)));
     const seen = kinds.map(() => ({ frames: [], steps: 0, paused: 0 }));
     const last = [];
     s.run.ms = 88_000;
@@ -31,7 +31,8 @@ test("quest 31: every kind steps through both frames at its own pace and stands 
     }
     return Object.fromEntries(kinds.map((kind, n) => [kind, seen[n]])); })()`);
   for (const [kind, { frames, paused }] of Object.entries(seen)) {
-    expect(new Set(frames), kind).toEqual(new Set([0, 1]));
+    // From 6 on: a ClassCastException's flicker.
+    expect(new Set(frames.filter((frame) => frame < 6)), kind).toEqual(new Set([0, 1]));
     expect(paused, kind).toBe(0);
   }
   expect(seen.runtime.steps).toBeGreaterThan(seen.npe.steps);
@@ -46,8 +47,9 @@ test("quest 31: a ClassCastException's robot half goes dark once its dodge is sp
       while (s.run.ms < end) { await tick(); seen.add(frameOf(i)); }
       return [...seen]; };
     const before = await watch(); e.damage(i, 5); return { before, after: await watch() }; })()`);
-  expect(new Set(before)).toEqual(new Set([0, 1]));
-  expect(new Set(after)).toEqual(new Set([2, 3]));
+  // Its flicker, 6 and 7, and the teleport's glitch, 4 and 5, are quest 32's.
+  expect(new Set(before.filter((frame) => frame < 6))).toEqual(new Set([0, 1]));
+  expect(new Set(after.filter((frame) => frame < 4))).toEqual(new Set([2, 3]));
 });
 
 test("quest 31: a factory's mouth glows before it hatches, and only then", async ({ page }) => {
@@ -56,11 +58,14 @@ test("quest 31: a factory's mouth glows before it hatches, and only then", async
     Record<"early" | "late" | "after", number[]>
   >(`(async () => {
     const s = ${SCENE}, e = s.enemies, p = window.game.player, i = e.spawn("factory", p.x + 200, p.y);
-    e.timer[i] = 1500;
+    e.timer[i] = 1500; let hatchedAt = 0;
     const seen = { early: new Set(), late: new Set(), after: new Set() }, end = s.run.ms + 2700;
     while (s.run.ms < end) {
       await tick();
       const hatched = e.alive.reduce((n, live) => n + live, 0) > 1;
+      if (hatched) hatchedAt ||= s.run.ms;
+      // The open jaws of quest 32 come between.
+      if (hatched && s.run.ms < hatchedAt + 300) continue;
       const part = hatched ? "after" : e.timer[i] > ${GLOW} ? "early" : "late";
       seen[part].add(frameOf(i) >> 1);
     }

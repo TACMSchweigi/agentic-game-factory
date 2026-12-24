@@ -1,9 +1,18 @@
 import Phaser from "phaser";
-import { HEIGHT, WIDTH } from "../design/tokens";
 import type { Blocks } from "../domain/blocks";
 import type { Point } from "../domain/cluster";
-import { ceiling, ENEMIES, type EnemyKind, nextSplit, pickKind, type Shot } from "../domain/enemies";
+import {
+  ceiling,
+  ENEMIES,
+  type EnemyKind,
+  type EnemyStats,
+  nextSplit,
+  pickKind,
+  type Shot,
+} from "../domain/enemies";
 import { sfx } from "../systems/sound";
+import { Acts } from "./acts";
+import { Deaths } from "./deaths";
 import { dodge } from "./dodge";
 import { Knock } from "./knock";
 
@@ -48,6 +57,8 @@ export class Enemies {
   private crowded = false;
   private readonly pace = new Float32Array(ENEMY_CAPACITY);
   private readonly pushes = new Knock(ENEMY_CAPACITY);
+  private readonly acts = new Acts(ENEMY_CAPACITY);
+  readonly deaths: Deaths;
   /** Ms until a factory hatches or a ranged kind shoots again; 0 for a kind that does neither. */
   private readonly timer = new Float32Array(ENEMY_CAPACITY);
   /** Ms the enemy still shows white from its last hit; it counts on the enemies' clock, so a GC pause holds it. */
@@ -63,8 +74,6 @@ export class Enemies {
   // Hakui's position at the last update(): a dodge teleports next to it.
   private targetX = 0;
   private targetY = 0;
-  // Ms the enemies have been awake: their walk animation stops while a GC pause passes them 0 ms.
-  private clock = 0;
   private next = 0;
   private readonly blocks: Blocks;
   private readonly events: Events;
@@ -72,6 +81,7 @@ export class Enemies {
   constructor(scene: Phaser.Scene, blocks: Blocks, events: Events) {
     this.blocks = blocks;
     this.events = events;
+    this.deaths = new Deaths(scene);
     for (let i = 0; i < ENEMY_CAPACITY; i++) {
       this.sprites.push(scene.add.sprite(0, 0, "npe", 0).setDepth(5).setActive(false).setVisible(false));
       this.kinds.push("npe");
@@ -97,12 +107,14 @@ export class Enemies {
       this.timer[i] = stats.hatch?.every ?? stats.ranged?.every ?? 0;
       this.dodge[i] = stats.dodges ? 1 : 0;
       this.pushes.reset(i);
+      this.acts.reset(i);
       this.held[i] = this.weak[i] = 0;
       this.fresh[i] = 1;
       this.sprites[i]
         .setTexture(kind, 0)
         .setOrigin(0.5)
         .setScale(1)
+        .setRotation(0)
         .setPosition(x, y)
         .setActive(true)
         .setVisible(true);
@@ -113,7 +125,7 @@ export class Enemies {
 
   /** Moves every live enemy toward tx, ty for `ms`, around the blocks in its way, and refreshes `points`. */
   update(ms: number, tx: number, ty: number) {
-    this.clock += ms;
+    this.acts.tick(ms);
     this.crowded = this.count >= HATCH_LIMIT;
     this.count = 0;
     this.targetX = tx;
@@ -124,25 +136,32 @@ export class Enemies {
       const stats = ENEMIES[this.kinds[i]];
       const speed = stats.speed * this.pace[i] * this.speedScale;
       const distance = Math.hypot(tx - sprite.x, ty - sprite.y);
-      // A push faster than the enemy's own walk stops the walk, or the walk would cancel most of the push.
+      // A push faster than the enemy's own walk stops the walk and holds a dive, or they would cancel most of the push.
       const pushed = this.pushes.drift(i, sprite, ms);
-      if (!this.held[i] && pushed < speed && distance > (stats.ranged?.keep ?? 0))
+      const dives =
+        stats.dives && pushed < speed && this.acts.dive(i, sprite, ms, tx - sprite.x, ty - sprite.y);
+      if (!this.held[i] && !dives && pushed < speed && distance > (stats.ranged?.keep ?? 0))
         this.blocks.walk(sprite, tx, ty, (speed * ms) / 1000, stats.radius);
       else this.blocks.push(sprite, stats.radius);
       this.countDown(i, ms, distance);
-      sprite.setFrame(this.frame(i));
+      sprite.setFrame(this.acts.frame(i, stats, this.second(i, stats, distance)));
       this.points[this.count].x = sprite.x;
       this.points[this.count].y = sprite.y;
       this.slot[this.count++] = i;
     }
   }
 
-  /** Enemy `i`'s movement frame, from the second pair once its dodge is spent or while it is about to hatch. */
-  private frame(i: number) {
-    const { stride, dodges, hatch } = ENEMIES[this.kinds[i]];
-    const second = dodges ? !this.dodge[i] : hatch && !this.crowded && this.timer[i] <= hatch.glow;
-    // An uneven offset per slot, so a swarm never steps as one.
-    return (Math.floor(this.clock / stride + i * 0.37) % 2) + (second ? 2 : 0);
+  /** Whether enemy `i`, `distance` from Hakui, has spent its dodge or is about to hatch, shoot or bite. */
+  private second(i: number, { dodges, hatch, ranged, bites = -1 }: EnemyStats, distance: number) {
+    if (dodges) return !this.dodge[i];
+    if (hatch) return !this.crowded && this.timer[i] <= hatch.glow;
+    if (ranged) return distance <= ranged.range && this.timer[i] <= ranged.glow;
+    return distance <= bites;
+  }
+
+  /** Shows enemy `i` ramming Hakui. */
+  ram(i: number) {
+    this.acts.start(i, ENEMIES[this.kinds[i]]);
   }
 
   /** Runs down enemy `i`'s hit flash and its action timer, `distance` from Hakui. */
@@ -156,71 +175,29 @@ export class Enemies {
     this.sprites[i].setTintMode(Phaser.TintModes.MULTIPLY);
   }
 
-  /**
-   * Pool index of the live enemy touching a circle at x, y of `radius` that hurts most, a stunning one winning a tie,
-   * or -1: an NPE stacked on Hakui never hides a CheckedException's stun.
-   */
-  strongest(x: number, y: number, radius: number) {
-    let best = -1;
-    for (let i = 0; i < ENEMY_CAPACITY; i++) {
-      if (!this.alive[i]) continue;
-      const stats = ENEMIES[this.kinds[i]];
-      if ((this.sprites[i].x - x) ** 2 + (this.sprites[i].y - y) ** 2 > (radius + stats.radius) ** 2)
-        continue;
-      const top = best < 0 ? undefined : ENEMIES[this.kinds[best]];
-      if (!top || stats.damage > top.damage || (stats.damage === top.damage && stats.stuns && !top.stuns))
-        best = i;
-    }
-    return best;
-  }
-
-  /** Pool index of the first live enemy touching a circle at x, y of `radius`, or -1. */
-  touching(x: number, y: number, radius: number) {
-    for (let i = 0; i < ENEMY_CAPACITY; i++)
-      if (
-        this.alive[i] &&
-        (this.sprites[i].x - x) ** 2 + (this.sprites[i].y - y) ** 2 <=
-          (radius + ENEMIES[this.kinds[i]].radius) ** 2
-      )
-        return i;
-    return -1;
-  }
-
   private act(i: number, distance: number) {
-    const { hatch, ranged } = ENEMIES[this.kinds[i]];
+    const stats = ENEMIES[this.kinds[i]];
+    const { hatch, ranged } = stats;
     if (ranged) {
       this.timer[i] += ranged.every;
-      if (distance <= ranged.range) this.events.shoot(this.sprites[i], ranged);
+      if (distance > ranged.range) return;
+      this.acts.start(i, stats);
+      this.events.shoot(this.sprites[i], ranged);
       return;
     }
     const { x, y } = this.sprites[i];
-    const { every, count, mix } = hatch!;
+    const { every, count, mix, spit } = hatch!;
     this.timer[i] += every;
     if (this.crowded) return;
+    this.acts.start(i, stats);
     for (let n = 0; n < count; n++) {
       const angle = (n / count) * Math.PI * 2;
       const kind = pickKind(mix, Math.random());
-      if (this.spawn(kind, x + Math.cos(angle) * SPAWN_RING, y + Math.sin(angle) * SPAWN_RING) < 0) return;
+      const [dx, dy] = [Math.cos(angle), Math.sin(angle)];
+      const born = this.spawn(kind, x + dx * SPAWN_RING, y + dy * SPAWN_RING);
+      if (born < 0) return;
+      this.pushes.push(born, dx, dy, spit);
     }
-  }
-
-  /**
-   * Pool index of the live enemy nearest to x, y within `range` that `skip` does not mark, or -1; only those on
-   * screen, which the camera centres on x, y: Grep shoots only what the player can see.
-   */
-  nearest(x: number, y: number, range: number, skip: Uint8Array) {
-    let best = -1;
-    let bestD2 = range * range;
-    for (let i = 0; i < ENEMY_CAPACITY; i++) {
-      if (!this.alive[i] || skip[i]) continue;
-      const dx = this.sprites[i].x - x;
-      const dy = this.sprites[i].y - y;
-      const d2 = dx * dx + dy * dy;
-      if (d2 > bestD2 || Math.abs(dx) > WIDTH / 2 || Math.abs(dy) > HEIGHT / 2) continue;
-      best = i;
-      bestD2 = d2;
-    }
-    return best;
   }
 
   /**
@@ -231,6 +208,7 @@ export class Enemies {
     if (!this.alive[i]) return false;
     if (this.dodge[i]) {
       this.dodge[i] = 0;
+      this.acts.start(i, ENEMIES[this.kinds[i]]);
       dodge(this.blocks, this.sprites[i], this.targetX, this.targetY);
       return false;
     }
@@ -265,6 +243,7 @@ export class Enemies {
     }
     this.free(i);
     if (ENEMIES[this.kinds[i]].elite) this.elites--;
+    else this.deaths.show(this.kinds[i], sprite.x, sprite.y);
     this.events.kill(sprite.x, sprite.y, this.kinds[i]);
     return true;
   }

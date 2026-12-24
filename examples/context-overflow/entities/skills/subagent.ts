@@ -3,6 +3,7 @@ import { BURST_MS, spin, SPIN_PEAK } from "../../domain/spin";
 import type { Run } from "../../domain/run";
 import { MAX_RANK } from "../../domain/skills";
 import type { Enemies } from "../enemies";
+import { touching } from "../targets";
 
 // Rank 5 and +1 PROJECTILE.
 const DRONES = 6;
@@ -100,7 +101,7 @@ export class Subagent {
     if (boost > 0) this.enemies.shove(sprite.x, sprite.y, SHOVE, this.hakui, KNOCK * boost);
     this.timers[d] = Math.max(0, this.timers[d] - ms);
     if (this.timers[d] > 0) return;
-    const target = this.enemies.touching(sprite.x, sprite.y, DRONE_RADIUS);
+    const target = touching(this.enemies, sprite.x, sprite.y, DRONE_RADIUS);
     if (target < 0) return;
     if (this.run.astray()) {
       this.off[d] = OFF_MS;

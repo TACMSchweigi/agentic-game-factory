@@ -16,6 +16,7 @@ import { Floor } from "../entities/floor";
 import { Hakui } from "../entities/hakui";
 import { DamageNumbers } from "../entities/numbers";
 import { Skills } from "../entities/skills";
+import { strongest } from "../entities/targets";
 import { Tokens } from "../entities/tokens";
 import { onKey, Steering } from "../systems/keys";
 import { music } from "../systems/music";
@@ -166,6 +167,7 @@ export class RunScene extends Phaser.Scene {
     const collected = this.tokens.update(ms, hakui.x, hakui.y, run.pickup);
     const item = this.drops.update(ms, time, hakui.x, hakui.y, run.pickup);
     this.numbers.update(ms);
+    enemies.deaths.update(ms);
     this.contact(Math.max(dump, this.bullets.update(world, hakui.x, hakui.y, HAKUI_RADIUS)));
     hakui.showHurt(run.ms);
     if (run.crashed) return this.crash();
@@ -212,14 +214,14 @@ export class RunScene extends Phaser.Scene {
   /** Hurts Hakui by the harder of `shot`, a shot's or a heap dump's damage, and the strongest touching enemy's. */
   private contact(shot: number) {
     const { run, hakui, enemies } = this;
-    const hit = enemies.strongest(hakui.x, hakui.y, HAKUI_RADIUS);
+    const hit = strongest(enemies, hakui.x, hakui.y, HAKUI_RADIUS);
     const stats = hit < 0 ? undefined : ENEMIES[enemies.kinds[hit]];
     const damage = Math.max(shot, stats?.damage ?? 0);
     if (!damage || !run.hurt(damage)) return;
     this.showHurt();
     if (!stats?.stuns) return;
     hakui.knock(enemies.sprites[hit].x, enemies.sprites[hit].y, STUN.knock);
-    run.stun();
+    if (run.stun()) enemies.ram(hit);
   }
 
   private showHurt() {

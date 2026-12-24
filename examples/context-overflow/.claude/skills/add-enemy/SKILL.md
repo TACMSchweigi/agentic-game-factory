@@ -14,7 +14,8 @@ Paths are relative to `examples/context-overflow/`.
 3. Where it spawns: a `MIX` row for the director's single spawns, a row in a factory's `hatch.mix`, or, for an elite
    (`elite: true`), `eliteKind` in `domain/elites.ts`.
 4. `design/art/exceptions.ts`: its two movement frames as character grids of one size and its `MONSTERS` row, an outline
-   unlike the other kinds'. A kind with `dodges` or `hatch` needs a second pair, for the spent dodge or the coming hatch. A letter missing from `PALETTE` in `design/art/pixels.ts` draws nothing: add it there.
+   unlike the other kinds'. A kind that warns, acts or dodges needs further pairs, in the order `entities/acts.ts` names
+   (drawn in `design/art/acts.ts`), and `act` ms on its row. A letter missing from `PALETTE` in `design/art/pixels.ts` draws nothing: add it there.
    An elite gets its own drawing in `design/art/elites.ts`.
 5. `entities/enemies.ts`: a new behaviour's per-slot state is a typed-array field of `ENEMY_CAPACITY`, set from
    the kind's `ENEMIES` row in `spawn()`. An elite's attack goes elsewhere: its timing as a pure class in `domain/`, its
