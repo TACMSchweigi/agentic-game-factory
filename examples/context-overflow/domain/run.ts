@@ -1,21 +1,23 @@
-import { compactionOffer, compactSkill, obtainable } from "./compaction";
+import { compactionOffer, compactSkill } from "./compaction";
+import { pool } from "./offer";
+import { Stance } from "./stance";
 import {
   type ChoiceId,
   contextAt,
   isSkill,
   NO_SKILLS,
+  NO_UPGRADES,
   SKILL_IDS,
   SKILLS,
   type SkillId,
-  UPGRADE_IDS,
   type UpgradeId,
 } from "./skills";
 import { Artifacts } from "./artifacts";
 import { draw, seeded } from "./random";
-import { MAX_CONTEXT, ROT_AT, rotChanceAt } from "./rot";
+import { MAX_CONTEXT, ROT_AT, rotChanceAt, strayed } from "./rot";
 import { NO_RULES, RULE_IDS, ruleBonus, type RuleId, type RuleRanks } from "./rules";
 import { NO_SUMMARIES, PROJECTILE, SUMMARY_IDS, summaryBonus, type SummaryId } from "./summaries";
-import { cooldownFactorAt, pickupAt, SPEED_CAP, speedAt, START, UPTIME } from "./upgrades";
+import { catches, cooldownFactorAt, pickupAt, SPEED_CAP, speedAt, START, UPTIME } from "./upgrades";
 
 export const INVULNERABLE_MS = 500;
 // retry.md: a crash that a revive catches leaves Hakui at this share of its max HP, invulnerable this long.
@@ -46,7 +48,8 @@ export class Run {
   readonly ranks: Record<SkillId, number> = { ...NO_SKILLS, grep: 1 };
   /** The skills /compact merged two others into. */
   readonly merged: SkillId[] = [];
-  readonly upgrades: Record<UpgradeId, number> = { inference: 0, retrieval: 0, tier: 0, uptime: 0 };
+  readonly upgrades: Record<UpgradeId, number> = { ...NO_UPGRADES };
+  readonly stance = new Stance();
   /** Damage each skill has dealt this run. */
   readonly dealt: Record<SkillId, number> = { ...NO_SKILLS };
   /** The current offer, filled by offer(). */
@@ -62,6 +65,7 @@ export class Run {
   readonly summaryChoices: SummaryId[] = [];
   /** Rolls for context rot, crits and the summary offer; seed() makes them repeatable for a test. */
   random = seeded(Date.now());
+  private hitAt = -Infinity;
   private invulnerableUntil = 0;
   private stunnedUntil = -Infinity;
   /** The overflowing skill pick that waits for /compact, which counts it as taken already. */
@@ -78,6 +82,10 @@ export class Run {
 
   get stunned() {
     return this.ms < this.stunnedUntil;
+  }
+  /** Whether TRY/CATCH would catch the next hit. */
+  get shielded() {
+    return catches(this.upgrades.trycatch, this.ms - this.hitAt);
   }
   get seconds() {
     return this.ms / 1000;
@@ -171,23 +179,21 @@ export class Run {
 
   /** Sets `out` to a random unit vector: where a hallucinated shot goes. */
   stray(out: { x: number; y: number }) {
-    const angle = this.random() * Math.PI * 2;
-    out.x = Math.cos(angle);
-    out.y = Math.sin(angle);
-    return out;
+    return strayed(this.random, out);
   }
 
   /** Rate limit of a skill in ms, after Higher tier. */
   cooldown(skill: SkillId) {
     return SKILLS[skill].cooldown * this.cooldownFactor;
   }
+  /** What a hit of the skill deals now, Hakui's stance included. */
   damage(skill: SkillId) {
-    return this.damageAt(skill, this.ranks[skill]);
+    return this.damageAt(skill, this.ranks[skill]) * this.stance.factor(this.upgrades, this.speed);
   }
   power(skill: SkillId) {
     return this.powerAt(skill, this.ranks[skill]);
   }
-  /** A skill's damage at `rank`, after the DAMAGE summary: what it deals, and what its card shows. */
+  /** A skill's damage at `rank`, after the DAMAGE summary, as its card shows it. */
   damageAt(skill: SkillId, rank: number) {
     return SKILLS[skill].damage[rank - 1] * this.damageMultiplier;
   }
@@ -203,12 +209,15 @@ export class Run {
 
   /**
    * Contact damage, then a short invulnerability on the run clock; a crash a revive catches leaves REVIVE.hp of max HP
-   * and REVIVE.ms of invulnerability. True when it landed.
+   * and REVIVE.ms of invulnerability. True when it landed, false when TRY/CATCH caught it.
    */
   hurt(amount: number) {
     if (this.crashed || this.ms < this.invulnerableUntil) return false;
-    this.hp = Math.max(0, this.hp - amount * this.artifacts.factors.taken);
+    const caught = this.shielded;
+    this.hitAt = this.ms;
     this.invulnerableUntil = this.ms + INVULNERABLE_MS;
+    if (caught) return false;
+    this.hp = Math.max(0, this.hp - amount * this.artifacts.factors.taken);
     if (this.hp === 0 && this.revives > 0) {
       this.revives--;
       this.hp = this.maxHp * REVIVE.hp;
@@ -246,20 +255,10 @@ export class Run {
     return this.pending > 0;
   }
 
-  /**
-   * Fills `choices` with up to three distinct options: skills below their top rank and every upgrade; with `fitting`,
-   * only skills whose next rank still fits the context window, as a RELEASE chest rolls. None that does nothing.
-   */
+  /** Fills `choices` with up to three distinct options of the `pool`; with `fitting`, a RELEASE chest's. */
   offer(random: () => number, fitting = false) {
-    const faster = Math.round(this.speedWith(this.upgrades.inference + 1)) > Math.round(this.speed);
-    const skills = SKILL_IDS.filter((id) => obtainable(this, id) && !(fitting && this.overflows(id)));
     this.choices.length = 0;
-    draw(
-      [...skills, ...UPGRADE_IDS.filter((id) => id !== "inference" || faster)],
-      this.choices,
-      CHOICES,
-      random,
-    );
+    draw(pool(this, fitting), this.choices, CHOICES, random);
     return this.choices;
   }
 

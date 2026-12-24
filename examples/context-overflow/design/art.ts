@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { bakeAura } from "./art/aura";
 import { bakeBlocks } from "./art/blocks";
 import { bakeDrops } from "./art/drops";
 import { bakeDump } from "./art/dump";
@@ -13,6 +14,7 @@ import { drawText } from "./font";
 import { COLOR } from "./tokens";
 
 // The skills size their hit areas and scale their sprites by the textures' own measures.
+export { GLOW_FRAMES, SHIELD_FRAMES } from "./art/aura";
 export { ARC_RADIUS, BLAST_FRAMES, BLAST_RADIUS, FIELD_FRAMES, VIGNETTE, WAVE_RADIUS } from "./art/effects";
 export { BYTES, DUMP_FRAMES } from "./art/dump";
 export { TILE } from "./art/floor";
@@ -58,6 +60,7 @@ export function bake(scene: Phaser.Scene) {
   bakeElites(scene);
   bakeEffects(scene);
   bakeDump(scene);
+  bakeAura(scene);
   bakeIcons(scene);
   bakeDrops(scene);
 }

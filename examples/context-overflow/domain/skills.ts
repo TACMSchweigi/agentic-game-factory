@@ -1,6 +1,8 @@
+import { CATCH_MS } from "./upgrades";
+
 // Each skill rank reads its column of the arrays.
 export type SkillId = "grep" | "edit" | "sed" | "xargs" | "bash" | "subagent";
-export type UpgradeId = "inference" | "retrieval" | "tier" | "uptime";
+export type UpgradeId = "inference" | "retrieval" | "tier" | "uptime" | "think" | "hotpath" | "trycatch";
 export type ChoiceId = SkillId | UpgradeId;
 
 export const MAX_RANK = 5;
@@ -13,7 +15,16 @@ export const NO_SKILLS: Readonly<Record<SkillId, number>> = {
   bash: 0,
   subagent: 0,
 };
-export const UPGRADE_IDS: readonly UpgradeId[] = ["inference", "retrieval", "tier", "uptime"];
+export const NO_UPGRADES: Readonly<Record<UpgradeId, number>> = {
+  inference: 0,
+  retrieval: 0,
+  tier: 0,
+  uptime: 0,
+  think: 0,
+  hotpath: 0,
+  trycatch: 0,
+};
+export const UPGRADE_IDS = Object.keys(NO_UPGRADES) as readonly UpgradeId[];
 
 export type Skill = {
   name: string;
@@ -95,11 +106,15 @@ export const SKILLS: Record<SkillId, Skill> = {
   },
 };
 
-export const UPGRADES: Record<UpgradeId, { name: string; text: string }> = {
+/** `max`: the picks after which it is no longer offered. */
+export const UPGRADES: Record<UpgradeId, { name: string; text: string; max?: number }> = {
   inference: { name: "FASTER INFERENCE", text: "+12% MOVE SPEED" },
   retrieval: { name: "LARGER RETRIEVAL", text: "+40% PICKUP RADIUS" },
   tier: { name: "HIGHER TIER", text: "-10% RATE LIMIT ON ALL SKILLS" },
   uptime: { name: "UPTIME", text: "+20 MAX HP AND HEAL 30" },
+  think: { name: "LONG THINK", text: "STAND 2 S FOR +20% DAMAGE, A STEP DROPS IT", max: 3 },
+  hotpath: { name: "HOT PATH", text: "MOVING ADDS HALF YOUR EXTRA SPEED AS DAMAGE" },
+  trycatch: { name: "TRY/CATCH", text: "CATCHES ONE HIT, BACK AFTER A WHILE UNHURT", max: CATCH_MS.length },
 };
 
 /** Context skill `id` takes at `rank`, in k tokens. */

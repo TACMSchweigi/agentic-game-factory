@@ -1,5 +1,6 @@
 import { type ArtifactId, ARTIFACTS } from "./artifacts";
 import { mergeInto } from "./compaction";
+import { kindsOf, MAX_KINDS } from "./offer";
 import type { Run } from "./run";
 import { type ChoiceId, contextAt, isSkill, MAX_RANK, SKILLS, type SkillId, UPGRADES } from "./skills";
 import { artifactChanges, changes, compare, projectileChanges, type Stat } from "./stats";
@@ -24,7 +25,14 @@ export function choiceCard(run: Run, id: ChoiceId): CardContent {
   if (!isSkill(id)) {
     const n = run.upgrades[id];
     const { name, text } = UPGRADES[id];
-    return { name, tag: `UPGRADE ${n} > ${n + 1}`, text, special: "", stats: changes(run, id) };
+    const special = n ? "" : `POM.XML HOLDS ${MAX_KINDS} KINDS, THIS IS NUMBER ${kindsOf(run.upgrades) + 1}`;
+    return {
+      name,
+      tag: n ? `UPGRADE ${n} > ${n + 1}` : "NEW UPGRADE",
+      text,
+      special,
+      stats: changes(run, id),
+    };
   }
   const rank = run.ranks[id];
   const overflows = run.overflows(id);

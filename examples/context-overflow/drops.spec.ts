@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { type ChoiceId, isSkill, SKILLS, UPGRADES } from "./domain/skills";
 import { openRun } from "./title.pilot";
 
 // Each drop, put straight on Hakui, does what its name says; a RELEASE chest grants 1, 2 or 3 upgrades.
@@ -95,12 +96,10 @@ test("hovering a chest's landed reel shows that reward's tooltip", async ({ page
   await open(page);
   await page.evaluate(DROP("release"));
   await page.waitForFunction(`${SCENE}.release.done`, undefined, { timeout: 10_000 });
-  const [x, y, title] = await page.evaluate<[number, number, string]>(`(() => {
-    const p = ${SCENE}.release, id = p.ids[0], skills = ["grep", "edit", "bash", "subagent"];
-    const name = { grep: "GREP", edit: "EDIT", bash: "BASH", subagent: "SUBAGENT", inference: "FASTER INFERENCE",
-      retrieval: "LARGER RETRIEVAL", tier: "HIGHER TIER", uptime: "UPTIME" }[id];
-    return [p.reels[0].icon.x, p.reels[0].icon.y, skills.includes(id) ? name + "  RANK" : name];
-  })()`);
+  const [x, y, id] = await page.evaluate<[number, number, ChoiceId]>(
+    `(({ reels, ids }) => [reels[0].icon.x, reels[0].icon.y, ids[0]])(${SCENE}.release)`,
+  );
+  const title = isSkill(id) ? `${SKILLS[id].name}  RANK` : UPGRADES[id].name;
   const box = (await page.locator("canvas").boundingBox())!;
   await page.mouse.move(box.x + (x * box.width) / 960, box.y + (y * box.height) / 540);
   await page.waitForFunction(

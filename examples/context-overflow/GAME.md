@@ -116,7 +116,11 @@ Input: keyboard. Works with a coding agent: every day.
     drone. Context: 12k per rank.
 - **Upgrades** (no context cost): Faster inference (+move speed, capped at 155 px/s: from HYPER on a
   RuntimeException is faster), Larger retrieval (+pickup
-  radius), Higher tier (-10% rate limit on all skills), Uptime (+max HP and a heal).
+  radius), Higher tier (-10% rate limit on all skills), Uptime (+max HP and a heal). Three ask for a way to move:
+  LONG THINK (standing still for 2 s builds up +20% damage a pick, 3 picks at most, and a step drops it), HOT PATH
+  (while moving, each pick adds half the speed gained since the start as damage; offered only once Hakui is faster) and
+  TRY/CATCH (a shield catches one hit whole, stun included, and is back after 10, 8 or 6 s unhurt; not System.exit).
+- **POM.XML:** a run holds at most 4 kinds of upgrade; after that, level-ups and chests offer only those.
 - **Enemies, Java world:**
   - **NullPointerException:** small and weak, comes in swarms.
   - **RuntimeException:** tiny, weak and faster than Hakui, alone or in pairs. Close by it folds its wings, then
@@ -391,6 +395,10 @@ Input: keyboard. Works with a coding agent: every day.
       it dies, from a pool. Done when: a test per kind sees its frames when it attacks, spawns, shoots or dodges, and
       never otherwise. Habit: Plan mode. Asking about the dive before drawing turned a picture into an attack while that
       was still one sentence in a plan.
+- [x] 33. Upgrades that pull apart, the first of the variety plan: LONG THINK, HOT PATH, TRY/CATCH and POM.XML (rules under
+      Mechanics). Done when: a test per rule passes, and screenshots show three cards with icons, a glow that grows while
+      Hakui stands, and a shield that breaks on a hit and comes back. Habit: Grill me. Asking what felt weak in
+      the idea list before planning changed TECH DEBT and the order, and cost one message instead of a quest.
 - [ ] 27. WORKTREES, a candidate: Edit and Subagent merge into drones that swipe as they orbit. Not every pair has to
       merge, so quests 27 to 30 stand only if they survive the plan for more variety (more skills, rules, stats and
       artifacts). Each design is agreed with the person first. Done when: a test sees the merge offered, takes it and

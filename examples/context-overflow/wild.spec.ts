@@ -163,6 +163,8 @@ test("quest 17: a blocked pipeline stops every skill for 3 s", async ({ page }, 
     const s = ${SCENE}, { run, enemies, skills } = s;
     const dealt = () => Object.values(run.dealt).reduce((a, b) => a + b);
     let last = 0; const before = dealt(), from = run.ms - (3000 - skills.blocked);
+    // Toward the three below: Edit swipes only where Hakui faces, and they never come round to its back.
+    s.target.faceX = 1; s.target.faceY = 0;
     for (const at of [20, 30, 40]) enemies.hp[enemies.spawn("checked", ${HAKUI}.x + at, ${HAKUI}.y)] = 1e9;
     const look = () => {
       if (skills.blocked <= 0) return done({ dealt: last, ms: run.ms - from });

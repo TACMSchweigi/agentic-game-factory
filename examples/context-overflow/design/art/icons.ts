@@ -68,6 +68,54 @@ const HEART = [
   "......####......",
   ".......##.......",
 ];
+// LONG THINK's hourglass, HOT PATH's flame and TRY/CATCH's shield.
+const HOURGLASS = [
+  "................",
+  "..############..",
+  "..############..",
+  "...#wwwwwwww#...",
+  "...##wwwwww##...",
+  "....##wwww##....",
+  ".....##ww##.....",
+  "......####......",
+  ".....##..##.....",
+  "....##.ww.##....",
+  "...##.wwww.##...",
+  "...#wwwwwwww#...",
+  "..############..",
+  "..############..",
+];
+const FLAME = [
+  "................",
+  ".......##.......",
+  ".......###......",
+  "......####......",
+  ".....#####.#....",
+  "....######.##...",
+  "...##########...",
+  "...###ww######..",
+  "..###wwww#####..",
+  "..###wwwww####..",
+  "..###wwwww####..",
+  "...###www####...",
+  "....########....",
+];
+const SHIELD = [
+  "................",
+  "..#####..#####..",
+  "..############..",
+  "..##ww########..",
+  "..##ww########..",
+  "..##ww########..",
+  "..##ww########..",
+  "..############..",
+  "...##########...",
+  "...##########...",
+  "....########....",
+  ".....######.....",
+  "......####......",
+  ".......##.......",
+];
 // The artifact icons: an atom, a page of tags, and boxes joined by lines.
 const ATOM = [
   "................",
@@ -135,6 +183,9 @@ export function bakeIcons(scene: Phaser.Scene) {
   frames(scene, "icon-retrieval", [shape(MAGNET, COLOR.error)]);
   frames(scene, "icon-tier", [shape(CHEVRONS, COLOR.up)]);
   frames(scene, "icon-uptime", [shape(HEART, COLOR.hakui)]);
+  frames(scene, "icon-think", [shape(HOURGLASS, COLOR.violetLight)]);
+  frames(scene, "icon-hotpath", [shape(FLAME, COLOR.hakui)]);
+  frames(scene, "icon-trycatch", [shape(SHIELD, COLOR.token)]);
   frames(scene, "icon-react", [shape(ATOM, COLOR.token)]);
   frames(scene, "icon-html", [shape(PAGE, COLOR.hakui)]);
   frames(scene, "icon-diagram", [shape(CHART, COLOR.up)]);

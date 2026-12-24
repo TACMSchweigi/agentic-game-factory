@@ -1,7 +1,9 @@
 import Phaser from "phaser";
 import { TINT } from "../design/tokens";
 import type { Blocks } from "../domain/blocks";
+import type { Run } from "../domain/run";
 import type { BuildSite } from "../domain/site";
+import { Aura } from "./aura";
 import { KNOCK_DECAY_MS } from "./knock";
 
 // The cursor above Hakui's head blinks like a terminal's: on, then off, this many ms each.
@@ -20,6 +22,7 @@ const BODY = 7;
 /** The player: moves by a direction and a step length, faces where it walks, blinks its cursor, shows its hurt. */
 export class Hakui {
   readonly sprite: Phaser.GameObjects.Sprite;
+  private readonly aura: Aura;
   private readonly track: Phaser.GameObjects.Image;
   private readonly fill: Phaser.GameObjects.Image;
   private walkedMs = 0;
@@ -33,6 +36,7 @@ export class Hakui {
   constructor(scene: Phaser.Scene, world: { readonly blocks: Blocks; readonly site: BuildSite }) {
     this.world = world;
     this.sprite = scene.add.sprite(0, 0, "hakui", 0).setDepth(10);
+    this.aura = new Aura(scene);
     const bar = (tint: number) =>
       scene.add
         .image(0, 0, "pixel")
@@ -100,6 +104,12 @@ export class Hakui {
   /** Fills the bar under Hakui to `fraction` of its HP; any HP left shows at least one pixel. */
   health(fraction: number) {
     this.fill.setDisplaySize(Math.ceil(BAR.w * Math.max(0, fraction)), BAR.h);
+  }
+
+  /** Shows what the run did to Hakui this frame: its hurt, LONG THINK's glow and TRY/CATCH's shield. */
+  show(ms: number, run: Run) {
+    this.showHurt(run.ms);
+    this.aura.update(ms, this.x, this.y, run);
   }
 
   /** Shows the hurt look at run time `now`: red right after a hit, then blinking until the invulnerability ends. */

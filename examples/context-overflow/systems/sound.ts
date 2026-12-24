@@ -114,6 +114,11 @@ export const sfx = {
   },
   compact: () => whoosh(),
   hurt: () => tone(300, 0, 0.25, 0.4, SAW),
+  caught: () => {
+    tone(1320, 0, 0.06, 0.9, SQUARE);
+    tone(740, 0.05, 0.18, 0.8, TRIANGLE);
+  },
+  shieldBack: () => tone(990, 0, 0.12, 1.4, TRIANGLE),
   slot: () => tone(660, 0, 0.08, 1.2, SQUARE),
   buildFailed: () => {
     tone(220, 0, 0.18, 0.9, SAW);

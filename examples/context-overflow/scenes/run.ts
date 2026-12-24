@@ -169,7 +169,7 @@ export class RunScene extends Phaser.Scene {
     this.numbers.update(ms);
     enemies.deaths.update(ms);
     this.contact(Math.max(dump, this.bullets.update(world, hakui.x, hakui.y, HAKUI_RADIUS)));
-    hakui.showHurt(run.ms);
+    hakui.show(ms, run);
     if (run.crashed) return this.crash();
     if (item) this.pickUp(item);
     // A chest opened this frame shows first; its level-ups wait for it to close.
@@ -238,6 +238,7 @@ export class RunScene extends Phaser.Scene {
       target.faceX = dx;
       target.faceY = dy;
     }
+    run.stance.update(dx !== 0 || dy !== 0, ms);
     hakui.move(dx, dy, (run.speed * ms) / 1000, time, ms);
     target.x = hakui.x;
     target.y = hakui.y;

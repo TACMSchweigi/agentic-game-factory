@@ -1,6 +1,6 @@
 import { type ArtifactId, ARTIFACTS, type Effect } from "./artifacts";
 import { type Run } from "./run";
-import { cooldownFactorAt, START, UPTIME } from "./upgrades";
+import { CATCH_MS, cooldownFactorAt, hotPathAt, START, thinkAt, UPTIME } from "./upgrades";
 import { type ChoiceId, contextAt, isSkill, MAX_RANK, SKILLS, type SkillId, type UpgradeId } from "./skills";
 import { PROJECTILE } from "./summaries";
 
@@ -20,6 +20,8 @@ const POWER: Record<SkillId, { label: string; unit: string }> = {
 };
 
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)}S`;
+// TRY/CATCH's wait after `n` picks; "-" before the first and past the last.
+const back = (n: number) => (CATCH_MS[n - 1] ? seconds(CATCH_MS[n - 1]) : "-");
 const percent = (factor: number) => (factor === 1 ? "0%" : `-${Math.round((1 - factor) * 100)}%`);
 
 /** A skill's values at `rank` (1 to MAX_RANK) after this run's upgrades and summaries: damage, power, rate limit. */
@@ -69,6 +71,18 @@ function upgradeChanges(run: Run, id: UpgradeId): Stat[] {
       return [
         { label: "RATE LIMIT", now: percent(cooldownFactorAt(n)), next: percent(cooldownFactorAt(n + 1)) },
       ];
+    case "think":
+      return [{ label: "STILL DMG", now: signed(1 + thinkAt(n)), next: signed(1 + thinkAt(n + 1)) }];
+    case "hotpath":
+      return [
+        {
+          label: "MOVING DMG",
+          now: signed(1 + hotPathAt(n, run.speed)),
+          next: signed(1 + hotPathAt(n + 1, run.speed)),
+        },
+      ];
+    case "trycatch":
+      return [{ label: "BACK AFTER", now: back(n), next: back(n + 1) }];
     case "uptime": {
       const maxHp = run.maxHp + UPTIME.maxHp;
       return [

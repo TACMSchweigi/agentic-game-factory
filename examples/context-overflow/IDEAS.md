@@ -11,6 +11,9 @@ not balanced, and the efforts its estimates.
 - Not every pair of rank 5 skills has to merge: knowing which ones do is game knowledge. Quests 27 to 30 in `GAME.md`
   are candidates only.
 - They want to talk about each skill on its own: suggest a design, and they approve, improve or change it.
+- On the top 8 (2026-12-24): good, except that TECH DEBT at one level-up for 5% stronger enemies is probably too weak, and
+  playable models, Murmur included, wait for later. Agreed order: upgrades (quest 33), permissions.md, CI PIPELINE,
+  TECH DEBT, then BISECT, THREAD POOL and SPREADSHEET, each design agreed first.
 - The game is planned until 31 December 2026, so the order matters.
 
 ## Open questions
@@ -87,7 +90,7 @@ The first one also pays for the model select screen.
 | Name and rule                                                                                                                                    | From                         | New decision                        | Effort               |
 | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------- | ----------------------------------- | -------------------- |
 | **CI PIPELINE**: a marked circle; stay 6 s in the swarm, then pick 1 of 3 small stats; leaving drains it                                         | Charge Shrine                | Hold ground in a game about running | M                    |
-| **TECH DEBT**: a terminal gives a level-up now for 5% stronger enemies all run                                                                   | Greed Shrine                 | Power now against trouble later     | S, after CI PIPELINE |
+| **TECH DEBT**: a terminal gives 3 level-ups now for +15% enemy HP and spawns all run (agreed 2026-12-24)                                         | Greed Shrine                 | Power now against trouble later     | S, after CI PIPELINE |
 | **MERGE CONFLICT**: a fence closes with two elites; win for a chest that is at least MINOR                                                       | Challenge Shrine, Boss Curse | Choosing your own boss fight        | M                    |
 | **COPY-PASTE**: doubles one upgrade and deletes a random other                                                                                   | Microwave                    | Betting on your build               | S, after CI PIPELINE |
 | **LAUNCH FLAGS**: before a run, `--fail-fast` (one hit ends it), `--turbo` (double scaling and XP) or `--small-window` (60k), for 1.5x to 2x PRs | Challenges                   | The player picks the difficulty     | M                    |
@@ -100,7 +103,7 @@ The first one also pays for the model select screen.
 4. **THREAD POOL**: makes existing skills play differently and is a natural merge partner for Bash.
 5. **LONG THINK, HOT PATH and TRY/CATCH as one quest, with POM.XML**: three small upgrades that pull in different directions; today's four all simply help.
 6. **permissions.md**: small, and needed before the pool grows, or merges become luck.
-7. **Murmur**: one passive turns the game's own signature mechanic upside down.
+7. **Murmur** (later, with every other playable model): one passive turns the game's own signature mechanic upside down.
 8. **SPREADSHEET**: the most unusual artifact, built on tokens, garbage collection and the token-eating elite you already have.
 
 **Order I suggest:** 6 and 5 first, then 1 and 2, then the skills. LAUNCH FLAGS and CHANGELOG.md come next, once there is enough content to unlock.

@@ -11,3 +11,11 @@ export function rotChanceAt(context: number, max: number) {
   const depth = (context - max * ROT_AT) / (max * (1 - ROT_AT));
   return ROT_CHANCE.from + (ROT_CHANCE.full - ROT_CHANCE.from) * Math.min(1, depth);
 }
+
+/** Sets `out` to a random unit vector. */
+export function strayed(random: () => number, out: { x: number; y: number }) {
+  const angle = random() * Math.PI * 2;
+  out.x = Math.cos(angle);
+  out.y = Math.sin(angle);
+  return out;
+}

@@ -22,7 +22,7 @@ type Slot = {
 /** The owned upgrades in the bottom-left corner, each an icon and how often it was picked. */
 export class UpgradeBar {
   private readonly slots: Slot[] = [];
-  private readonly shown = [-1, -1, -1, -1];
+  private readonly shown = UPGRADE_IDS.map(() => -1);
 
   constructor(scene: Phaser.Scene, layer: UiLayer) {
     for (const id of UPGRADE_IDS)
