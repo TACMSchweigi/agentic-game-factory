@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { COLOR } from "../tokens";
-import { frames, Pixels } from "./pixels";
+import { frames, grid, Pixels } from "./pixels";
 
 export const ICON = 16;
 
@@ -23,13 +23,7 @@ export function bakeSkillIcons(scene: Phaser.Scene) {
   frames(scene, "icon-xargs", [xargs()]);
   frames(scene, "icon-bash", [bash()]);
   frames(scene, "icon-subagent", [subagent()]);
-  frames(scene, "drone", [drone()]);
-}
-
-function drone() {
-  const sprite = new Pixels(8, 8);
-  sprite.rows(DRONE);
-  return sprite;
+  frames(scene, "drone", [grid(DRONE)]);
 }
 
 // Grep: a magnifier, a blue lens in a light rim with a glint, its terracotta handle to the bottom right.

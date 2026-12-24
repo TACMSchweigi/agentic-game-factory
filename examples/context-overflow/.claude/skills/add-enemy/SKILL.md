@@ -13,14 +13,15 @@ Paths are relative to `examples/context-overflow/`.
    `EnemyStats`, with a doc comment.
 3. Where it spawns: a `MIX` row for the director's single spawns, a row in a factory's `hatch.mix`, or, for an elite
    (`elite: true`), `eliteKind` in `domain/elites.ts`.
-4. `design/art.ts`: its `ENEMY_LOOKS` row, `w` at least 4 x the glyph's length + 3. A character missing from
-   `GLYPHS` in `design/font.ts` draws nothing: add it there. An elite gets its own drawing in `design/art/elites.ts`.
+4. `design/art/exceptions.ts`: its two movement frames as character grids of one size and its `MONSTERS` row, an outline
+   unlike the other kinds'. A kind with `dodges` or `hatch` needs a second pair, for the spent dodge or the coming hatch. A letter missing from `PALETTE` in `design/art/pixels.ts` draws nothing: add it there.
+   An elite gets its own drawing in `design/art/elites.ts`.
 5. `entities/enemies.ts`: a new behaviour's per-slot state is a typed-array field of `ENEMY_CAPACITY`, set from
    the kind's `ENEMIES` row in `spawn()`. An elite's attack goes elsewhere: its timing as a pure class in `domain/`, its
    sprites and movement in a file of `entities/elites/`, called from `entities/elites.ts`; its tests in `elites.spec.ts`.
 6. `perf.spec.ts`: add the kind to the busy run's mix and compare its p95 with the line in `CLAUDE.md`.
 7. Playtest with the `playtest` skill: one of each new kind next to Hakui.
-8. Docs: the kind's line under "Enemies, Java world" in `GAME.md` and its glyph in that file's Art direction
+8. Docs: the kind's line under "Enemies, Java world" in `GAME.md` and its colour role in that file's Art direction
    list; stats, mix and look stay in code.
 
 Done when the new tests pass, `bun run check` shows no failure in `examples/context-overflow/`, and a screenshot

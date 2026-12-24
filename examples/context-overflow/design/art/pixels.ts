@@ -11,6 +11,18 @@ export const PALETTE: Record<string, string> = {
   c: COLOR.text,
   b: COLOR.token,
   w: COLOR.white,
+  p: COLOR.pale,
+  m: COLOR.dim,
+  s: COLOR.steel,
+  r: COLOR.error,
+  R: COLOR.errorLight,
+  x: COLOR.errorDark,
+  k: COLOR.ember,
+  v: COLOR.violet,
+  V: COLOR.violetLight,
+  u: COLOR.violetDark,
+  y: COLOR.spark,
+  f: COLOR.flash,
 };
 
 /** Creates a canvas texture, or returns undefined when `key` exists, so every bake runs once per game. */
@@ -99,6 +111,13 @@ export class Pixels {
         ctx.fillRect(x + col, y + row, 1, 1);
       }
   }
+}
+
+/** A character grid as Pixels of its own size. */
+export function grid(rows: readonly string[]) {
+  const sprite = new Pixels(rows[0].length, rows.length);
+  sprite.rows(rows);
+  return sprite;
 }
 
 /** Bakes equal-sized Pixels side by side into one texture, frame i at x = i * width. */

@@ -1,27 +1,20 @@
 import { expect, type Page, test } from "@playwright/test";
 import { ENEMIES } from "./domain/enemies";
 import { GC_PAUSES } from "./domain/gc";
-import { openRun } from "./title.pilot";
+import { quiet, SCENE } from "./quiet.pilot";
 
 test.describe.configure({ mode: "parallel" });
 
-const SCENE = "window.game.run";
 const RUN = `${SCENE}.run`;
 
-/**
- * A quiet run: Hakui cannot die, no skill fires and the director sends no one, so only the enemies a test places act.
- * `window.spawned` counts every NullPointerException spawned from then on.
- */
-async function quiet(page: Page) {
-  await openRun(page);
-  await page.evaluate(`(() => { const s = ${SCENE}, r = s.run; r.hp = r.maxHp = 1e9; r.ranks.grep = 0;
-    s.spawner.update = () => {}; const e = s.enemies; for (let i = 0; i < e.alive.length; i++) e.alive[i] = 0;
-    const spawn = e.spawn.bind(e); window.spawned = 0;
+/** Counts every NullPointerException spawned from now on in `window.spawned`. */
+const countSpawns = (page: Page) =>
+  page.evaluate(`(() => { const e = ${SCENE}.enemies, spawn = e.spawn.bind(e); window.spawned = 0;
     e.spawn = (kind, x, y) => { if (kind === "npe") window.spawned++; return spawn(kind, x, y); }; })()`);
-}
 
 test("quest 10: an AbstractFactoryFactory spawns NullPointerExceptions", async ({ page }) => {
   await quiet(page);
+  await countSpawns(page);
   await page.evaluate(`${SCENE}.enemies.spawn("factory", window.game.player.x + 200, window.game.player.y)`);
   await page.waitForFunction(`window.spawned > 0 || ${RUN}.seconds > 8`);
   expect(await page.evaluate<number>("window.spawned")).toBeGreaterThan(0);
@@ -67,6 +60,7 @@ test("quest 10: a CheckedException stuns even with an NPE in an earlier pool slo
 
 test("quest 10: a factory leaves the last 100 pool slots to the director", async ({ page }) => {
   await quiet(page);
+  await countSpawns(page);
   await page.evaluate(`(() => { const e = ${SCENE}.enemies, { x, y } = window.game.player;
     e.spawn("factory", x + 200, y);
     for (let i = 0; i < 299; i++) e.spawn("npe", x + 3000, y + 3000); window.spawned = 0;

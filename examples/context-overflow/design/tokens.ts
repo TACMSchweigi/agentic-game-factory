@@ -31,6 +31,12 @@ export const COLOR = {
   flash: "#fff6d5",
   spark: "#ffd25a",
   ember: "#8a3030",
+  errorLight: "#f08a80",
+  errorDark: "#b23c3c",
+  steel: "#5d626b",
+  violet: "#9a6fd8",
+  violetLight: "#c9aef2",
+  violetDark: "#5c3f8f",
 };
 export const TINT = Object.fromEntries(
   Object.entries(COLOR).map(([name, hex]) => [name, parseInt(hex.slice(1), 16)]),

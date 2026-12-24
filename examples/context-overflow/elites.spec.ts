@@ -1,18 +1,15 @@
 import { expect, type Page, test } from "@playwright/test";
-import { openRun } from "./title.pilot";
+import { quiet as quietRun, SCENE } from "./quiet.pilot";
 
 test.describe.configure({ mode: "parallel" });
 
-const SCENE = "window.game.run";
 const RUN = `${SCENE}.run`;
 const ENEMIES = `${SCENE}.enemies`;
 
-/** A run where Hakui cannot die or level up, no skill fires and no one comes but what the test places. */
+/** A quiet run in which Hakui does not level up either. */
 async function quiet(page: Page) {
-  await openRun(page);
-  await page.evaluate(`(() => { const s = ${SCENE}, r = s.run; r.hp = r.maxHp = 1e9; r.ranks.grep = 0;
-    r.collect = () => false; s.spawner.update = () => {}; s.enemies.alive.fill(0);
-    s.enemies.sprites.forEach((e) => e.setVisible(false)); })()`);
+  await quietRun(page);
+  await page.evaluate(`${RUN}.collect = () => false`);
 }
 
 /** Spawns `kind` at dx, dy from Hakui; its pool slot. */

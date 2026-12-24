@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { HEIGHT, WIDTH } from "../design/tokens";
 import type { Blocks } from "../domain/blocks";
 import type { Point } from "../domain/cluster";
-import { ENEMIES, type EnemyKind, pickKind, type Shot } from "../domain/enemies";
+import { ceiling, ENEMIES, type EnemyKind, nextSplit, pickKind, type Shot } from "../domain/enemies";
 import { sfx } from "../systems/sound";
 import { dodge } from "./dodge";
 import { Knock } from "./knock";
@@ -16,7 +16,6 @@ const HATCH_LIMIT = ENEMY_CAPACITY - 100;
 const SPLIT_GAP = 26;
 // A hit paints the enemy white this long.
 const FLASH_MS = 80;
-const NO_SPLITS: readonly number[] = [];
 
 /** What the scene does about the enemies; `leave` puts an outrun elite's sprite back near Hakui. */
 type Events = {
@@ -130,12 +129,20 @@ export class Enemies {
       if (!this.held[i] && pushed < speed && distance > (stats.ranged?.keep ?? 0))
         this.blocks.walk(sprite, tx, ty, (speed * ms) / 1000, stats.radius);
       else this.blocks.push(sprite, stats.radius);
-      sprite.setFrame(Math.floor(this.clock / 200 + i) % 2);
       this.countDown(i, ms, distance);
+      sprite.setFrame(this.frame(i));
       this.points[this.count].x = sprite.x;
       this.points[this.count].y = sprite.y;
       this.slot[this.count++] = i;
     }
+  }
+
+  /** Enemy `i`'s movement frame, from the second pair once its dodge is spent or while it is about to hatch. */
+  private frame(i: number) {
+    const { stride, dodges, hatch } = ENEMIES[this.kinds[i]];
+    const second = dodges ? !this.dodge[i] : hatch && !this.crowded && this.timer[i] <= hatch.glow;
+    // An uneven offset per slot, so a swarm never steps as one.
+    return (Math.floor(this.clock / stride + i * 0.37) % 2) + (second ? 2 : 0);
   }
 
   /** Runs down enemy `i`'s hit flash and its action timer, `distance` from Hakui. */
@@ -227,28 +234,13 @@ export class Enemies {
       dodge(this.blocks, this.sprites[i], this.targetX, this.targetY);
       return false;
     }
-    return this.strike(i, amount, crit, this.nextSplit(i));
-  }
-
-  /** The HP at which enemy `i` splits next, or 0. */
-  private nextSplit(i: number) {
-    const { splits = NO_SPLITS } = ENEMIES[this.kinds[i]];
-    const hp = this.maxHp[i];
-    for (let s = 0; s < splits.length; s++) if (hp * splits[s] < this.hp[i]) return hp * splits[s];
-    return 0;
-  }
-
-  /** The most HP enemy `i` can have now: its HP at spawn, or for a split one the HP at the split that made it. */
-  private ceiling(i: number) {
-    const { splits = NO_SPLITS } = ENEMIES[this.kinds[i]];
-    const hp = this.maxHp[i];
-    for (let s = splits.length - 1; s >= 0; s--) if (hp * splits[s] >= this.hp[i]) return hp * splits[s];
-    return hp;
+    return this.strike(i, amount, crit, nextSplit(this.kinds[i], this.maxHp[i], this.hp[i]));
   }
 
   /** A full GC: every live enemy back at full HP, a split one at the HP its split left it. */
   heal() {
-    for (let i = 0; i < ENEMY_CAPACITY; i++) if (this.alive[i]) this.hp[i] = this.ceiling(i);
+    for (let i = 0; i < ENEMY_CAPACITY; i++)
+      if (this.alive[i]) this.hp[i] = ceiling(this.kinds[i], this.maxHp[i], this.hp[i]);
   }
 
   /** Takes `amount` off enemy `i` down to `floor`, where it splits, or at 0 dies, which frees its slot. */

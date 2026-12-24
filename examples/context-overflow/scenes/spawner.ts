@@ -7,8 +7,8 @@ import { ENEMIES, type EnemyKind, spawnKind } from "../domain/enemies";
 import type { Enemies } from "../entities/enemies";
 import { PRACTICE, PRACTICE_ENEMY } from "../systems/practice";
 
-// Enemies arrive this far outside the view's edge.
-const SPAWN_MARGIN = 16;
+// Enemies arrive this far outside the view's edge: half the widest enemy, an OutOfMemoryError.
+const SPAWN_MARGIN = 23;
 // A swarm comes in from one direction, spread over this many art px.
 const SWARM_SPREAD = 60;
 

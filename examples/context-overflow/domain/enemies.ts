@@ -21,9 +21,9 @@ export type Shot = {
 type Share = { kind: EnemyKind; share: number; from?: number };
 
 /**
- * `radius`: contact and hit radius, art px. `stuns`: a hit knocks Hakui back and stuns it. `hatch`: spawns `count`
- * enemies around itself every `every` ms, each of a kind rolled on `mix`. `pair`: a single spawn brings a second one
- * this often. `ranged`: see Shot. `dodges`: the first hit does no harm and teleports it next to Hakui. A kind has
+ * `radius`: contact and hit radius, art px. `stride`: ms per movement frame. `stuns`: a hit knocks Hakui back and stuns
+ * it. `hatch`: spawns `count` enemies around itself every `every` ms, each of a kind rolled on `mix`,
+ * its mouth glowing for the last `glow` ms. `pair`: a single spawn brings a second one this often. `ranged`: see Shot. `dodges`: the first hit does no harm and teleports it next to Hakui. A kind has
  * `hatch` or `ranged`, never both: they share one timer. `elite`: nothing pushes it, it comes back when outrun, and the
  * last elite alive leaves a RELEASE chest. `splits`: at each of these shares of its HP, highest first, it becomes two,
  * both with the HP left. `charges`: see charge.ts. `leaks`: see heap.ts.
@@ -34,8 +34,9 @@ export type EnemyStats = {
   damage: number;
   tokens: number;
   radius: number;
+  stride: number;
   stuns?: true;
-  hatch?: { every: number; count: number; mix: readonly Share[] };
+  hatch?: { every: number; count: number; glow: number; mix: readonly Share[] };
   pair?: number;
   ranged?: Shot;
   dodges?: true;
@@ -46,19 +47,21 @@ export type EnemyStats = {
 };
 
 export const ENEMIES: Record<EnemyKind, EnemyStats> = {
-  npe: { hp: 10, speed: 62, damage: 6, tokens: 1, radius: 6 },
+  npe: { hp: 10, speed: 62, damage: 6, tokens: 1, radius: 6, stride: 200 },
   // Faster than Hakui (110): it cannot be outrun, only killed.
-  runtime: { hp: 6, speed: 140, damage: 4, tokens: 1, radius: 4, pair: 0.5 },
-  checked: { hp: 45, speed: 48, damage: 8, tokens: 3, radius: 8, stuns: true },
+  runtime: { hp: 6, speed: 140, damage: 4, tokens: 1, radius: 4, stride: 100, pair: 0.5 },
+  checked: { hp: 45, speed: 48, damage: 8, tokens: 3, radius: 8, stride: 320, stuns: true },
   factory: {
     hp: 90,
     speed: 22,
     damage: 8,
     tokens: 6,
     radius: 12,
+    stride: 420,
     hatch: {
       every: 4000,
       count: 3,
+      glow: 600,
       mix: [
         { kind: "ioob", share: 0.05 },
         { kind: "classcast", share: 0.05 },
@@ -71,9 +74,10 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     damage: 6,
     tokens: 3,
     radius: 7,
+    stride: 160,
     ranged: { every: 2500, keep: 110, range: 220, speed: START.speed, damage: 7, volley: 420 },
   },
-  classcast: { hp: 25, speed: 70, damage: 14, tokens: 4, radius: 7, dodges: true },
+  classcast: { hp: 25, speed: 70, damage: 14, tokens: 4, radius: 7, stride: 240, dodges: true },
   // 600 damage kills the whole family: 40 HP between two splits, for 1, 2, 4 and 8 of them.
   soe: {
     hp: 160,
@@ -81,12 +85,29 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     damage: 12,
     tokens: 5,
     radius: 12,
+    stride: 200,
     elite: true,
     splits: [0.75, 0.5, 0.25],
     charges: true,
   },
-  oom: { hp: 1000, speed: 26, damage: 20, tokens: 40, radius: 17, elite: true, leaks: true },
+  oom: { hp: 1000, speed: 26, damage: 20, tokens: 40, radius: 17, stride: 200, elite: true, leaks: true },
 };
+
+const NO_SPLITS: readonly number[] = [];
+
+/** The HP at which an enemy of `kind` with `hp` of its `maxHp` splits next, or 0. */
+export function nextSplit(kind: EnemyKind, maxHp: number, hp: number) {
+  const { splits = NO_SPLITS } = ENEMIES[kind];
+  for (let s = 0; s < splits.length; s++) if (maxHp * splits[s] < hp) return maxHp * splits[s];
+  return 0;
+}
+
+/** The most HP it can have now: its HP at spawn, or for a split one the HP at the split that made it. */
+export function ceiling(kind: EnemyKind, maxHp: number, hp: number) {
+  const { splits = NO_SPLITS } = ENEMIES[kind];
+  for (let s = splits.length - 1; s >= 0; s--) if (maxHp * splits[s] >= hp) return maxHp * splits[s];
+  return maxHp;
+}
 
 /** Run time in seconds from which enemies grow each minute: HP, speed, spawn rate and swarm cap. */
 export const LATE = 300;

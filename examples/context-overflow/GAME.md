@@ -175,12 +175,13 @@ Input: keyboard. Works with a coding agent: every day.
   - Dark IDE background `#1e1f22`.
   - Faint code glyphs on the floor tiles `#42454b`; solid blocks of code stand on it as raised slabs.
   - Hakui terracotta `#d9774b`.
-  - Exceptions in error red `#e05555`.
+  - Exceptions by role: error red `#e05555` runs at Hakui, steel and dark red is the tank, violet `#9a6fd8`
+    are the tricky two.
   - Tokens in Java blue `#5382a1`.
   - HUD text `#bcbec4`.
-- **Sprites:** 16x16, with enemies up to 32x32 and elites up to 46x40. Everything is drawn in code as character grids
-  baked into textures at boot. Enemies show their glyphs (`NPE`, `RT`, `!`, `{F}`, `IOB`, `(T)`, `SOE`, `OOM`), System.exit a pale
-  `EXIT`.
+- **Sprites:** 16x16, with enemies up to 36x32 and elites up to 46x40. Everything is drawn in code as character grids
+  baked into textures at boot. Each exception is a creature told apart by its outline (quest 31 describes the six),
+  the elites show `SOE` and `OOM`, System.exit is a pale box with `EXIT`.
 - **Sound:** synthesized in code, as in the example: pickup blip, hit tick, level-up chime,
   compaction whoosh.
 - **Rules:** no names, logos or art from reference games or from real AI products. Model names are
@@ -364,7 +365,7 @@ Input: keyboard. Works with a coding agent: every day.
       damage, and a test per rule sees each enemy hit once a shot, the pierce, the chain, +1 PROJECTILE and context rot. Habit: Test first. The test for a
       skill that a merge takes away found enemies left with NaN HP, unkillable, by a burning field that outlived Bash;
       a reviewer then found a test in another file that listed every skill by hand.
-- [ ] 31. Exceptions as monsters, before the merges below: each of the six normal kinds becomes a creature a developer
+- [x] 31. Exceptions as monsters, before the merges below: each of the six normal kinds becomes a creature a developer
       would imagine, told apart by its outline, instead of a red box with letters. The person picked them from sketches
       (`design/sketches/`: `exceptions.png` to look at, `exceptions.txt` the pixels): NullPointerException a horned blob
       whose mouth is an empty, slashed hole; RuntimeException a small bat with a spark for a tail; CheckedException a
@@ -377,12 +378,16 @@ Input: keyboard. Works with a coding agent: every day.
       stats stay; the sprites grow (NullPointerException 16 to 20 px, factory 28 to 36 px wide), so check that a dense
       swarm stays readable. Done when: a screenshot of a mixed swarm shows all six, a test sees every kind step through
       both movement frames and stand still in a GC pause, and the frame time is no worse than before.
-- [ ] 32. Exceptions that act: 2 or more frames for what each kind does, as a warning where it helps. Proposed, to agree
-      with the person: NullPointerException opens its mouth wide next to Hakui; RuntimeException folds its wings and
-      dives; CheckedException rams with its shield on the hit that stuns; the factory's mouth glows, then spits the
-      exceptions out; IndexOutOfBoundsException's eye turns red before it shoots and recoils after; ClassCastException
-      flickers between its halves while it can still dodge, glitches as it teleports, and its robot half goes dark
-      after. Every kind gets a short death from a pool. Done when: a test per kind sees its frames when it attacks,
+      Habit: The agent checks its own work. The screenshots showed all six kinds, but the person's playtest found the
+      two states that looked the same before and after, the spent dodge and the hatch: check a sprite in every state
+      of its kind, not only its walk.
+- [ ] 32. Exceptions that act: 2 or more frames for what each kind does, as a warning where it helps. Two came with quest
+      31 at the person's wish: the factory's mouth glows before it hatches, and the ClassCastException's robot half
+      goes dark once its dodge is spent. Proposed, to agree with the person: NullPointerException opens its mouth wide
+      next to Hakui; RuntimeException folds its wings and dives; CheckedException rams with its shield on the hit that
+      stuns; the factory spits the exceptions out; IndexOutOfBoundsException's eye turns red before it shoots and
+      recoils after; ClassCastException flickers between its halves while it can still dodge, and glitches as it
+      teleports. Every kind gets a short death from a pool. Done when: a test per kind sees its frames when it attacks,
       spawns, shoots or dodges, and never otherwise.
 - [ ] 27. WORKTREES, a candidate: Edit and Subagent merge into drones that swipe as they orbit. Not every pair has to
       merge, so quests 27 to 30 stand only if they survive the plan for more variety (more skills, rules, stats and
