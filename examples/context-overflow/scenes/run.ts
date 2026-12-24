@@ -18,6 +18,7 @@ import { DamageNumbers } from "../entities/numbers";
 import { Skills } from "../entities/skills";
 import { Tokens } from "../entities/tokens";
 import { onKey, Steering } from "../systems/keys";
+import { music } from "../systems/music";
 import { prepare } from "../systems/practice";
 import { loadSave } from "../systems/save";
 import { sfx, toggleMute } from "../systems/sound";
@@ -35,6 +36,8 @@ import { Spawner } from "./spawner";
 export type RunState =
   "running" | "levelup" | "compact" | "release" | "artifact" | "paused" | "crashed" | "rules";
 
+// The music plays on through the panels of a run.
+const SILENT = new Set<RunState>(["paused", "crashed", "rules"]);
 // A frame longer than this, after a stall or a hidden tab, plays as this long, so nothing jumps through a swarm.
 const MAX_FRAME_MS = 50;
 // Enemies leave the pool once this far from Hakui.
@@ -83,6 +86,7 @@ export class RunScene extends Phaser.Scene {
     [this.target.faceX, this.target.faceY] = [1, 0];
     this.run = new Run(loadSave().rules);
     prepare(this.run);
+    music.rewind();
     const layer = new UiLayer(this);
     this.blocks = new Blocks(Math.floor(Math.random() * 2 ** 32));
     this.site = new BuildSite(Math.random);
@@ -132,6 +136,7 @@ export class RunScene extends Phaser.Scene {
     // First, so the HUD also shows the crash's 0 HP and a pick made while the world stands still.
     this.hud.update(this.run, this.skills.cooldownLeft);
     this.hakui.health(this.run.hp / this.run.maxHp);
+    music.play(!SILENT.has(this.state));
     this.hurtFlash.update(Math.min(delta, MAX_FRAME_MS));
     this.release.update(Math.min(delta, MAX_FRAME_MS));
     if (this.state !== "running") return this.standStill();

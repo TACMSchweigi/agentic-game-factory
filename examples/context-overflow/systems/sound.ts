@@ -1,6 +1,6 @@
 // Sound as code: short chiptune blips scheduled on one AudioContext, no audio files.
-const audio = new AudioContext();
-const master = audio.createGain();
+export const audio = new AudioContext();
+export const master = audio.createGain();
 master.connect(audio.destination);
 // Mute survives a reload; storage can be blocked (private mode, sandboxed iframe), so it starts unmuted then.
 const MUTE_KEY = "context-overflow-muted";
@@ -24,6 +24,11 @@ const listen = () => {
 };
 audio.onstatechange = listen;
 listen();
+// The game stands still in a hidden tab, so its sound does too.
+document.addEventListener(
+  "visibilitychange",
+  () => void (document.hidden ? audio.suspend() : audio.resume()),
+);
 
 type Voice = { type: OscillatorType; volume: number };
 const SQUARE: Voice = { type: "square", volume: 0.03 };
@@ -46,15 +51,18 @@ function tone(frequency: number, start: number, seconds: number, slide: number, 
   osc.stop(at + seconds);
 }
 
+export function whiteNoise(seconds: number, rate = audio.sampleRate) {
+  const buffer = new AudioBuffer({ length: rate * seconds, sampleRate: rate });
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  return buffer;
+}
+
 const WHOOSH_S = 0.45;
 let noise: AudioBuffer | undefined;
 function whoosh(volume = 0.25) {
   const at = audio.currentTime;
-  if (!noise) {
-    noise = audio.createBuffer(1, audio.sampleRate * WHOOSH_S, audio.sampleRate);
-    const data = noise.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-  }
+  noise ??= whiteNoise(WHOOSH_S);
   const source = audio.createBufferSource();
   const filter = audio.createBiquadFilter();
   const gain = audio.createGain();

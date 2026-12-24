@@ -330,9 +330,11 @@ Input: keyboard. Works with a coding agent: every day.
       homing. Habit: The agent checks its own work. A test of the aiming maths showed that a shot at
       Hakui's own speed can never cut it off, so the second one flies faster than planned; the code
       review then found the homing shot hidden behind the first when Hakui walks along its path.
-- [ ] 24. Background music, synthesized in code like the sounds, looping during a run; M mutes it
+- [x] 24. Background music, synthesized in code like the sounds, looping during a run; M mutes it
       with the sounds. Done when: a test sees the music start with the first key press and M
-      silence it.
+      silence it. Habit: Small diffs. One oscillator per instrument replaced a node per note and
+      left the sound code almost untouched; the person's ear found a wrong note no test could, and the full
+      check found a browser warning that the reviews had missed.
 - [ ] 25. Start screen: the game opens on a title with START, RULES (`.rules/`, until now only
       reachable after a crash) and SETTINGS, worked with the keyboard like the other screens. The
       settings hold the sound and music volume and whatever else the plan finds common and useful,
