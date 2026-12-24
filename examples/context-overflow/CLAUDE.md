@@ -1,6 +1,7 @@
 # Context Overflow: decisions
 
 - `bun run check` is red on the person's PC through the example game's tests alone (2026-12-17, untouched `origin/main` too): four browsers at once halve the frame rate of its Intel UHD 630, which fails `tests/autopilot.spec.ts` (finish at 4 sizes), `tests/perf.spec.ts` (3 tests) and once `tests/lives.spec.ts` (respawn blinks). With `--workers=1` all pass but one autopilot finish, at times 59.5 px against a limit of 60. On 2026-12-23 four browsers also failed `tests/eggs.spec.ts` (greeting vs dash hint), `tests/touch.spec.ts` (pit fall at 844x390 and 932x430) and `tests/smoke.spec.ts` (dash line at 1280x720); all passed with `--workers=1`. Later on 2026-12-23 (quest 22) four browsers failed 11 example tests, and `--workers=1` still failed the dash line at 844x390. The person put a rework off; before a push, ask them.
+- On the RTX 3070 Ti the whole check passed with its default workers (2026-12-24). `pressure.spec.ts` "an idle Hakui at 15:00 crashes within 10 s" fails now and then on its own: of 48 runs each, 3 lasted longer than 10 s before XARGS and 1 with it (median 8.6 and 8.8 s, slowest 10.5 s). Harder late game or a longer limit is the person's call.
 
 - Canvas: 1920x1080 `Scale.FIT`, world camera at zoom 2 on a 960x540 art grid, a second UI camera (`ui/layer.ts`) for HUD and panels; every distance and speed is in art px.
 - Layers mirror the example: `domain/` (pure TS, unit-tested) < `design/` < `systems/` < `ui/` | `entities/` < `scenes/`; `main.ts` is the entry.

@@ -364,16 +364,24 @@ Input: keyboard. Works with a coding agent: every day.
       damage, and a test per rule sees each enemy hit once a shot, the pierce, the chain, +1 PROJECTILE and context rot. Habit: Test first. The test for a
       skill that a merge takes away found enemies left with NaN HP, unkillable, by a burning field that outlived Bash;
       a reviewer then found a test in another file that listed every skill by hand.
-- [ ] 31. Exceptions told apart at a glance, before the merges below: the six normal kinds get an outline of their own
-      instead of a red box with letters. Proposed: NullPointerException a hollow slashed ring, RuntimeException a
-      flickering spark, CheckedException a shield with a steel rim, AbstractFactoryFactory a factory whose gate glows
-      before it spawns, IndexOutOfBoundsException square brackets around an eye that lights up before it shoots,
-      ClassCastException half round and half square, flickering until its dodge is spent. Agreed with the person:
-      colour by role (red for what runs at Hakui, steel and dark red for the tank, violet for the tricky two, the factory
-      red with a glowing gate), a label only where it fits, and two versions of each kind drawn first, shown alone and
-      in a swarm, for the person to pick from. Hitboxes and stats stay. Done when: the person picked a version of each
-      from the picture, a screenshot of a mixed swarm shows all six, and a test per warning sees the gate, the eye and
-      the flicker change with what they announce.
+- [ ] 31. Exceptions as monsters, before the merges below: each of the six normal kinds becomes a creature a developer
+      would imagine, told apart by its outline, instead of a red box with letters. The person picked them from sketches
+      (`design/sketches/`: `exceptions.png` to look at, `exceptions.txt` the pixels): NullPointerException a horned blob
+      whose mouth is an empty, slashed hole; RuntimeException a small bat with a spark for a tail; CheckedException a
+      horned brute behind a `!` shield; AbstractFactoryFactory a hulk with chimneys for horns and `{F}` on its brow;
+      IndexOutOfBoundsException a one-eyed flyer with `[ ]` wings; ClassCastException half slime, half robot. Colour by
+      role: red runs at Hakui, steel and dark red is the tank, violet are the tricky two. They move in at least 4 frames
+      (waddle, flap, heavy step), each enemy starting at its own frame, so a swarm never moves in step. Hitboxes and
+      stats stay; the sprites grow (NullPointerException 16 to 20 px, factory 28 to 36 px wide), so check that a dense
+      swarm stays readable. Done when: a screenshot of a mixed swarm shows all six, a test sees every kind step through
+      its movement frames and stand still in a GC pause, and the frame time is no worse than before.
+- [ ] 32. Exceptions that act: 2 or more frames for what each kind does, as a warning where it helps. Proposed, to agree
+      with the person: NullPointerException opens its mouth wide next to Hakui; RuntimeException folds its wings and
+      dives; CheckedException rams with its shield on the hit that stuns; the factory's mouth glows, then spits the
+      exceptions out; IndexOutOfBoundsException's eye turns red before it shoots and recoils after; ClassCastException
+      flickers between its halves while it can still dodge, glitches as it teleports, and its robot half goes dark
+      after. Every kind gets a short death from a pool. Done when: a test per kind sees its frames when it attacks,
+      spawns, shoots or dodges, and never otherwise.
 - [ ] 27. WORKTREES, a candidate: Edit and Subagent merge into drones that swipe as they orbit. Not every pair has to
       merge, so quests 27 to 30 stand only if they survive the plan for more variety (more skills, rules, stats and
       artifacts). Each design is agreed with the person first. Done when: a test sees the merge offered, takes it and
