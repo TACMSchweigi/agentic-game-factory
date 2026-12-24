@@ -7,7 +7,7 @@ import type { UiLayer } from "./layer";
 const DEPTH = 140;
 
 /**
- * "Session crashed", or "System.exit(0)" when the 30-minute limit ended the run: over a dim backdrop, the time
+ * "Session crashed", or "System.exit(0)" when the 30-minute limit ended the run, or "Session closed" when the player did: over a dim backdrop, the time
  * survived, kills, level reached, the merged PRs earned and their total, and how to start anew.
  */
 export class CrashPanel {
@@ -30,13 +30,13 @@ export class CrashPanel {
       rect(scene, layer, { x: 0, y: 0, w: WIDTH, h: HEIGHT, tint: TINT.outline, depth: DEPTH, alpha: 0.8 }),
       this.title,
       this.stats,
-      text(420, "ENTER: RULES  R: NEW SESSION", 2, COLOR.hakui),
+      text(420, "ENTER: RULES  R: NEW SESSION  T: TITLE", 2, COLOR.hakui),
     );
     for (const part of this.parts) part.setVisible(false);
   }
 
   show(run: Run, earned: number, total: number) {
-    this.title.setText(run.exited ? "SYSTEM.EXIT(0)" : "SESSION CRASHED");
+    this.title.setText(run.exited ? "SYSTEM.EXIT(0)" : run.crashed ? "SESSION CRASHED" : "SESSION CLOSED");
     this.stats.setText(
       `TIME ${clock(run.seconds)}\nKILLS ${run.kills}\nLEVEL ${run.level}\n\nMERGED PRS +${earned}\nTOTAL ${total}`,
     );

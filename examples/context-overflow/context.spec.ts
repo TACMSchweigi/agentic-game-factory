@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { openRun } from "./title.pilot";
 
 // Context rot: above 80k of the 100k context window, shots go astray, 15% just past 80k rising to 40% at 100k (seeded
 // RNG).
@@ -11,8 +12,7 @@ const SKILLS = `${SCENE}.skills`;
 const HOLD = 1e9;
 
 async function open(page: Page) {
-  await page.goto("/examples/context-overflow/");
-  await page.waitForFunction(`${RUN} && window.game.state === "running"`);
+  await openRun(page);
   // Keeps Hakui alive and the tokens on the floor, so no crash and no level-up panel stops the run.
   await page.evaluate(`${RUN}.hp = ${RUN}.maxHp = 1e9; ${RUN}.collect = () => false; ${RUN}.seed(7)`);
 }

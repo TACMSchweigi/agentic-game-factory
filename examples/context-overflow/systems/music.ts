@@ -1,6 +1,6 @@
 // Background music as code: a 32-bar loop in A minor at 130 BPM, rendered once off the main thread into a buffer that
 // repeats without a gap, so a frame schedules no notes.
-import { audio, master, whiteNoise } from "./sound";
+import { audio, musicOut, whiteNoise } from "./sound";
 
 const STEP = 60 / 130 / 4; // a sixteenth
 const BAR = 16;
@@ -129,7 +129,7 @@ export const music = {
       offset = (offset + audio.currentTime) % loop.duration;
     } else {
       source = new AudioBufferSourceNode(audio, { buffer: loop, loop: true });
-      source.connect(master);
+      source.connect(musicOut);
       source.start(0, offset);
       offset -= audio.currentTime;
     }

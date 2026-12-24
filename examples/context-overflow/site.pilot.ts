@@ -1,5 +1,6 @@
 // What the build sites' browser tests share: a quiet run at a site, and an autopilot that shoves its lines in.
 import type { Page } from "@playwright/test";
+import { openRun } from "./title.pilot";
 
 export const SCENE = "window.game.run";
 export const RUN = `${SCENE}.run`;
@@ -16,8 +17,7 @@ export type Piece = { line: number; x: number; y: number; slot: number };
  * the wild site; its first new artifact is `artifact`.
  */
 export async function openSite(page: Page, artifact: string, kind: "mild" | "wild" = "mild") {
-  await page.goto("/examples/context-overflow/");
-  await page.waitForFunction(`${RUN} && window.game.state === "running"`);
+  await openRun(page);
   await page.evaluate(`(() => { const s = ${SCENE}, r = s.run; r.hp = r.maxHp = 1e9; r.ranks.grep = 0;
     s.spawner.update = () => {}; s.enemies.alive.fill(0); s.enemies.sprites.forEach((e) => e.setVisible(false));
     s.builds.order.sort((a, b) => (b === "${artifact}") - (a === "${artifact}"));
@@ -27,7 +27,8 @@ export async function openSite(page: Page, artifact: string, kind: "mild" | "wil
 
 /** Holds `key` with Hakui at x, y until `done`. */
 async function shove(page: Page, [x, y]: [number, number], key: string, done: string) {
-  await page.evaluate(`${HAKUI}.setPosition(${x}, ${y})`);
+  // `void`: the sprite setPosition returns would be copied to the test with the whole game behind it, 3 s a call.
+  await page.evaluate(`void ${HAKUI}.setPosition(${x}, ${y})`);
   await page.keyboard.down(key);
   await page.waitForFunction(done, undefined, { timeout: 20_000 });
   await page.keyboard.up(key);

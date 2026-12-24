@@ -2,6 +2,7 @@ import type Phaser from "phaser";
 import { BYTES, DUMP_FRAMES } from "../../design/art";
 import { TINT } from "../../design/tokens";
 import { DUMP } from "../../domain/heap";
+import { flashStrength } from "../../systems/settings";
 
 const BLAST_MS = 600;
 const SHARDS = 28;
@@ -48,7 +49,7 @@ export class HeapBlast {
 
   burst(x: number, y: number) {
     this.age = 0;
-    this.blast.setPosition(x, y).setFrame(0).setVisible(true);
+    this.blast.setPosition(x, y).setFrame(0).setAlpha(flashStrength()).setVisible(true);
     for (let n = 0; n < SHARDS; n++) {
       const angle = ((n + Math.random()) / SHARDS) * Math.PI * 2;
       const speed = SPEED.min + (SPEED.max - SPEED.min) * Math.random();

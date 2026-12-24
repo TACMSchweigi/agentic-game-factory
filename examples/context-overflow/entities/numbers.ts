@@ -1,6 +1,7 @@
 import type Phaser from "phaser";
 import { DIGIT_W } from "../design/art";
 import { TINT } from "../design/tokens";
+import { settings } from "../systems/settings";
 
 const NUMBERS = 150;
 const DIGITS = 3;
@@ -27,6 +28,7 @@ export class DamageNumbers {
 
   /** Shows `amount`, rounded, over x, y, amber for a crit, reusing the oldest number when all are showing. */
   show(x: number, y: number, amount: number, crit: boolean) {
+    if (!settings.numbers) return;
     const n = this.next;
     this.next = (n + 1) % NUMBERS;
     let value = Math.min(999, Math.max(1, Math.round(amount)));

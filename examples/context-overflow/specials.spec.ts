@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { openRun } from "./title.pilot";
 
 // Each skill's rank 5 special. A test holds the skill's rate limit (skills.timers) to place enemies first, then lets
 // it fire once. Times are run time (run.ms).
@@ -11,8 +12,7 @@ const SKILLS = `${SCENE}.skills`;
 const HOLD = 1e9;
 
 async function open(page: Page) {
-  await page.goto("/examples/context-overflow/");
-  await page.waitForFunction(`${RUN} && window.game.state === "running"`);
+  await openRun(page);
   // Keeps Hakui alive and the tokens on the floor, so no crash and no level-up panel stops the run.
   await page.evaluate(`${RUN}.hp = ${RUN}.maxHp = 1e9; ${RUN}.collect = () => false`);
 }

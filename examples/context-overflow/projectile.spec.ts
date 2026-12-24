@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { openRun } from "./title.pilot";
 
 // +1 PROJECTILE, the rare summary: each skill fires once more. A test holds the skill's rate limit (skills.timers) to
 // place enemies first, then lets it fire once and counts the hits each enemy took.
@@ -14,8 +15,7 @@ type Kind = "npe" | "checked";
 
 /** Starts a run with only `skill`, at rank 1 and held, and the summary taken. */
 async function open(page: Page, skill: string) {
-  await page.goto("/examples/context-overflow/");
-  await page.waitForFunction(`${RUN} && window.game.state === "running"`);
+  await openRun(page);
   await page.evaluate(`(() => { const r = ${RUN}, e = ${SCENE}.enemies, damage = e.damage.bind(e);
     r.hp = r.maxHp = 1e9; r.collect = () => false;
     r.ranks.grep = 0; r.ranks.${skill} = 1; r.summaries.projectile = 1;

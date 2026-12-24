@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { openRun } from "./title.pilot";
 
 test.describe.configure({ mode: "parallel" });
 
@@ -8,8 +9,7 @@ const ENEMIES = `${SCENE}.enemies`;
 
 /** A run where Hakui cannot die or level up, no skill fires and no one comes but what the test places. */
 async function quiet(page: Page) {
-  await page.goto("/examples/context-overflow/");
-  await page.waitForFunction(`${RUN} && window.game.state === "running"`);
+  await openRun(page);
   await page.evaluate(`(() => { const s = ${SCENE}, r = s.run; r.hp = r.maxHp = 1e9; r.ranks.grep = 0;
     r.collect = () => false; s.spawner.update = () => {}; s.enemies.alive.fill(0);
     s.enemies.sprites.forEach((e) => e.setVisible(false)); })()`);

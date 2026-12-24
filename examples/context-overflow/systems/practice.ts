@@ -7,6 +7,9 @@ const KINDS = ["mild", "wild", "soe", "oom", "ioob"] as const;
 
 const asked = import.meta.env.DEV ? new URLSearchParams(location.search).get("practice") : null;
 
+/** Any `?practice` opens on the run instead of the title. */
+export const PRACTISING = asked !== null;
+
 /**
  * The dev server's `?practice`: no enemies, and the build site opens at once; `?practice=wild` opens the wild one, with
  * an artifact to upgrade; `?practice=soe` and `?practice=oom` send only that elite, again and again, to a Hakui with the

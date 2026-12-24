@@ -1,5 +1,6 @@
 import type Phaser from "phaser";
 import { AFTERSHOCK, DUMP, Heap, LEAK } from "../../domain/heap";
+import { shake } from "../../systems/settings";
 import { sfx } from "../../systems/sound";
 import type { Enemies } from "../enemies";
 import type { Tokens } from "../tokens";
@@ -72,7 +73,7 @@ export class Leak {
 
   private boom() {
     sfx.dump();
-    this.camera.shake(220, 0.003);
+    shake(this.camera, 220, 0.003);
   }
 
   private feed(i: number, ms: number) {

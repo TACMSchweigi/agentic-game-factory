@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { RULE_IDS, type RuleId } from "./domain/rules";
 import { SAVE_KEY } from "./systems/save";
+import { openRun } from "./title.pilot";
 
 test.describe.configure({ mode: "parallel" });
 
@@ -12,8 +13,7 @@ async function openRules(page: Page, prs: number) {
   await page.addInitScript(
     `localStorage.getItem("${SAVE_KEY}") ?? localStorage.setItem("${SAVE_KEY}", '{"prs":${prs}}')`,
   );
-  await page.goto("/examples/context-overflow/");
-  await page.waitForFunction(`${RUN} && window.game.state === "running"`);
+  await openRun(page);
   await page.evaluate(`(() => { const r = ${RUN}; r.invulnerableUntil = 0; r.hurt(r.hp); })()`);
   await page.waitForFunction(`window.game.state === "crashed"`);
   await page.keyboard.press("Enter");
@@ -42,8 +42,7 @@ test("quest 14: buying context.md opens the next session with a 120k context win
 
 test("quest 14: critical.md's crit deals double damage", async ({ page }) => {
   await page.addInitScript(`localStorage.setItem("${SAVE_KEY}", '{"prs":0,"rules":{"critical":3}}')`);
-  await page.goto("/examples/context-overflow/");
-  await page.waitForFunction(`${RUN} && window.game.state === "running"`);
+  await openRun(page);
   expect(await page.evaluate(`${RUN}.critChance`)).toBeCloseTo(0.15);
   // Every roll a crit, no spawns but one NullPointerException in Grep's reach.
   await page.evaluate(`(() => { const s = ${SCENE}; s.run.random = () => 0; s.spawner.update = () => {};

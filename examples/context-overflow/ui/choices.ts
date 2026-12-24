@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import { COLOR, HEIGHT, TEXT, TINT, WIDTH } from "../design/tokens";
 import type { CardContent } from "../domain/cards";
-import { CONFIRM, onKey } from "../systems/keys";
+import { BACK, CONFIRM, onKey, SIDEWAYS } from "../systems/keys";
 import { Card, CARD_H, CARD_W } from "./choices/card";
 import { rect } from "./hud/parts";
 import type { UiLayer } from "./layer";
@@ -18,7 +18,6 @@ const SLIDE = 120;
 const SLIDE_MS = 220;
 
 const PICK: Record<string, number> = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2 };
-const MOVE: Record<string, number> = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
 
 type Shown = Phaser.GameObjects.GameObject &
   Phaser.GameObjects.Components.Depth &
@@ -28,7 +27,7 @@ type Shown = Phaser.GameObjects.GameObject &
 
 /**
  * The "pick 1 of 3" panel: the level-up's cards, /compact's skills and the summaries, picked by number or by
- * highlight; Esc asks to step back. A new screen slides in from the side it comes from.
+ * highlight; Esc or Backspace asks to step back. A new screen slides in from the side it comes from.
  */
 export class Choices {
   private readonly scene: Phaser.Scene;
@@ -121,9 +120,9 @@ export class Choices {
     if (!this.shown || event.repeat) return;
     const { code } = event;
     if (code in PICK) this.pick(PICK[code]);
-    else if (code in MOVE) this.select((this.highlight + MOVE[code] + this.count) % this.count);
+    else if (code in SIDEWAYS) this.select((this.highlight + SIDEWAYS[code] + this.count) % this.count);
     else if (CONFIRM.has(code)) this.pick(this.highlight);
-    else if (code === "Escape") this.onBack();
+    else if (BACK.has(code)) this.onBack();
   }
 
   private pick(index: number) {

@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { ENEMIES } from "./domain/enemies";
+import { openRun } from "./title.pilot";
 
 // Frame-time probe, after tests/perf.spec.ts: a busy run (400 exceptions on screen, every skill at rank 5) for 600
 // frames; prints the WebGL renderer, the median and 95th percentile wall-clock gap between frames, and Phaser's own
@@ -49,8 +50,7 @@ const percentile = (values: number[], p: number) =>
  * included, at the run time from which volleys fly.
  */
 async function busy(page: Page) {
-  await page.goto("/examples/context-overflow/");
-  await page.waitForFunction(`${RUN} && window.game.state === "running"`);
+  await openRun(page);
   await page.evaluate(`(() => { const r = ${RUN}; r.ms = ${ENEMIES.ioob.ranged!.volley! * 1000}; r.hp = r.maxHp = 1e9; r.collect = () => false;
     for (const id of ["grep", "edit", "sed", "bash", "subagent"]) r.ranks[id] = 5;
     const e = ${SCENE}.enemies, { x, y } = window.game.player;

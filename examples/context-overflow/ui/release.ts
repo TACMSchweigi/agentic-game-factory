@@ -3,6 +3,7 @@ import { COLOR, HEIGHT, TEXT, TINT, WIDTH } from "../design/tokens";
 import type { Release } from "../domain/drops";
 import { type ChoiceId, isSkill, SKILL_IDS, SKILLS, UPGRADE_IDS, UPGRADES } from "../domain/skills";
 import { CONFIRM, onKey } from "../systems/keys";
+import { flashStrength } from "../systems/settings";
 import { rect } from "./hud/parts";
 import type { UiLayer } from "./layer";
 import { Sparks } from "./release/sparks";
@@ -141,7 +142,7 @@ export class ReleasePanel {
     const since = this.t - SHAKE_MS;
     this.chest.y = CHEST_Y + Math.sin(this.t / 250) * 3;
     this.rays.setScale(RAYS_SCALE * Math.min(1, since / RAYS_GROW_MS)).setRotation(this.t / 1500);
-    this.flash.setAlpha(Math.max(0, 1 - since / FLASH_MS) * 0.8);
+    this.flash.setAlpha(Math.max(0, 1 - since / FLASH_MS) * 0.8 * flashStrength());
     this.banner.setScale(2 + 2 * Math.max(0, 1 - since / POP_MS));
     for (let k = 0; k < this.upgrades; k++) this.spin(k);
     const doneAt = FIRST_STOP_MS + (this.upgrades - 1) * STOP_STEP_MS + DONE_AFTER_MS;

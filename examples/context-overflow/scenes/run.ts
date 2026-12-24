@@ -21,15 +21,16 @@ import { onKey, Steering } from "../systems/keys";
 import { music } from "../systems/music";
 import { prepare } from "../systems/practice";
 import { loadSave } from "../systems/save";
+import { settings } from "../systems/settings";
 import { sfx, toggleMute } from "../systems/sound";
 import { GcBanner } from "../ui/gc";
 import { Hud } from "../ui/hud";
 import { HurtFlash } from "../ui/hurt";
 import { UiLayer } from "../ui/layer";
-import { pausedText } from "../ui/paused";
 import { ReleasePanel } from "../ui/release";
 import { Between } from "./between";
 import { Builds } from "./builds";
+import { addPause } from "./pause";
 import { Picks } from "./picks";
 import { Spawner } from "./spawner";
 
@@ -72,7 +73,6 @@ export class RunScene extends Phaser.Scene {
   private gcBanner!: GcBanner;
   private floor!: Floor;
   private steering!: Steering;
-  private paused!: Phaser.GameObjects.Text;
   // Hakui as the enemies' shots aim at it, refreshed by every walk(); Edit swipes the way it faces, its last move.
   private readonly target = { x: 0, y: 0, faceX: 1, faceY: 0, speed: 0 };
 
@@ -125,10 +125,17 @@ export class RunScene extends Phaser.Scene {
       },
       () => this.closeRelease(),
     );
-    this.paused = pausedText(this, layer);
+    addPause(
+      this,
+      layer,
+      (paused) => {
+        this.state = paused ? "paused" : "running";
+        if (!paused) this.hud.hideTooltip();
+      },
+      () => this.crash(),
+    );
     this.cameras.main.setZoom(ZOOM).startFollow(this.hakui.sprite, true);
     this.steering = new Steering(this);
-    onKey(this, "keydown-ESC", () => this.togglePause());
     onKey(this, "keydown-M", toggleMute);
   }
 
@@ -249,7 +256,7 @@ export class RunScene extends Phaser.Scene {
     if (item === "hotfix") run.heal(hotfixHeal(run.maxHp, Math.random));
     else if (item === "pull") this.tokens.pullAll();
     else if (item === "kill") {
-      this.cameras.main.flash(200, 255, 255, 255);
+      if (settings.flashes) this.cameras.main.flash(200, 255, 255, 255);
       this.enemies.killInView(hakui.x, hakui.y, WIDTH / 2, HEIGHT / 2);
     } else {
       this.state = "release";
@@ -272,12 +279,5 @@ export class RunScene extends Phaser.Scene {
   private crash() {
     this.state = "crashed";
     this.between.crash(this.run);
-  }
-
-  private togglePause() {
-    if (this.state !== "running" && this.state !== "paused") return;
-    this.state = this.state === "running" ? "paused" : "running";
-    this.paused.setVisible(this.state === "paused");
-    if (this.state === "running") this.hud.hideTooltip();
   }
 }

@@ -31,6 +31,11 @@ export function label(scene: Phaser.Scene, layer: UiLayer, x: number, y: number,
   return layer.ui(scene.add.text(x, y, " ", TEXT).setDepth(depth));
 }
 
+/** Colours `text` only where that changes it: Phaser draws and uploads the whole text again on every setColor. */
+export function recolor(text: Phaser.GameObjects.Text, color: string) {
+  if (text.style.color !== color) text.setColor(color);
+}
+
 /** Seconds as MM:SS, the survival timer's format. */
 export function clock(seconds: number) {
   const whole = Math.max(0, Math.floor(seconds));

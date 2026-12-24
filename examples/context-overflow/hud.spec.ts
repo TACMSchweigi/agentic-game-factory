@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { openRun } from "./title.pilot";
 
 test.describe.configure({ mode: "parallel" });
 
@@ -6,8 +7,7 @@ const SCENE = "window.game.run";
 const RUN = `${SCENE}.run`;
 
 async function open(page: Page) {
-  await page.goto("/examples/context-overflow/");
-  await page.waitForFunction(`${RUN} && window.game.state === "running"`);
+  await openRun(page);
   await page.evaluate(`${RUN}.hp = ${RUN}.maxHp = 1e9`);
 }
 

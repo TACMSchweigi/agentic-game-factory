@@ -3,6 +3,15 @@ import type Phaser from "phaser";
 /** The keys that confirm a choice on a panel. */
 export const CONFIRM = new Set(["Enter", "NumpadEnter", "Space"]);
 
+/** The keys that step back a screen; browsers keep Esc for themselves in fullscreen. */
+export const BACK = new Set(["Escape", "Backspace"]);
+
+/** The keys that move sideways along cards or change a setting, and which way. */
+export const SIDEWAYS: Record<string, 1 | -1> = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
+
+/** The keys that move a cursor up or down a list, and by how many rows. */
+export const MOVES: Record<string, number> = { ArrowUp: -1, KeyW: -1, ArrowDown: 1, KeyS: 1 };
+
 type MoveKeys = Record<"W" | "A" | "S" | "D" | "UP" | "DOWN" | "LEFT" | "RIGHT", Phaser.Input.Keyboard.Key>;
 
 /** The direction held on WASD or the arrow keys, each axis -1, 0 or 1. */

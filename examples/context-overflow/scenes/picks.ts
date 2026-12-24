@@ -60,7 +60,7 @@ export class Picks {
     if (this.step === "compact") {
       this.skill = run.compactable[index];
       const cards = run.offerSummaries().map((id) => summaryCard(run, id));
-      return this.show("summary", "SUMMARY", "PICK WHAT THE SUMMARY KEEPS   ESC BACK", cards, 1);
+      return this.show("summary", "SUMMARY", "PICK WHAT THE SUMMARY KEEPS   BACKSPACE BACK", cards, 1);
     }
     run.compact(this.skill, run.summaryChoices[index]);
     sfx.compact();
@@ -94,7 +94,7 @@ export class Picks {
   private compact(from: number) {
     const cards = this.run.offerCompaction().map((id) => compactingCard(this.run, id));
     const pick = mergeable(this.run) ? "MERGE TWO SKILLS OR HALVE ONE" : "PICK A SKILL TO HALVE";
-    this.show("compact", "/COMPACT", `CONTEXT FULL: ${pick}   ESC BACK`, cards, from);
+    this.show("compact", "/COMPACT", `CONTEXT FULL: ${pick}   BACKSPACE BACK`, cards, from);
   }
 
   private show(step: PickStep, title: string, hint: string, cards: readonly CardContent[], from: number) {

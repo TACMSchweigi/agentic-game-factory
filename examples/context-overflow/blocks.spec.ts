@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { openRun } from "./title.pilot";
 
 test.describe.configure({ mode: "parallel" });
 
@@ -13,8 +14,7 @@ type Block = { x: number; y: number; w: number; h: number };
  * with its middle; that block.
  */
 async function besideBlock(page: Page, gap: number) {
-  await page.goto("/examples/context-overflow/");
-  await page.waitForFunction(`${RUN} && window.game.state === "running"`);
+  await openRun(page);
   return page.evaluate<Block>(`(() => { const s = ${SCENE}, r = s.run; r.hp = r.maxHp = 1e9; r.ranks.grep = 0;
     s.spawner.update = () => {}; s.enemies.alive.fill(0); s.enemies.sprites.forEach((e) => e.setVisible(false));
     let block; for (let x = 480; !block; x += 320) block = s.blocks.at(x, 100);

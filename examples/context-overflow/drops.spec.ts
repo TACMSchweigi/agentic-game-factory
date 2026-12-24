@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { openRun } from "./title.pilot";
 
 // Each drop, put straight on Hakui, does what its name says; a RELEASE chest grants 1, 2 or 3 upgrades.
 
@@ -9,8 +10,7 @@ const RUN = `${SCENE}.run`;
 const DROP = (kind: string) => `${SCENE}.drops.drop("${kind}", window.game.player.x, window.game.player.y)`;
 
 async function open(page: Page) {
-  await page.goto("/examples/context-overflow/");
-  await page.waitForFunction(`${RUN} && window.game.state === "running"`);
+  await openRun(page);
   // No skill fires and no token counts, so only the drop changes what the test reads.
   await page.evaluate(`${RUN}.ranks.grep = 0; ${RUN}.collect = () => false`);
 }

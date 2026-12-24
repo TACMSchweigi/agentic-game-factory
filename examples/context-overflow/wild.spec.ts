@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { build, HAKUI, openSite, RUN, SCENE, shot, SITE } from "./site.pilot";
+import { openRun } from "./title.pilot";
 
 test.describe.configure({ mode: "parallel", timeout: 120_000 });
 
@@ -54,7 +55,7 @@ test("quest 17: the wild site takes the unbuilt first one's place, once that is 
 test("quest 17: building it takes the owned artifact to its wild values", async ({ page }, testInfo) => {
   await openWild(page, { owned: "react" });
   expect(await factors(page)).toEqual(near({ rate: 0.75, speed: 0.85 }));
-  await page.evaluate(`${HAKUI}.setPosition(${SITE}.x + 420, ${SITE}.y + 160)`);
+  await page.evaluate(`void ${HAKUI}.setPosition(${SITE}.x + 420, ${SITE}.y + 160)`);
   await page.waitForTimeout(200);
   await shot(page, testInfo.outputPath("quest17-site.png"));
   await page.evaluate(`${HAKUI}.y += 100`);
@@ -141,8 +142,7 @@ test("quest 17: each line in a wrong slot bursts out as 3 exceptions", async ({ 
 });
 
 test("quest 17: a drone picked after a blocked pipeline works at once", async ({ page }) => {
-  await page.goto("/examples/context-overflow/");
-  await page.waitForFunction(`${RUN} && window.game.state === "running"`);
+  await openRun(page);
   await page.evaluate(
     `(() => { const s = ${SCENE}; s.run.hp = 1e9; s.run.collect = () => false; s.skills.block(3000); })()`,
   );

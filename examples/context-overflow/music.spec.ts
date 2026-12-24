@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { openRun, openTitle } from "./title.pilot";
 
 // Measures what the game sends to the speakers: every node connected to the output also feeds an analyser. Without
 // enemies nothing plays a sound effect, so whatever is heard is the music.
@@ -7,7 +8,7 @@ test.describe.configure({ mode: "parallel" });
 
 const SCENE = "window.game.run";
 
-async function load(page: Page) {
+async function spy(page: Page) {
   await page.addInitScript(`(() => {
     window.starts = [];
     const { connect } = AudioNode.prototype;
@@ -29,15 +30,13 @@ async function load(page: Page) {
       return start.call(this, when, offset, ...rest);
     };
   })()`);
-  await page.goto("/examples/context-overflow/");
-  await page.waitForFunction(`${SCENE}?.run && window.game.state === "running"`);
-  await page.evaluate(`${SCENE}.spawner.update = () => {}; ${SCENE}.enemies.cull(0, 0, 0)`);
 }
 
 /** Opens a run with its music playing. */
 async function open(page: Page) {
-  await load(page);
-  await page.keyboard.press("d");
+  await spy(page);
+  await openRun(page);
+  await page.evaluate(`${SCENE}.spawner.update = () => {}; ${SCENE}.enemies.cull(0, 0, 0)`);
   await heard(page);
 }
 
@@ -55,9 +54,10 @@ async function silent(page: Page) {
 test("quest 24: the music starts with the first key press, and M silences it and brings it back", async ({
   page,
 }) => {
-  await load(page);
+  await spy(page);
+  await openTitle(page);
   await silent(page);
-  await page.keyboard.press("d");
+  await page.keyboard.press("ArrowDown");
   await heard(page);
   await page.keyboard.press("m");
   await silent(page);
@@ -73,15 +73,15 @@ test("quest 24: the music plays through a level-up, and Esc halts it until the r
   await silent(page);
   await page.keyboard.press("Escape");
   await heard(page);
-  const starts = await page.evaluate<number[]>("window.starts");
-  expect(starts).toHaveLength(2);
+  // The title may have played before the run.
+  const starts = await page.evaluate<number[]>("window.starts.slice(-2)");
   expect(starts[0]).toBe(0);
   expect(starts[1]).toBeGreaterThan(0);
   await page.evaluate(`${SCENE}.tokens.drop(window.game.player.x, window.game.player.y, 20)`);
   await page.waitForFunction(`window.game.state === "levelup"`);
   await page.waitForTimeout(1000); // the level-up's own arpeggio is over
   await heard(page);
-  expect(await page.evaluate("window.starts.length")).toBe(2);
+  expect(await page.evaluate("window.starts.slice(-2)")).toEqual(starts);
 });
 
 test("quest 24: a crash stops the music, and the next run starts it from the top", async ({ page }) => {
@@ -91,7 +91,7 @@ test("quest 24: a crash stops the music, and the next run starts it from the top
   await silent(page);
   await page.keyboard.press("r");
   await heard(page);
-  expect(await page.evaluate("window.starts")).toEqual([0, 0]);
+  expect(await page.evaluate("window.starts.slice(-2)")).toEqual([0, 0]);
 });
 
 test("quest 24: a hidden tab is silent", async ({ page }) => {

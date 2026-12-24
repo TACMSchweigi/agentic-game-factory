@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { openRun } from "./title.pilot";
 
 // /compact: a level-up card that would push context past 100k is marked; picking it halves a skill, takes 1 of 3
 // summaries, then applies the card.
@@ -9,8 +10,7 @@ const SCENE = "window.game.run";
 const RUN = `${SCENE}.run`;
 
 async function open(page: Page) {
-  await page.goto("/examples/context-overflow/");
-  await page.waitForFunction(`${RUN} && window.game.state === "running"`);
+  await openRun(page);
   await page.evaluate(`${RUN}.hp = ${RUN}.maxHp = 1e9; ${RUN}.collect = () => false; ${RUN}.seed(1)`);
 }
 

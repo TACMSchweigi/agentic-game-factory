@@ -60,7 +60,7 @@ Input: keyboard. Works with a coding agent: every day.
     picked again adds 90% of its last step. Rarely (5%, once per run) +1 PROJECTILE takes a
     summary's place: a second Grep beam at the next enemy, an Edit swipe behind Hakui, a Bash blast on the
     next-densest cluster, one more drone and a second SED swipe off the first one's path, for 15% less
-    damage. Then the card applies, or /compact repeats while it still overflows. Esc steps back a screen. RELEASE chests roll only picks that fit. On the
+    damage. Then the card applies, or /compact repeats while it still overflows. Esc or Backspace steps back a screen. RELEASE chests roll only picks that fit. On the
     pause screen, the context bar's tooltip explains context and lists the summaries taken.
 - **Merge:** with Grep and Edit both at rank 5, the overflowing pick counted, /compact's first card merges them into
   **SED** at rank 1, then a summary follows as ever. SED replaces both for the rest of the run: a crescent 56 px
@@ -143,15 +143,22 @@ Input: keyboard. Works with a coding agent: every day.
   field merge into fewer, bigger ones. Past minute 5 pauses come more often, 60 s apart from minute
   15, and from 10:00 every third is a 3 s FULL GC that heals every enemy to full HP.
 
+- **Start screen:** the game opens on a title in the look of Vim's intro screen, with START, RULES (`.rules/`)
+  and SETTINGS, the music playing. The settings are kept in the browser: sound and music volume, bright flashes,
+  screen shake, damage numbers and pausing when the window loses focus; fullscreen is a switch that a reload
+  resets. Ending a run from the pause screen pays its merged PRs and shows its summary, as a crash does.
+
 ## Controls
 
 - WASD or the arrow keys: move.
 - Attacks fire automatically.
 - 1, 2, 3 (or arrow keys and Enter): pick a level-up or compaction option.
 - Enter or Space: skip a RELEASE chest's animation ahead, then close it.
-- Esc: pause.
-- R: new run after a crash. Enter on the crash screen opens the rules: Up/Down (or W/S) select,
-  Enter buys, Esc goes back.
+- Esc or P: pause and go on; there, T ends the run. In fullscreen the browser takes Esc to leave it, which pauses too:
+  P pauses and Backspace steps back without leaving it.
+- Title: Up/Down (or W/S) select, Enter opens, Left/Right (or A/D) change a setting, Esc or Backspace goes back. M mutes everywhere.
+- R: new run after a crash. T: back to the title. Enter on the crash screen opens the rules: Up/Down (or W/S) select,
+  Enter buys, Esc or Backspace goes back.
 
 ## Art direction
 
@@ -335,12 +342,15 @@ Input: keyboard. Works with a coding agent: every day.
       silence it. Habit: Small diffs. One oscillator per instrument replaced a node per note and
       left the sound code almost untouched; the person's ear found a wrong note no test could, and the full
       check found a browser warning that the reviews had missed.
-- [ ] 25. Start screen: the game opens on a title with START, RULES (`.rules/`, until now only
+- [x] 25. Start screen: the game opens on a title with START, RULES (`.rules/`, until now only
       reachable after a crash) and SETTINGS, worked with the keyboard like the other screens. The
       settings hold the sound and music volume and whatever else the plan finds common and useful,
       such as fullscreen, and are saved in `localStorage`. The crash and pause screens lead back to
       it. Done when: a test starts a run from the title, a test buys a rule from the title and sees
       it apply in the next run, and a test changes a volume and finds it kept after a reload.
+      Habit: Test first. The seven tests failed on the old build, yet the bugs that hurt lay outside them: a screenshot
+      showed T skipping the summary, and the code review found that browsers take Esc in fullscreen, which trapped the
+      player in the settings. The person's playtest is pending.
 - [ ] 26. More merges: the other five pairs of rank 5 skills merge on /compact too, each into a skill of its own, such
       as Grep + Bash into XARGS (a beam that sets off a small blast on every enemy it hits) and Edit + Subagent into
       WORKTREES (drones that swipe as they orbit). Edit + Bash and Bash + Subagent need context.md. Done when: a test

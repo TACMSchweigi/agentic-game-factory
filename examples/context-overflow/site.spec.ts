@@ -16,7 +16,7 @@ test("quest 16: the site opens off-screen, and an arrow points to it", async ({ 
   expect(dx >= 480 + 370 || dy >= 270 + 150, `${dx}, ${dy} lies outside the view`).toBe(true);
   await page.waitForFunction(`${SCENE}.builds.pointer.arrow.visible`);
   await shot(page, testInfo.outputPath("quest16-arrow.png"));
-  await page.evaluate(`${HAKUI}.setPosition(${SITE}.x + 370, ${SITE}.y + 70)`);
+  await page.evaluate(`void ${HAKUI}.setPosition(${SITE}.x + 370, ${SITE}.y + 70)`);
   await page.waitForFunction(`!${SCENE}.builds.pointer.arrow.visible`);
   await page.waitForTimeout(100);
   await shot(page, testInfo.outputPath("quest16-site.png"));
@@ -55,7 +55,7 @@ test("quest 16: a line shoved diagonally goes into slot 1, and 1.5 s on the pad 
   await openSite(page, "html");
   const [first] = await page.evaluate<Piece[]>(`${SITE}.pieces.map((p) => ({ ...p }))`);
   const at = `${SITE}.pieces[0]`;
-  await page.evaluate(`${HAKUI}.setPosition(${first.x - BODY - 2}, ${first.y + LINE_H / 2 - 4})`);
+  await page.evaluate(`void ${HAKUI}.setPosition(${first.x - BODY - 2}, ${first.y + LINE_H / 2 - 4})`);
   await page.keyboard.down("KeyD");
   await page.keyboard.down("KeyS");
   await page.waitForFunction(`${at}.x > ${first.x + 30} && ${at}.y > ${first.y + 30}`);

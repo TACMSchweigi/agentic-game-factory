@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { shoot } from "../../tests/game";
+import { openRun } from "./title.pilot";
 
 // Times are run time (run.seconds), which a slow frame stretches less than the wall clock; the wall-clock timeouts
 // leave room for a loaded machine.
@@ -31,11 +32,6 @@ const run = (page: Page) =>
     upgrades: { ...r.upgrades }, dealt: { ...r.dealt }, seconds: r.seconds, speed: r.speed, pickup: r.pickup,
     grep: r.cooldown("grep") } })()`) as Promise<Run>;
 
-async function open(page: Page) {
-  await page.goto("/examples/context-overflow/");
-  await page.waitForFunction(`${RUN} && window.game.state === "running"`);
-}
-
 /**
  * Plays until the page-side expression `until` holds, picking option 1 whenever a level-up is offered: a level-up
  * stops the run clock until a pick.
@@ -61,7 +57,7 @@ async function play(page: Page, until: string, timeout = 60_000) {
 const immortal = (page: Page) => page.evaluate(`${RUN}.hp = ${RUN}.maxHp = 1e9`);
 
 test("quest 1: D moves Hakui right across the tiled floor", async ({ page }, testInfo) => {
-  await open(page);
+  await openRun(page);
   const before = await page.evaluate<number>("window.game.player.x");
   await page.keyboard.down("KeyD");
   await page.waitForTimeout(1000);
@@ -89,7 +85,7 @@ test("quest 1: D moves Hakui right across the tiled floor", async ({ page }, tes
 
 test("quest 2: an idle Hakui crashes within 30 s, and R starts a new run", async ({ page }) => {
   test.setTimeout(120_000);
-  await open(page);
+  await openRun(page);
   // Luck can carry an idle run past 30 s: a second skill from a level-up to 38 s, a late KILL -9 to 33 s.
   await noLevelUp(page);
   await page.evaluate(`${SCENE}.drops.roll = () => {}`);
@@ -105,7 +101,7 @@ test("quest 2: an idle Hakui crashes within 30 s, and R starts a new run", async
 
 test("quest 3: Grep kills within 5 s, and the pools keep the display list's size", async ({ page }) => {
   test.setTimeout(90_000);
-  await open(page);
+  await openRun(page);
   await immortal(page);
   const children = () => page.evaluate(`${SCENE}.children.length`);
   await play(page, `${RUN}.seconds >= 1 && window.game.state === "running"`);
@@ -122,7 +118,7 @@ test("quest 3: Grep kills within 5 s, and the pools keep the display list's size
 });
 
 test("quest 4: a kill's token reaches the XP bar", async ({ page }) => {
-  await open(page);
+  await openRun(page);
   // An exception right next to Hakui: Grep kills it, and its token drops inside the pickup radius.
   await page.evaluate(`${SCENE}.enemies.spawn("npe", window.game.player.x + 20, window.game.player.y)`);
   await page.waitForFunction(`${RUN}.kills > 0 && (${RUN}.xp > 0 || ${RUN}.level > 1)`);
@@ -136,7 +132,7 @@ test("quest 4: a full XP bar stops the run on a level-up, and each upgrade chang
   page,
 }) => {
   test.setTimeout(60_000);
-  await open(page);
+  await openRun(page);
   await immortal(page);
   const changes: Record<string, (was: Run, now: Run) => boolean> = {
     inference: (was, now) => now.speed > was.speed,
@@ -164,7 +160,7 @@ test("quest 5: Grep, Edit, Bash and Subagent each deal damage, and the HUD shows
   page,
 }, testInfo) => {
   test.setTimeout(90_000);
-  await open(page);
+  await openRun(page);
   await immortal(page);
   // Five level-ups onto all four skills can overflow the context window, and play() answers no /compact.
   await noLevelUp(page);
@@ -196,7 +192,7 @@ test("quest 5: Grep, Edit, Bash and Subagent each deal damage, and the HUD shows
 });
 
 test("a hit on an exception shows its damage, and a hit on Hakui turns it red", async ({ page }) => {
-  await open(page);
+  await openRun(page);
   // Grep's 10 damage kills an exception in one hit: its number is two digits.
   await page.evaluate(`${SCENE}.enemies.spawn("npe", window.game.player.x + 40, window.game.player.y)`);
   // In one look: under load the number has faded by the time of a second call.
@@ -217,7 +213,7 @@ const away = (i: number | string) =>
 const noLevelUp = (page: Page) => page.evaluate(`${RUN}.collect = () => false`);
 
 test("Edit throws the exceptions just past its blade back, away from Hakui", async ({ page }) => {
-  await open(page);
+  await openRun(page);
   await immortal(page);
   // An NPE 44 px in front of Hakui: past the blade's 34 px reach, inside its shove. Edit, the only skill, swipes now.
   const i = await page.evaluate<number>(`(() => { const i = ${SCENE}.enemies.spawn("npe",
@@ -229,7 +225,7 @@ test("Edit throws the exceptions just past its blade back, away from Hakui", asy
 test("Subagent's spun-up drones kill an NPE in one hit and throw the ones beside it back", async ({
   page,
 }) => {
-  await open(page);
+  await openRun(page);
   await immortal(page);
   await noLevelUp(page);
   await page.evaluate(`${RUN}.ranks.grep = 0; ${RUN}.ranks.subagent = 1`);

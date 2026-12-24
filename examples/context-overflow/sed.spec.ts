@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { openRun } from "./title.pilot";
 
 // SED: Grep 5 and Edit 5 merge into it on /compact; its swipes fly at the nearest enemy and pierce. A test holds its
 // rate limit (skills.timers) to place enemies first, then lets it fire once and reads each hit's run time.
@@ -11,8 +12,7 @@ const SKILLS = `${SCENE}.skills`;
 const HOLD = 1e9;
 
 async function start(page: Page) {
-  await page.goto("/examples/context-overflow/");
-  await page.waitForFunction(`${RUN} && window.game.state === "running"`);
+  await openRun(page);
   await page.evaluate(`${RUN}.hp = ${RUN}.maxHp = 1e9; ${RUN}.collect = () => false`);
 }
 

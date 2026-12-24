@@ -1,7 +1,23 @@
+import { MAX_VOLUME } from "../domain/settings";
+import { settings } from "./settings";
+
 // Sound as code: short chiptune blips scheduled on one AudioContext, no audio files.
 export const audio = new AudioContext();
-export const master = audio.createGain();
+const master = audio.createGain();
 master.connect(audio.destination);
+const effects = audio.createGain();
+effects.connect(master);
+/** What the music plays into. */
+export const musicOut = audio.createGain();
+musicOut.connect(master);
+
+/** Sets the volumes the settings hold. */
+export function applyVolumes() {
+  effects.gain.value = settings.sound / MAX_VOLUME;
+  musicOut.gain.value = settings.music / MAX_VOLUME;
+}
+applyVolumes();
+
 // Mute survives a reload; storage can be blocked (private mode, sandboxed iframe), so it starts unmuted then.
 const MUTE_KEY = "context-overflow-muted";
 let muted = (() => {
@@ -46,7 +62,7 @@ function tone(frequency: number, start: number, seconds: number, slide: number, 
   osc.frequency.exponentialRampToValueAtTime(frequency * slide, at + seconds);
   gain.gain.setValueAtTime(voice.volume, at);
   gain.gain.exponentialRampToValueAtTime(0.0001, at + seconds);
-  osc.connect(gain).connect(master);
+  osc.connect(gain).connect(effects);
   osc.start(at);
   osc.stop(at + seconds);
 }
@@ -72,7 +88,7 @@ function whoosh(volume = 0.25) {
   filter.frequency.exponentialRampToValueAtTime(300, at + WHOOSH_S);
   gain.gain.setValueAtTime(volume, at);
   gain.gain.exponentialRampToValueAtTime(0.0001, at + WHOOSH_S);
-  source.connect(filter).connect(gain).connect(master);
+  source.connect(filter).connect(gain).connect(effects);
   source.start(at);
   source.stop(at + WHOOSH_S);
 }
@@ -115,6 +131,8 @@ export const sfx = {
   },
   gc: () => tone(220, 0, 0.6, 0.25, SAW),
 };
+
+export const isMuted = () => muted;
 
 /** M mutes and unmutes every sound. */
 export function toggleMute() {

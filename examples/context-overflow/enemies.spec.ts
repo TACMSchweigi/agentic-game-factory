@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { ENEMIES } from "./domain/enemies";
 import { GC_PAUSES } from "./domain/gc";
+import { openRun } from "./title.pilot";
 
 test.describe.configure({ mode: "parallel" });
 
@@ -12,8 +13,7 @@ const RUN = `${SCENE}.run`;
  * `window.spawned` counts every NullPointerException spawned from then on.
  */
 async function quiet(page: Page) {
-  await page.goto("/examples/context-overflow/");
-  await page.waitForFunction(`${RUN} && window.game.state === "running"`);
+  await openRun(page);
   await page.evaluate(`(() => { const s = ${SCENE}, r = s.run; r.hp = r.maxHp = 1e9; r.ranks.grep = 0;
     s.spawner.update = () => {}; const e = s.enemies; for (let i = 0; i < e.alive.length; i++) e.alive[i] = 0;
     const spawn = e.spawn.bind(e); window.spawned = 0;

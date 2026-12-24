@@ -54,7 +54,7 @@ export class RulesPanel {
       this.prs,
       ...this.rows,
       this.detail,
-      text(LEFT, 460, "UP/DOWN: SELECT  ENTER: BUY\nESC: BACK  R: NEW SESSION", COLOR.dim),
+      text(LEFT, 460, "UP/DOWN: SELECT  ENTER: BUY\nBACKSPACE: BACK  R: NEW SESSION", COLOR.dim),
     );
     this.hide();
   }

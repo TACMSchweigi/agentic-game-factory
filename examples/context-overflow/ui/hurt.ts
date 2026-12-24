@@ -1,6 +1,7 @@
 import type Phaser from "phaser";
 import { VIGNETTE } from "../design/art";
 import { WIDTH } from "../design/tokens";
+import { flashStrength, shake } from "../systems/settings";
 import type { UiLayer } from "./layer";
 
 const PEAK = 0.5;
@@ -29,7 +30,7 @@ export class HurtFlash {
 
   show() {
     this.left = FADE_MS;
-    this.camera.shake(SHAKE_MS, SHAKE);
+    shake(this.camera, SHAKE_MS, SHAKE);
   }
 
   /** Fades the red edges out over FADE_MS, easing out. */
@@ -37,6 +38,6 @@ export class HurtFlash {
     if (this.left <= 0) return;
     this.left = Math.max(0, this.left - ms);
     const t = this.left / FADE_MS;
-    this.vignette.setVisible(t > 0).setAlpha(PEAK * t * t);
+    this.vignette.setVisible(t > 0).setAlpha(PEAK * t * t * flashStrength());
   }
 }
