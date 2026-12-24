@@ -12,9 +12,8 @@ const ROW_Y = 150;
 const ROW_H = 26;
 
 function amount(id: RuleId, value: number) {
-  if (id === "context") return `+${value}K`;
-  if (id === "retry") return `+${value}`;
-  return `+${Math.round(value * 100)}%`;
+  const { unit } = RULES[id];
+  return `+${unit === "%" ? Math.round(value * 100) : value}${unit}`;
 }
 
 function rowColor(selected: boolean, cost: number | undefined, prs: number) {

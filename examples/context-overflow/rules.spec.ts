@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { RULE_IDS, type RuleId } from "./domain/rules";
 import { SAVE_KEY } from "./systems/save";
-import { openRun } from "./title.pilot";
+import { openRun, savePrs } from "./title.pilot";
 
 test.describe.configure({ mode: "parallel" });
 
@@ -10,9 +10,7 @@ const RUN = `${SCENE}.run`;
 
 /** Opens the game with `prs` merged PRs saved, crashes the first run at once and opens the rules screen. */
 async function openRules(page: Page, prs: number) {
-  await page.addInitScript(
-    `localStorage.getItem("${SAVE_KEY}") ?? localStorage.setItem("${SAVE_KEY}", '{"prs":${prs}}')`,
-  );
+  await savePrs(page, prs);
   await openRun(page);
   await page.evaluate(`(() => { const r = ${RUN}; r.invulnerableUntil = 0; r.hurt(r.hp); })()`);
   await page.waitForFunction(`window.game.state === "crashed"`);

@@ -3,6 +3,7 @@ import { type CardContent, choiceCard, compactingCard, summaryCard } from "../do
 import { mergeInto } from "../domain/compaction";
 import type { Run } from "../domain/run";
 import { isSkill, type SkillId } from "../domain/skills";
+import { onKey } from "../systems/keys";
 import { sfx } from "../systems/sound";
 import { Choices } from "../ui/choices";
 import type { UiLayer } from "../ui/layer";
@@ -16,7 +17,7 @@ export type PickState = "levelup" | "compact" | "running";
 /**
  * A level-up's picks. A card that would overflow the context window opens /compact: halve a skill or merge two, take a summary,
  * then the card applies, or /compact comes back while it still overflows. Esc steps back a screen, and nothing changes
- * until the summary is taken.
+ * until the summary is taken. On a level-up, R asks for new cards and X denies the highlighted one (permissions.md).
  */
 export class Picks {
   private readonly run: Run;
@@ -36,6 +37,11 @@ export class Picks {
       (index) => this.choose(index),
       () => this.back(),
     );
+    onKey(scene, "keydown", ({ code, repeat }) => {
+      if (this.step !== "levelup" || repeat) return;
+      if (code === "KeyR") this.ask();
+      else if (code === "KeyX") this.deny();
+    });
   }
 
   /** Offers a level-up's cards; `from` is the side they slide in from, 0 for none. */
@@ -43,6 +49,21 @@ export class Picks {
     sfx.levelUp();
     this.run.offer(Math.random);
     this.levelUp(from);
+  }
+
+  private ask() {
+    if (!this.run.permissions.ask(this.run, Math.random)) return;
+    sfx.levelUp();
+    this.levelUp(1);
+  }
+
+  private deny() {
+    const { run, panel } = this;
+    const at = panel.highlight;
+    if (!run.permissions.deny(run, at, Math.random)) return;
+    sfx.denied();
+    this.levelUp(0);
+    panel.select(Math.min(at, run.choices.length - 1));
   }
 
   private choose(index: number) {
@@ -87,8 +108,11 @@ export class Picks {
   }
 
   private levelUp(from: number) {
-    const cards = this.run.choices.map((id) => choiceCard(this.run, id));
-    this.show("levelup", "LEVEL UP", "1 2 3, OR ARROWS AND ENTER", cards, from);
+    const { run } = this;
+    const cards = run.choices.map((id) => choiceCard(run, id));
+    const { asks, denials } = run.permissions;
+    const uses = asks || denials ? `\nR ASK AGAIN ${asks}   X DENY ${denials}` : "";
+    this.show("levelup", "LEVEL UP", `1 2 3, OR ARROWS AND ENTER${uses}`, cards, from);
   }
 
   private compact(from: number) {

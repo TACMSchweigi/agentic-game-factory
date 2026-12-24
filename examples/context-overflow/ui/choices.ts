@@ -49,7 +49,8 @@ export class Choices {
   private inset = 0;
   private shown = false;
   private count = 0;
-  private highlight = 0;
+  /** The highlighted card. */
+  highlight = 0;
 
   constructor(scene: Phaser.Scene, layer: UiLayer, onChoose: (index: number) => void, onBack: () => void) {
     this.scene = scene;
@@ -78,7 +79,11 @@ export class Choices {
         .setOrigin(0.5)
         .setScale(2),
     );
-    this.hint = this.add(scene.add.text(WIDTH / 2, TOP + CARD_H + 30, "", TEXT).setOrigin(0.5, 0));
+    this.hint = this.add(
+      scene.add
+        .text(WIDTH / 2, TOP + CARD_H + 30, "", { ...TEXT, align: "center", lineSpacing: 10 })
+        .setOrigin(0.5, 0),
+    );
     for (let i = 0; i < CARDS; i++) this.cards.push(this.card(i));
     this.setVisible(false);
     onKey(scene, "keydown", (event) => this.key(event));
@@ -129,7 +134,8 @@ export class Choices {
     if (index < this.count) this.onChoose(index);
   }
 
-  private select(index: number) {
+  /** Highlights the card at `index`. */
+  select(index: number) {
     this.highlight = index;
     this.outline.x = LEFT + this.inset + index * (CARD_W + GAP) - OUTLINE + this.applied;
   }

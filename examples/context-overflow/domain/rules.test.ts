@@ -54,7 +54,16 @@ describe("a save with rule files", () => {
 });
 
 describe("a run with rule files", () => {
-  const rules = { performance: 1, caching: 1, review: 3, scope: 2, critical: 2, context: 1, retry: 1 };
+  const rules = {
+    ...NO_RULES,
+    performance: 1,
+    caching: 1,
+    review: 3,
+    scope: 2,
+    critical: 2,
+    context: 1,
+    retry: 1,
+  };
 
   it("starts with their bonuses", () => {
     const plain = new Run();

@@ -84,8 +84,12 @@ Input: keyboard. Works with a coding agent: every day.
   speed, 15/25/40 PRs), `caching.md` (+25/15/10% pickup radius, 15/25/40), `review.md` (+5/5/5%
   damage, 20/35/55), `scope.md` (+10/5/5% area, 20/35/55), `critical.md` (5/5/5% crit chance, a
   crit deals 2x and its number shows amber, 20/35/55), `context.md` (+20/10/10k context,
-  40/60/90) and `retry.md` (a revive per run at half HP with 2 s invulnerability, 40/80). Rank 1
-  of all seven costs 170, about 8 runs of 10 to 15 minutes; every rank 800, about 40.
+  40/60/90), `retry.md` (a revive per run at half HP with 2 s invulnerability, 40/80) and
+  `permissions.md` (2/3/4 ASK and as many DENY per run, 30/50/75). Rank 1
+  of all eight costs 200, about 9 runs of 10 to 15 minutes; every rank 955, about 48.
+- **ASK and DENY** (`permissions.md`), on a level-up's cards only: ASK deals three new ones, DENY removes the highlighted
+  one for the rest of the run, from chests too, and deals another in its place. Neither spends the level-up. A denied
+  skill keeps its ranks and gains no more.
 - **Build site:** once per run, at a random time between minutes 2 and 6, a fenced site opens
   off-screen and an arrow points to it. It holds a Java method with 3 empty slots and 5 loose
   lines: the 3 it needs and 2 decoys that look right but make it do the wrong thing. Hakui shoves a
@@ -164,7 +168,8 @@ Input: keyboard. Works with a coding agent: every day.
 
 - WASD or the arrow keys: move.
 - Attacks fire automatically.
-- 1, 2, 3 (or arrow keys and Enter): pick a level-up or compaction option.
+- 1, 2, 3 (or arrow keys and Enter): pick a level-up or compaction option. With `permissions.md`, R asks for new
+  level-up cards and X denies the highlighted one.
 - Enter or Space: skip a RELEASE chest's animation ahead, then close it.
 - Esc or P: pause and go on; there, T ends the run. In fullscreen the browser takes Esc to leave it, which pauses too:
   P pauses and Backspace steps back without leaving it.
@@ -399,6 +404,10 @@ Input: keyboard. Works with a coding agent: every day.
       Mechanics). Done when: a test per rule passes, and screenshots show three cards with icons, a glow that grows while
       Hakui stands, and a shield that breaks on a hit and comes back. Habit: Grill me. Asking what felt weak in
       the idea list before planning changed TECH DEBT and the order, and cost one message instead of a quest.
+- [x] 34. permissions.md, an eighth rule file: 2, 3 and 4 ASK (R, three new level-up cards) and DENY (X, a card gone for the
+      run) for 30, 50 and 75 merged PRs. Done when: a test buys it, asks for new cards and denies one, and a test per
+      rule passes. Habit: Test first. Seven tests failed before the code existed and passed after it, yet a code
+      review found the case none laid out: a DENY spent on a card that was denied already.
 - [ ] 27. WORKTREES, a candidate: Edit and Subagent merge into drones that swipe as they orbit. Not every pair has to
       merge, so quests 27 to 30 stand only if they survive the plan for more variety (more skills, rules, stats and
       artifacts). Each design is agreed with the person first. Done when: a test sees the merge offered, takes it and

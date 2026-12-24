@@ -21,10 +21,11 @@ export const PRACTISING = asked !== null;
  * `classcast` send one of that kind at a Hakui without skills; `?practice=projectile` starts a normal run with every skill and +1 PROJECTILE,
  * `?practice=sed`, or another merged skill, one with the two skills it merges at rank 5, for the next new skill to merge.
  * `?practice=upgrades` one with LONG THINK, HOT PATH and TRY/CATCH.
+ * `?practice=permissions` one with permissions.md at its top rank.
  * A built game drops it, as such a run would earn merged PRs for nothing.
  */
 export const PRACTICE =
-  asked === null || asked === "projectile" || asked === "upgrades" || PAIR
+  asked === null || asked === "projectile" || asked === "upgrades" || asked === "permissions" || PAIR
     ? undefined
     : (KINDS.find((kind) => kind === asked) ?? "mild");
 /** The enemy to practise against. */
@@ -47,6 +48,7 @@ export function prepare(run: Run) {
     run.summaries.projectile = 1;
   }
   if (asked === "upgrades") Object.assign(run.upgrades, { inference: 2, think: 2, hotpath: 2, trycatch: 1 });
+  if (asked === "permissions") run.permissions.asks = run.permissions.denials = 4;
   if (PAIR) for (const id of PAIR) run.ranks[id] = MAX_RANK;
   if (!PRACTICE_ENEMY) return;
   const picks = PICKS[PRACTICE_ENEMY];

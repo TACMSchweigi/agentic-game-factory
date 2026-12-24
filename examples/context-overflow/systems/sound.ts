@@ -119,6 +119,7 @@ export const sfx = {
     tone(740, 0.05, 0.18, 0.8, TRIANGLE);
   },
   shieldBack: () => tone(990, 0, 0.12, 1.4, TRIANGLE),
+  denied: () => tone(260, 0, 0.14, 0.6, SQUARE),
   slot: () => tone(660, 0, 0.08, 1.2, SQUARE),
   buildFailed: () => {
     tone(220, 0, 0.18, 0.9, SAW);

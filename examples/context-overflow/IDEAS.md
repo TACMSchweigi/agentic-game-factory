@@ -70,7 +70,7 @@ Let only two or three pairs among these merge, chosen for being guessable: THREA
 
 | Name and rule                                                                                                              | From            | New decision                 | Effort |
 | -------------------------------------------------------------------------------------------------------------------------- | --------------- | ---------------------------- | ------ |
-| **permissions.md**: per run, a few RETRY (new cards) and DENY (card gone for the run), one key each                        | Refresh, Banish | Steering toward a merge      | S      |
+| **permissions.md** (quest 34): per run, a few ASK (new cards) and DENY (card gone for the run), one key each               | Refresh, Banish | Steering toward a merge      | S      |
 | **CHANGELOG.md**: about 15 tasks, each adding a skill, upgrade or artifact to the pool ("kill an elite without being hit") | Quests          | A goal beyond surviving      | M      |
 | **.gitignore**: before a run, exclude up to 2 things from the offers                                                       | Toggler         | Building the deck beforehand | M      |
 | **MAN PAGES**: lists merges found, never how many remain; rare `// TODO` lines in the floor's code hint at one             | Secrets         | Makes merges a hunt          | M      |

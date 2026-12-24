@@ -5,10 +5,14 @@ import { hotPathAt } from "./upgrades";
 /** pom.xml: the kinds of upgrade a run holds at most. */
 export const MAX_KINDS = 4;
 
+/** The cards a level-up offers. */
+export const CHOICES = 3;
+
 /** What the pool reads of a run. */
-type Offering = Parameters<typeof obtainable>[0] & {
+export type Offering = Parameters<typeof obtainable>[0] & {
   readonly upgrades: Readonly<Record<UpgradeId, number>>;
   readonly speed: number;
+  readonly permissions: { readonly denied: readonly ChoiceId[] };
   speedWith(n: number): number;
   overflows(id: ChoiceId): boolean;
 };
@@ -26,10 +30,15 @@ function takeable(run: Offering, id: UpgradeId) {
   return id !== "hotpath" || bonus(n + 1) > bonus(n);
 }
 
-/** Everything a level-up may offer; with `fitting`, a chest's, no skill rank that would overflow the context window. */
+/**
+ * Everything a level-up may offer; with `fitting`, a chest's, no skill rank that would overflow the context window.
+ * Denied picks stay out, unless nothing else is left: a chest must have something to grant.
+ */
 export function pool(run: Offering, fitting: boolean): ChoiceId[] {
-  return [
+  const all = [
     ...SKILL_IDS.filter((id) => obtainable(run, id) && !(fitting && run.overflows(id))),
     ...UPGRADE_IDS.filter((id) => takeable(run, id)),
   ];
+  const allowed = all.filter((id) => !run.permissions.denied.includes(id));
+  return allowed.length ? allowed : all;
 }

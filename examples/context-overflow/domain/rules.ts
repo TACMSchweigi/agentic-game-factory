@@ -1,6 +1,6 @@
 // Rule files: permanent bonuses bought between runs with merged PRs, one rank at a time. Each rank costs more and
-// adds no more than the one before. Rank 1 of all seven costs 170 PRs, about 8 runs of 10 to 15 minutes; every rank
-// costs 800.
+// adds no more than the one before. Rank 1 of all eight costs 200 PRs, about 9 runs of 10 to 15 minutes; every rank
+// costs 955.
 export const RULE_IDS = [
   "performance",
   "caching",
@@ -9,22 +9,60 @@ export const RULE_IDS = [
   "critical",
   "context",
   "retry",
+  "permissions",
 ] as const;
 export type RuleId = (typeof RULE_IDS)[number];
 /** The rank bought of each rule file, 0 for one not bought. */
 export type RuleRanks = Record<RuleId, number>;
 
-/** A rule file: what one rank adds (`steps[r]` for rank r + 1, a fraction or k tokens or revives) and costs. */
-export type Rule = { file: string; text: string; steps: readonly number[]; prices: readonly number[] };
+/** A rule file: what one rank adds (`steps[r]` for rank r + 1, a fraction shown in `%`, k tokens or a count) and costs. */
+export type Rule = {
+  file: string;
+  text: string;
+  unit: "%" | "K" | "";
+  steps: readonly number[];
+  prices: readonly number[];
+};
 
 export const RULES: Record<RuleId, Rule> = {
-  performance: { file: "performance.md", text: "MOVE SPEED", steps: [0.1, 0.05, 0.05], prices: [15, 25, 40] },
-  caching: { file: "caching.md", text: "PICKUP RADIUS", steps: [0.25, 0.15, 0.1], prices: [15, 25, 40] },
-  review: { file: "review.md", text: "DAMAGE", steps: [0.05, 0.05, 0.05], prices: [20, 35, 55] },
-  scope: { file: "scope.md", text: "AREA", steps: [0.1, 0.05, 0.05], prices: [20, 35, 55] },
-  critical: { file: "critical.md", text: "CRIT, 2X DAMAGE", steps: [0.05, 0.05, 0.05], prices: [20, 35, 55] },
-  context: { file: "context.md", text: "CONTEXT WINDOW", steps: [20, 10, 10], prices: [40, 60, 90] },
-  retry: { file: "retry.md", text: "REVIVE AT HALF HP", steps: [1, 1], prices: [40, 80] },
+  performance: {
+    file: "performance.md",
+    text: "MOVE SPEED",
+    unit: "%",
+    steps: [0.1, 0.05, 0.05],
+    prices: [15, 25, 40],
+  },
+  caching: {
+    file: "caching.md",
+    text: "PICKUP RADIUS",
+    unit: "%",
+    steps: [0.25, 0.15, 0.1],
+    prices: [15, 25, 40],
+  },
+  review: { file: "review.md", text: "DAMAGE", unit: "%", steps: [0.05, 0.05, 0.05], prices: [20, 35, 55] },
+  scope: { file: "scope.md", text: "AREA", unit: "%", steps: [0.1, 0.05, 0.05], prices: [20, 35, 55] },
+  critical: {
+    file: "critical.md",
+    text: "CRIT, 2X DAMAGE",
+    unit: "%",
+    steps: [0.05, 0.05, 0.05],
+    prices: [20, 35, 55],
+  },
+  context: {
+    file: "context.md",
+    text: "CONTEXT WINDOW",
+    unit: "K",
+    steps: [20, 10, 10],
+    prices: [40, 60, 90],
+  },
+  retry: { file: "retry.md", text: "REVIVE AT HALF HP", unit: "", steps: [1, 1], prices: [40, 80] },
+  permissions: {
+    file: "permissions.md",
+    text: "ASK AND DENY",
+    unit: "",
+    steps: [2, 1, 1],
+    prices: [30, 50, 75],
+  },
 };
 
 export const NO_RULES: Readonly<RuleRanks> = Object.fromEntries(RULE_IDS.map((id) => [id, 0])) as RuleRanks;

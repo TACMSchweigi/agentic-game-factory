@@ -1,5 +1,6 @@
 import { compactionOffer, compactSkill } from "./compaction";
-import { pool } from "./offer";
+import { CHOICES, pool } from "./offer";
+import { Permissions } from "./permissions";
 import { Stance } from "./stance";
 import {
   type ChoiceId,
@@ -16,7 +17,7 @@ import { Artifacts } from "./artifacts";
 import { draw, seeded } from "./random";
 import { MAX_CONTEXT, ROT_AT, rotChanceAt, strayed } from "./rot";
 import { NO_RULES, RULE_IDS, ruleBonus, type RuleId, type RuleRanks } from "./rules";
-import { NO_SUMMARIES, PROJECTILE, SUMMARY_IDS, summaryBonus, type SummaryId } from "./summaries";
+import { NO_SUMMARIES, PROJECTILE, summaryBonus, type SummaryId, summaryOffer } from "./summaries";
 import { catches, cooldownFactorAt, pickupAt, SPEED_CAP, speedAt, START, UPTIME } from "./upgrades";
 
 export const INVULNERABLE_MS = 500;
@@ -25,7 +26,6 @@ export const REVIVE = { hp: 0.5, ms: 2000 } as const;
 // A CheckedException's hit throws Hakui back at `knock` art px/s (about 40 px) and stuns it a little longer than the
 // invulnerability, then not again for `immune` ms.
 export const STUN = { ms: 650, immune: 1500, knock: 270 } as const;
-export const CHOICES = 3;
 /** Run time in seconds at which System.exit(0) comes for Hakui. */
 export const EXIT_AT = 30 * 60;
 
@@ -72,12 +72,14 @@ export class Run {
   held: SkillId | undefined;
   /** Crashes retry.md still catches this run. */
   revives: number;
+  readonly permissions: Permissions;
   /** What each rule file bought before this run adds, fixed for the run, so the getters that read it allocate nothing. */
   private readonly bonus = { ...NO_RULES };
 
   constructor(rules: Readonly<RuleRanks> = NO_RULES) {
     for (const id of RULE_IDS) this.bonus[id] = ruleBonus(id, rules[id]);
     this.revives = this.bonus.retry;
+    this.permissions = new Permissions(this.bonus.permissions);
   }
 
   get stunned() {
@@ -285,10 +287,8 @@ export class Run {
    * stands until compact() takes it, so no re-roll.
    */
   offerSummaries() {
-    if (this.summaryChoices.length) return this.summaryChoices;
-    draw([...SUMMARY_IDS], this.summaryChoices, CHOICES, this.random);
-    if (!this.projectile && this.random() < PROJECTILE.chance)
-      this.summaryChoices[CHOICES - 1] = "projectile";
+    if (!this.summaryChoices.length)
+      this.summaryChoices.push(...summaryOffer(this.random, CHOICES, this.projectile));
     return this.summaryChoices;
   }
 

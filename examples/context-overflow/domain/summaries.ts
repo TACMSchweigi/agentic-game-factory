@@ -1,3 +1,5 @@
+import { draw } from "./random";
+
 // The summaries /compact offers: a boost for the rest of the run, 1 of 3 picked per compaction.
 export type StackingId = "damage" | "rate" | "area" | "tokens";
 export type SummaryId = StackingId | "projectile";
@@ -39,4 +41,12 @@ export const summaryBonus = (id: StackingId, n: number) =>
 export function summaryPercent(id: StackingId, n: number) {
   const percent = Math.round(summaryBonus(id, n) * 100);
   return percent ? `${SUMMARIES[id].cut ? "-" : "+"}${percent}%` : "0%";
+}
+
+/** `count` distinct summaries, +1 PROJECTILE now and then in place of the last until it is `taken`. */
+export function summaryOffer(random: () => number, count: number, taken: boolean) {
+  const offer: SummaryId[] = [];
+  draw([...SUMMARY_IDS], offer, count, random);
+  if (!taken && random() < PROJECTILE.chance) offer[count - 1] = "projectile";
+  return offer;
 }
