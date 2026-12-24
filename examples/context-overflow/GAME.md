@@ -370,11 +370,13 @@ Input: keyboard. Works with a coding agent: every day.
       whose mouth is an empty, slashed hole; RuntimeException a small bat with a spark for a tail; CheckedException a
       horned brute behind a `!` shield; AbstractFactoryFactory a hulk with chimneys for horns and `{F}` on its brow;
       IndexOutOfBoundsException a one-eyed flyer with `[ ]` wings; ClassCastException half slime, half robot. Colour by
-      role: red runs at Hakui, steel and dark red is the tank, violet are the tricky two. They move in at least 4 frames
-      (waddle, flap, heavy step), each enemy starting at its own frame, so a swarm never moves in step. Hitboxes and
+      role: red runs at Hakui, steel and dark red is the tank, violet are the tricky two. They move in 2 frames,
+      the two in the sketches (the person's call: 4 are too many), at a pace that fits the kind (the bat flaps fast, the
+      brute stomps slowly), and not all in step. The person approved this plan on 2026-12-24: art in
+      `design/art/exceptions.ts`, System.exit keeps its box, habit "The agent checks its own work". Hitboxes and
       stats stay; the sprites grow (NullPointerException 16 to 20 px, factory 28 to 36 px wide), so check that a dense
       swarm stays readable. Done when: a screenshot of a mixed swarm shows all six, a test sees every kind step through
-      its movement frames and stand still in a GC pause, and the frame time is no worse than before.
+      both movement frames and stand still in a GC pause, and the frame time is no worse than before.
 - [ ] 32. Exceptions that act: 2 or more frames for what each kind does, as a warning where it helps. Proposed, to agree
       with the person: NullPointerException opens its mouth wide next to Hakui; RuntimeException folds its wings and
       dives; CheckedException rams with its shield on the hit that stuns; the factory's mouth glows, then spits the
