@@ -71,14 +71,14 @@ test("the Konami code typed within one frame throws confetti once", async ({ pag
 // (30 px) between, so neither his head nor a stomp's points cover it.
 test("the terminal greets above the wizard", async ({ page }) => {
   await startLevel(page);
-  await page.evaluate(`(${level.toString()})().player.moveTo(29 * 48, 11 * 48)`);
-  await page.waitForFunction(`(${level.toString()})().player.grounded`);
+  // A bug patrols here: landing on it, his "+100" pushes the greeting down, which the stomp test below covers.
+  await page.evaluate(`(() => { ${bugsOff} (${level.toString()})().player.moveTo(29 * 48, 11 * 48); })()`);
   const { bottom, head } = (await page
     .waitForFunction(
       `(() => {
       const l = (${level.toString()})(), p = l.player.sprite;
       const hello = l.children.list.find((o) => o.text === "hello, world");
-      return hello && { bottom: hello.getBounds().bottom, head: p.y - p.height };
+      return hello && l.player.grounded && { bottom: hello.getBounds().bottom, head: p.y - p.height };
     })()`,
     )
     .then((handle) => handle.jsonValue())) as { bottom: number; head: number };
