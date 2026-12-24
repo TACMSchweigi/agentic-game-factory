@@ -350,7 +350,7 @@ Input: keyboard. Works with a coding agent: every day.
       it apply in the next run, and a test changes a volume and finds it kept after a reload.
       Habit: Test first. The seven tests failed on the old build, yet the bugs that hurt lay outside them: a screenshot
       showed T skipping the summary, and the code review found that browsers take Esc in fullscreen, which trapped the
-      player in the settings. The person's playtest is pending.
+      player in the settings. The person played it and confirmed fullscreen with a real Esc.
 - [ ] 26. More merges: the other five pairs of rank 5 skills merge on /compact too, each into a skill of its own, such
       as Grep + Bash into XARGS (a beam that sets off a small blast on every enemy it hits) and Edit + Subagent into
       WORKTREES (drones that swipe as they orbit). Edit + Bash and Bash + Subagent need context.md. Done when: a test
